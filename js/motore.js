@@ -1,6 +1,6 @@
 // Motore delle regole di NONè Lupus. Funzioni pure sullo stato S della partita: nessun accesso al DOM.
 // Le interpretazioni dei punti non chiari del regolamento sono elencate in regolamento/DUBBI.md (D1…D17).
-import {R,RB} from './ruoli.js?v=16';
+import {R,RB} from './ruoli.js?v=17';
 
 /* Azioni notturne.
    n: quanti giocatori si indicano · self: può indicare se stesso · dead: indica un morto
@@ -237,6 +237,8 @@ export function winCheck(S,lynched=null){
 
 /* --- setup consigliato in base al numero di giocatori --- */
 export function suggest(n){
+  const pick=n<=9?'C · Classica Cerbero':n<=11?'C · Classica Cerbero':'F · Classica grande';
+  if(n>=8&&n<=14&&typeof PRESETS!=='undefined'){const P=PRESETS.find(x=>x.n===(n<=9?'A · Classica corta':pick));if(P)return {l:P.l,sp:{...P.r}}}
   const l=n<=7?1:n<=11?2:n<=15?3:4; // UW e Lupus in Tabula: 2 lupi da 8 a 11, poi 3 (o 2 + un ruolo cattivo)
   const base=['veggente','cavaliere'];
   const extra=[['medium'],['indemoniato'],['criceto'],['massoni','massoni'],['strega'],['angelo'],['matto'],['investigatore'],['rosicone'],['prostituta'],['illusionista'],['druido']];
@@ -254,19 +256,18 @@ export const PESO={lupo:-6,villico:1,veggente:7,cavaliere:3,cangiante:4/*stima: 
   criceto:-2/*stima*/,matto:-1/*UW in conflitto: -2 o +1*/,wendigo:-3/*stima*/,ludopatico:1,piromane:-4/*stima*/,bassotto:-5,cavbassotto:-2/*stima*/,mitomane:-2,trainer:0/*stima*/,avvochad:0/*stima*/};
 export function balance(n,l,sp){let p=l*PESO.lupo;let k=0;for(const [id,c] of Object.entries(sp)){p+=PESO[id]*c;k+=c}p+=(n-l-k)*PESO.villico;return p}
 export const balanceLabel=p=>p<-5?['Favorevole ai Lupi','l']:p>5?['Favorevole al Villaggio','v']:['Equilibrata','ok']; // UW: vicino a 0; ~+5 per principianti, ~-5 per esperti
+// formazioni prese dalle partite vere del Cerbero (regolamento/FORMAZIONI-CERBERO.md, sezione 4)
 export const PRESETS=[
-  {n:'Lupus in Tabula',min:8,max:16,d:'L’ordine ufficiale: si aggiunge un ruolo per volta.',lit:true},
-  {n:'Prima partita',min:6,max:12,d:'Pochi ruoli, facili da spiegare.',r:{veggente:1,cavaliere:1,medium:1},big:{indemoniato:1}},
-  {n:'Classica',min:8,max:14,d:'Il Lupus di sempre, con Massoni e Criceto.',r:{veggente:1,cavaliere:1,medium:1,indemoniato:1,massoni:2,criceto:1}},
-  {n:'Investigatori',min:9,max:15,d:'Tante informazioni, e una Strega che le cerca.',r:{veggente:1,investigatore:1,playlover:1,medium:1,strega:1}},
-  {n:'Notte di sangue',min:10,max:16,d:'Si muore tanto e in fretta, con il Wendigo a caccia.',r:{veggente:1,cavaliere:1,giustiziere:1,appestato:1,druido:1,wendigo:1}},
-  {n:'Wendigo',min:9,max:14,d:'Classica con un terzo incomodo: il Wendigo.',r:{veggente:1,cavaliere:1,medium:1,indemoniato:1,wendigo:1}},
-  {n:'Caos',min:10,max:18,d:'Solitari e sorprese, un solo alleato dei Lupi.',r:{veggente:1,cavaliere:1,indemoniato:1,matto:1,angelo:1,rosicone:1,piromane:1}},
-  {n:'Bassotti',min:11,max:18,d:'Una terza squadra: i Bassotti.',r:{veggente:1,cavaliere:1,medium:1,indemoniato:1,bassotto:1,cavbassotto:1,criceto:1}},
+  {n:'A · Classica corta',min:7,max:9,l:2,d:'Da 8: un alleato e il Cangiante che aiuta il villaggio.',r:{insinuo:1,veggente:1,cangiante:1,giustiziere:1}},
+  {n:'B · Senza aiutante',min:6,max:9,l:2,d:'Da 8: nessun alleato dei Lupi, facile da narrare.',r:{veggente:1,cavaliere:1,angelo:1,druido:1}},
+  {n:'C · Classica Cerbero',min:9,max:11,l:2,d:'Da 10: la più giocata. Alla partita dopo cambia l’Insinuo con Boia o Illusionista.',r:{insinuo:1,veggente:1,cavaliere:1,giustiziere:1}},
+  {n:'D · Wendigo, senza aiutante',min:10,max:11,l:2,d:'Da 10: tre fazioni, nessun alleato dei Lupi.',r:{wendigo:1,veggente:1,cavaliere:1,giustiziere:1}},
+  {n:'E · Standard NONè',min:10,max:11,l:2,d:'Da 10: la formazione fissa del NONè, per un gruppo rodato.',r:{insinuo:1,wendigo:1,veggente:1,cavaliere:1,giustiziere:1}},
+  {n:'F · Classica grande',min:12,max:14,l:3,d:'Da 12: tre Lupi e un alleato.',r:{illusionista:1,veggente:1,cavaliere:1,giustiziere:1,medium:1}},
+  {n:'G · Wendigo a tavola grande',min:11,max:13,l:2,d:'Da 12: il Wendigo rende di più con tanti giocatori.',r:{insinuo:1,wendigo:1,veggente:1,cavaliere:1,giustiziere:1,prostituta:1}},
 ];
-export const presetWolves=(P,n)=>P.lit?(n<=15?2:3):suggest(n).l;
-export function presetFor(P,n){if(P.lit){const r={veggente:1};if(n>=9)r.medium=1;if(n>=10)r.indemoniato=1;if(n>=11)r.cavaliere=1;if(n>=13)r.massoni=2;if(n>=15)r.criceto=1;return r}
-  const r={...P.r};if(P.big&&n>=9)Object.assign(r,P.big);return r}
+export const presetWolves=(P,n)=>P.l||suggest(n).l;
+export function presetFor(P,n){const r={...P.r};if(P.big&&n>=9)Object.assign(r,P.big);return r}
 
 /* --- abbinamenti: cosa serve a un ruolo per avere senso, e con cosa è più divertente --- */
 // NEED: almeno uno di questi deve essere in partita
