@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NONè Lupus</title>
-<meta name="x-old-search" content="App a fumetti per giocare a Lupus (lupi mannari) senza carte: il narratore sceglie i ruoli e crea un codice, ogni giocatore vede la sua card sul telefono. Il narratore viene guidato notte e giorno: chi svegliare, obiettivi, morti proposte con animazione, eliminato del giorno e controllo della vittoria. Include regolamento e tutti i ruoli, simile a Werewolf o Lupus in Tabula.">
+<meta name="claude:search" content="App a fumetti per giocare a Lupus (lupi mannari) senza carte: il narratore sceglie i ruoli e crea un codice, ogni giocatore vede la sua card sul telefono. Il narratore viene guidato notte e giorno: chi svegliare, obiettivi, morti proposte con animazione, eliminato del giorno e controllo della vittoria. Include regolamento e tutti i ruoli, simile a Werewolf o Lupus in Tabula.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -13,15 +13,15 @@
 body{margin:0;background:var(--bg) radial-gradient(#ffffff10 1.2px,transparent 1.4px) 0 0/14px 14px;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Bangers,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0;letter-spacing:.04em}
 button,input,textarea{font:inherit;color:inherit}
-button{cursor:pointer;min-height:44px;border-radius:12px;border:3px solid var(--k);background:var(--card);padding:0 16px;font-weight:800;box-shadow:3px 3px 0 var(--k)}
+button{cursor:pointer;min-height:44px;border-radius:8px;border:3px solid var(--k);background:var(--card);padding:0 16px;font-weight:800;box-shadow:3px 3px 0 var(--k)}
 button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--k)}
 button:disabled{opacity:.45;cursor:not-allowed}
 button:focus-visible,input:focus-visible{outline:3px solid var(--moon);outline-offset:2px}
-.pri{background:var(--moon);color:var(--k)}
+.pri{background:var(--moon);color:var(--k);font-family:Bangers,sans-serif;font-weight:400;font-size:22px;letter-spacing:.04em}
 .red{background:var(--wolf);color:#fff}
 .wrap{max-width:760px;margin:0 auto;padding:0 16px}
 .mut{color:var(--mut)}.l{color:var(--wolf)}.v{color:var(--vil)}.s{color:var(--solo)}
-.box{background:var(--bg2);border:3px solid var(--k);box-shadow:5px 5px 0 var(--k);border-radius:18px;padding:18px;margin-bottom:18px}
+.box{background:radial-gradient(circle at 100% 0,#ffffff0d 1.2px,transparent 1.5px) 0 0/9px 9px,var(--bg2);border:3px solid var(--k);box-shadow:6px 6px 0 var(--k);border-radius:6px;padding:18px;margin-bottom:20px}
 .box h2{font-size:32px;margin-bottom:8px;color:var(--moon)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -30,18 +30,31 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--moon);outline-o
 <body>
 
 <style>
-header{background:radial-gradient(circle at calc(100% - 46px) 46px,var(--moon) 0 30px,transparent 31px),radial-gradient(circle at calc(100% - 46px) 46px,#f3e3b330 0 60px,transparent 100px),linear-gradient(#13203a,#1b2a4a);border-bottom:4px solid var(--k);padding:26px 0 0}
-header h1{font-size:clamp(48px,12vw,72px);color:var(--moon);text-shadow:4px 4px 0 var(--k)}
-header p{margin:4px 0 18px;color:var(--mut);max-width:28em}
-nav{display:flex;gap:6px}
-nav a{flex:1;text-align:center;padding:12px 6px;border-radius:12px 12px 0 0;color:var(--mut);text-decoration:none;font-family:Bangers,sans-serif;font-size:21px;letter-spacing:.05em;min-height:44px}
-nav a[aria-current=page]{background:var(--bg);color:var(--moon)}
+header{position:relative;overflow:hidden;background:linear-gradient(#0f1a30,#1b2a4a 70%);border-bottom:4px solid var(--k)}
+header svg{position:absolute;inset:auto 0 0 0;width:100%;height:100%;display:block}
+header .wrap{position:relative;padding-top:18px;padding-bottom:18px;min-height:132px;display:flex;flex-direction:column;justify-content:flex-start}
+header h1{font-size:clamp(44px,11vw,64px);color:var(--moon);text-shadow:4px 4px 0 var(--k);transform:rotate(-2deg);transform-origin:left;width:fit-content}
+header p{margin:2px 0 0;color:var(--ink);font-weight:600;max-width:22em;text-shadow:2px 2px 0 var(--k)}
+nav{position:fixed;z-index:40;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;padding:6px max(8px,env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom));background:var(--k);border-top:3px solid #000}
+nav a{flex:1;max-width:220px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border-radius:12px;color:var(--mut);text-decoration:none;font-family:Bangers,sans-serif;font-size:19px;letter-spacing:.04em;line-height:1;min-height:52px}
+nav a svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+nav a[aria-current=page]{background:var(--moon);color:var(--k)}
+body{padding-bottom:84px}
 </style>
-<header><div class="wrap">
-<h1>NONè Lupus</h1>
-<p>Il narratore crea la partita, ognuno guarda la sua card sul telefono. Niente carte.</p>
-<nav><a href="#gioca">La mia card</a><a href="#master">Narratore</a><a href="#regole">Regole</a></nav>
-</div></header>
+<header>
+<svg viewBox="0 0 400 132" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+<circle cx="335" cy="44" r="58" fill="#f3e3b3" opacity=".12"/><circle cx="335" cy="44" r="34" fill="#f3e3b3"/>
+<g fill="#22355c"><path d="M150 132V92l18-16 18 16v40zM196 132V80l12-12 12 12v52zM262 132V58l7-22 7 22v74zM290 132V96l22-18 22 18v36z"/></g>
+<g fill="#0c1424"><path d="M0 132V104l20-14 20 14v28zM40 132V96h10V86h8v10h14v36zM214 132V100l26-20 26 20v32zM300 132v-24l18-14 18 14v24zM336 132V92l10-34 10 34v40zM356 132v-30h44v30z"/></g>
+<g fill="#f3e3b3"><rect x="22" y="110" width="5" height="7"/><rect x="232" y="108" width="5" height="7"/><rect x="246" y="108" width="5" height="7"/><rect x="343" y="74" width="6" height="8"/><rect x="372" y="112" width="5" height="7"/></g>
+</svg>
+<div class="wrap"><h1>NONè Lupus</h1><p>Il Lupus del Cerbero, senza carte.</p></div>
+</header>
+<nav aria-label="Sezioni">
+<a href="#gioca"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6"/></svg>La mia carta</a>
+<a href="#master"><svg viewBox="0 0 24 24"><path d="M20 15A8 8 0 1 1 9 4a7 7 0 0 0 11 11z"/></svg>Narratore</a>
+<a href="#regole"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/></svg>Regole</a>
+</nav>
 
 <style>
 main{padding:22px 0 60px}
@@ -84,7 +97,7 @@ input[type=text],input[type=number]{width:100%;font-size:18px;background:var(--k
 
 <section id="gioca">
 <div class="box">
-<h2>Scopri il tuo ruolo</h2>
+<h2>Entra in partita</h2>
 <p class="mut" style="margin:0">Inserisci il codice che ti dà il narratore e il tuo numero di posto. Guarda solo il tuo.</p>
 <form id="jf">
 <label for="code">Codice partita</label>
@@ -92,7 +105,7 @@ input[type=text],input[type=number]{width:100%;font-size:18px;background:var(--k
 <label for="seat">Il tuo numero</label>
 <input id="seat" type="number" inputmode="numeric" min="1" max="35" placeholder="es. 4">
 <p class="err" id="jerr"></p>
-<button class="pri" style="width:100%">Mostra la mia card</button>
+<button class="pri" style="width:100%">Entra in partita</button>
 </form>
 </div>
 <div id="mine"></div>
@@ -253,6 +266,40 @@ input[type=text],input[type=number]{width:100%;font-size:18px;background:var(--k
 .ord li.tier{display:block;background:none;padding:8px 0 0;font-size:13px;font-weight:800;color:var(--moon);text-transform:uppercase;letter-spacing:.06em}
 .ord button{min-height:38px;padding:0;font-size:18px}
 details.box summary{cursor:pointer}
+/* nuvoletta: cosa il narratore legge ad alta voce */
+.say{position:relative;background:#fffaf0;color:var(--k);border:3px solid var(--k);border-radius:22px;padding:10px 16px;margin:14px 0 16px 10px;font-size:17px;font-weight:600;box-shadow:3px 3px 0 var(--k)}
+.say::after{content:"";position:absolute;left:-12px;top:14px;width:16px;height:16px;background:#fffaf0;border-left:3px solid var(--k);border-bottom:3px solid var(--k);transform:skewY(-35deg)}
+.say.end{background:#d9dfea;color:#2a3350;font-weight:600;font-size:15px}.say.end::after{background:#d9dfea}
+.say.read{font-size:19px;background:#fffaf0}
+/* didascalia: solo per il narratore */
+.cap{background:var(--moon);color:var(--k);border:3px solid var(--k);padding:8px 12px;margin:10px 0;font-size:15px;font-weight:600;transform:rotate(-.4deg);box-shadow:3px 3px 0 var(--k)}
+.cap b{font-weight:800}
+.ans{border-radius:6px}
+/* miniature dei ruoli */
+.mini{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;overflow:hidden;border:2px solid var(--k);background:var(--bg);vertical-align:middle;margin:-4px 6px -4px -6px;font-style:normal;font-size:14px;flex:none}
+.mini img{width:100%;height:100%;object-fit:cover;object-position:50% 28%;transform:scale(1.6);transform-origin:50% 28%}
+.ms{display:flex;flex-wrap:wrap;gap:2px;padding-left:6px}.ms .mini{margin:0 0 0 -8px;width:24px;height:24px}
+/* pre-partita */
+.seg{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 0;background:var(--bg)}
+.seg button[aria-selected=true]{background:var(--moon);color:var(--k)}
+.lead{font-size:18px;margin:8px 0 2px}
+.gh{font-size:28px;margin:18px 0 6px}
+.rowc{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 16px 14px;margin:0 -16px;scrollbar-width:none}
+.rowc::-webkit-scrollbar{display:none}
+.rowc .cw{flex:0 0 min(76vw,290px);margin:0;scroll-snap-align:center}
+.cnt{position:absolute;z-index:4;top:-8px;right:-8px;min-width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--wolf);color:#fff;border:3px solid var(--k);font-family:Bangers,sans-serif;font-size:24px;box-shadow:2px 2px 0 var(--k)}
+.g3{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:12px}
+.mc{position:relative;display:flex;flex-direction:column;padding:5px;border-radius:10px;background:var(--moon);color:var(--k);box-shadow:4px 4px 0 var(--k);min-height:0}
+.mc .im{display:block;aspect-ratio:4/5;border:2px solid var(--k);border-radius:7px;overflow:hidden;background:var(--bg)}
+.mc .im img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;display:block}
+.mc .im span{display:grid;place-items:center;height:100%;font-size:40px}
+.mc .nm{margin:-12px auto 0;position:relative;max-width:100%;padding:1px 8px 0;border:2px solid var(--k);border-radius:6px;color:var(--moon);font-family:Bangers,sans-serif;font-size:14px;font-weight:400;line-height:1.1;text-align:center;letter-spacing:.02em}
+.mc .cnt{min-width:34px;height:34px;font-size:18px;top:-8px;right:-8px}
+#sheet{position:fixed;inset:0;z-index:80;background:#0c1424ee;display:grid;place-items:center;padding:16px;overflow:auto}
+#sheet[hidden]{display:none}
+.shin{width:min(100%,340px)}.shin .cw{margin:0 auto}
+.shnav{display:grid;grid-template-columns:56px 1fr 56px;gap:10px;margin-top:12px}.shnav button{padding:0;font-size:22px}
+.big1{width:100%;margin-top:10px;background:var(--moon);color:var(--k);font-family:Bangers,sans-serif;font-weight:400;font-size:24px;min-height:54px}
 .say.read{font-size:19px;border-left-color:var(--vil)}
 .clock{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--k);border-radius:14px;padding:10px 12px;margin:10px 0}
 #clk{font-family:Bangers,sans-serif;font-size:48px;line-height:1;color:var(--moon)}#clk.late{color:#ff8a87}
