@@ -1,7 +1,7 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=38';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=38';
-import * as SER from './serata.js?v=38'; // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=39';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=39';
+import * as SER from './serata.js?v=39'; // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -146,7 +146,7 @@ function draw(){
   if(!G){$('#setup').hidden=false;$('#game').innerHTML='';return}
   $('#setup').hidden=true;
   ({lobby:drawLobby,night:drawNight,mayor:drawMayor,dawn:drawDawn,day:drawDay,rosicone:drawRosicone,end:drawEnd})[G.phase]();save()}
-const succBox=()=>G.mayor!=null&&!G.alive[G.mayor]&&G.phase!=='end'?`<div class="box"><h3 class="h3">🎖️ Il sindaco è morto</h3><p class="mut" style="margin-top:0">Chi nomina come successore?</p><select id="succ"><option value="">Scegli…</option>${alive().map(i=>`<option value="${i}">${nm(i).replace(/<[^>]+>/g,'')}</option>`).join('')}<option value="-1">Nessuno: niente sindaco</option></select></div>`:'';
+const succBox=()=>''; // se il sindaco muore non c'è successore: da quel momento tutti i voti valgono 1
 const hud=(t,s)=>`<div class="hud"><div><h2>${t}</h2><div class="mut">${s}</div></div><button type="button" id="quit">Esci</button></div>`;
 
 /* segni sul tabellone: cosa è successo a ciascun giocatore */
