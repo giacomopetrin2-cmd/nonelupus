@@ -128,7 +128,7 @@ function marks(i){const m=[];
   return m.join('')}
 function board(sel=[],{showRoles=true,deadOk=false,aliveOk=true,dim=[]}={}){
   return `<div class="ppl">${G.role.map((r,i)=>{const a=G.alive[i],ok=(a&&aliveOk)||(!a&&deadOk);
-    return `<button type="button" class="pp${a?'':' dead'}${ok?'':' off'}${dim.includes(i)?' me':''}" data-pick="${i}" aria-pressed="${sel.includes(i)}">
+    return `<button type="button" class="pp${a?'':' dead'}${ok?'':' off'}${!a&&ok&&deadOk?' tgt':''}${dim.includes(i)?' me':''}" data-pick="${i}" aria-pressed="${sel.includes(i)}">
       <span class="av">${showRoles?art(RB[r],'m'):''}</span><b>${i+1}</b><span class="pn">${esc(G.names[i]||'')}</span>${showRoles?`<span class="pr" style="color:${TC[RB[r].f]}">${RB[r].n}</span>`:''}${G.mayor===i?'<span class="my" title="Sindaco">🎖️</span>':''}<span class="mk">${a?marks(i):'💀'}</span></button>`}).join('')}</div>`}
 
 function drawLobby(){
@@ -158,11 +158,12 @@ function drawNight(){
   const title=s.id==='lupo'?'I Lupi':s.id==='massoni'?'I Massoni':r.n;
   const ans=s.fake?null:answer(G,s.id);
   const blocked=!s.fake&&isBlocked(G,s.id);
-  const needPick=!s.fake&&az.n>0&&!(s.id==='piromane'&&a.c==='Accende tutti');
+  const needPick=!s.fake&&az.n>0&&!(s.id==='piromane'&&a.c==='Accende tutti')&&!(az.dead&&!G.alive.some(x=>!x));
   let extra='';
   if(!s.fake&&az.choice)extra+=`<div class="chips ch">${az.choice.map(c=>`<button type="button" class="chip" data-choice="${c}" aria-pressed="${a.c===c}">${c}</button>`).join('')}</div>`;
   if(!s.fake&&az.guess&&(az.n===0||t.length)){const inG=[...new Set(G.base.concat(G.role))],chip=id=>`<button type="button" class="chip" data-guess="${id}" aria-pressed="${a.g===id}">${mini(id)}${RB[id].n}</button>`,other=R.map(r=>r.id).filter(id=>!inG.includes(id));
     extra+=`<p class="mut sm">${s.id==='becchino'?'Che ruolo chiede?':'Che ruolo ha detto?'}</p><div class="chips gs">${inG.map(chip).join('')}</div><details class="more"${a.g&&!inG.includes(a.g)?' open':''}><summary class="mut sm">Altri ruoli (non in gioco)</summary><div class="chips gs">${other.map(chip).join('')}</div></details>`}
+  if(!s.fake&&az.dead&&!G.alive.some(x=>!x))extra+=`<div class="cap">Nessun morto ancora: ${s.id==='angelo'?'chiamalo':'chiamala'} lo stesso, aspetta qualche secondo e fai segno di niente. Così nessuno capisce che non c’è nulla da fare.</div>`;
   if(s.id==='lupo'&&G.forced!=null)extra+=`<div class="cap">Stanotte l’Ammaestratore li obbliga: la vittima è ${nm(G.forced)}.</div>`;
   if(s.id==='ammaestratore'&&t.length&&G.role[t[0]]==='lupo')extra+=`<div class="cap">Ha indicato un Lupo: l’ordine non vale, i Lupi scelgono come sempre.</div>`;
   const canSkip=!s.fake&&(az.once||az.opt||az.choice);
