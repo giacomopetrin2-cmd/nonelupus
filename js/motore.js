@@ -13,6 +13,7 @@ export const AZ={
   corriere:{n:2,say:'indica i due giocatori da scambiare',verb:'scambia'},
   trainer:{n:1,say:'indica chi allenare stanotte',verb:'potenzia'},
   cavaliere:{n:1,say:'indica chi proteggere (non se stesso)',verb:'protegge'},
+  cangiante:{n:1,self:true,say:'indica chi proteggere: anche te stesso, ma non la stessa persona della notte scorsa',verb:'protegge'},
   cavnero:{n:1,say:'indica chi “proteggere”',verb:'“protegge”'},
   cavbassotto:{n:1,say:'indica chi “proteggere”',verb:'“protegge”',first:'Prima notte: indicagli chi è il Bassotto.'},
   prostituta:{n:1,say:'indica da chi passare la notte',verb:'passa la notte da'},
@@ -142,7 +143,7 @@ export function answer(S,id){
     let wolf=r==='lupo'||r==='strega'||eff(S,'insinuo',T(S,'insinuo')[0])===x&&!isBlocked(S,'insinuo');
     if(lie)wolf=!wolf;
     return {txt:`${nm(t[0])}: ${wolf?'👍 È UN LUPO':'👎 Non è un Lupo'}`,sub:`Ruolo vero: ${RB[r].n}${lie?' · risposta falsata dallo Spaccino':''}${x!==t[0]?' · deviato su n. '+(x+1):''}`}}
-  if(id==='strega'&&t.length){const x=eff(S,id,t[0]),r=S.role[x];return {txt:`${nm(t[0])}: ${r==='veggente'?'SÌ, è il Veggente':r==='cavaliere'?'SÌ, è il Cavaliere':'NO, né Veggente né Cavaliere'}`,sub:`Ruolo vero: ${RB[r].n}`}}
+  if(id==='strega'&&t.length){const x=eff(S,id,t[0]),r=S.role[x];return {txt:`${nm(t[0])}: ${r==='veggente'?'SÌ, è il Veggente':r==='cavaliere'||r==='cangiante'?'SÌ, è il '+RB[r].n:'NO, né Veggente né Cavaliere'}`,sub:`Ruolo vero: ${RB[r].n}`}}
   if(id==='investigatore'&&t.length){const x=eff(S,id,t[0]),r=S.role[x];return {txt:`${nm(t[0])}: ${r==='villico'||r==='lupo'?'👎 NO, nessun ruolo speciale':'👍 SÌ, ha un ruolo speciale'}`,sub:`Ruolo vero: ${RB[r].n}`}}
   if(id==='medium'&&t.length){const r=S.role[t[0]];return {txt:`${nm(t[0])}: ${r==='lupo'?'👍 ERA UN LUPO':'👎 Non era un Lupo'}`,sub:`Ruolo: ${RB[r].n}`}}
   if(id==='playlover'&&t.length===2){const x=eff(S,id,t[0]),y=eff(S,id,t[1]);return {txt:team(S,x)===team(S,y)?'👍 SÌ, stessa fazione':'👎 NO, fazioni diverse',sub:`${RB[S.role[x]].n} e ${RB[S.role[y]].n}`}}
@@ -161,7 +162,8 @@ export function dawn(S){
   const nm=i=>`n. ${i+1}${S.names[i]?' '+S.names[i]:''}`;
   const boost=boosted(S);
   const ok=id=>aliveHolders(S,id).length>0&&!isBlocked(S,id)&&did(S,id);
-  const cav=ok('cavaliere')?eff(S,'cavaliere',T(S,'cavaliere')[0]):null;
+  const pid=['cavaliere','cangiante'].find(ok),cav=pid?eff(S,pid,T(S,pid)[0]):null;
+  ops.push(s=>s.lastProt=ok('cangiante')?T(S,'cangiante')[0]:null);
   const prost=aliveHolders(S,'prostituta')[0];
   const host=prost!=null&&ok('prostituta')?eff(S,'prostituta',T(S,'prostituta')[0]):null;
   const druido={...S.druido};
@@ -170,9 +172,9 @@ export function dawn(S){
     if(i==null||!S.alive[i])return;
     if(wolves){
       if(S.role[i]==='wendigo'){notes.push(`I Lupi hanno attaccato ${nm(i)}, ma il Wendigo non può essere sbranato.`);return}
-      if(i===cav&&boost!=='lupo'){notes.push(`Il Cavaliere ha salvato ${nm(i)} dai Lupi.`);return}
+      if(i===cav&&boost!=='lupo'){notes.push(`Il ${RB[pid].n} ha salvato ${nm(i)} dai Lupi.`);return}
       if(i===prost&&host!=null&&team(S,host)==='v'){notes.push(`I Lupi hanno cercato la Prostituta, ma era al sicuro da ${nm(host)}.`);return}
-    }else if(i===cav&&boost==='cavaliere'){notes.push(`Il Cavaliere potenziato ha salvato ${nm(i)} (${why}).`);return}
+    }else if(i===cav&&(boost==='cavaliere'||boost==='cangiante')){notes.push(`Il ${RB[pid].n} potenziato ha salvato ${nm(i)} (${why}).`);return}
     if(S.role[i]==='druido'&&!druido[i]){druido[i]=1;notes.push(`${nm(i)} (Druido) ha perso la prima vita: ${why}.`);ops.push(s=>s.druido[i]=1);return}
     add(i,why);
   };
@@ -247,7 +249,7 @@ export function suggest(n){
 /* --- partite preimpostate e bilanciamento --- */
 // peso indicativo di ogni ruolo per il Villaggio (positivo) o contro (negativo)
 // valori del sistema a punti di Ultimate Werewolf dove esiste un equivalente (fonti in regolamento/BILANCIAMENTO.md); gli altri sono stime nostre (*)
-export const PESO={lupo:-6,villico:1,veggente:7,cavaliere:3,medium:3/*stima*/,massoni:2,giustiziere:3,investigatore:3,angelo:4,appestato:3,prostituta:2/*stima*/,ammaestratore:2/*stima*/,rosicone:3,ape:3,playlover:6,becchino:2/*stima*/,druido:3,
+export const PESO={lupo:-6,villico:1,veggente:7,cavaliere:3,cangiante:4/*stima: si protegge*/,medium:3/*stima*/,massoni:2,giustiziere:3,investigatore:3,angelo:4,appestato:3,prostituta:2/*stima*/,ammaestratore:2/*stima*/,rosicone:3,ape:3,playlover:6,becchino:2/*stima*/,druido:3,
   indemoniato:-6,strega:-3,insinuo:-3/*stima*/,cavnero:-3/*stima*/,boia:-3/*stima*/,illusionista:-4/*stima: da noi gioca coi Lupi*/,uncino:-3/*stima*/,spaccino:-4/*stima*/,vampiro:-7,corriere:-4/*stima*/,
   criceto:-2/*stima*/,matto:-1/*UW in conflitto: -2 o +1*/,wendigo:-3/*stima*/,ludopatico:1,piromane:-4/*stima*/,bassotto:-5,cavbassotto:-2/*stima*/,mitomane:-2,trainer:0/*stima*/,avvochad:0/*stima*/};
 export function balance(n,l,sp){let p=l*PESO.lupo;let k=0;for(const [id,c] of Object.entries(sp)){p+=PESO[id]*c;k+=c}p+=(n-l-k)*PESO.villico;return p}
@@ -268,11 +270,12 @@ export function presetFor(P,n){if(P.lit){const r={veggente:1};if(n>=9)r.medium=1
 
 /* --- abbinamenti: cosa serve a un ruolo per avere senso, e con cosa è più divertente --- */
 // NEED: almeno uno di questi deve essere in partita
-export const NEED={cavnero:['cavaliere'],cavbassotto:['bassotto'],insinuo:['veggente'],strega:['veggente','cavaliere'],trainer:['veggente','cavaliere'],
-  medium:['veggente','investigatore','playlover'],spaccino:['veggente','cavaliere','investigatore'],corriere:['veggente','cavaliere','investigatore','playlover'],illusionista:['veggente','cavaliere','investigatore','giustiziere']};
+export const NEED={cavnero:['cavaliere','cangiante'],cavbassotto:['bassotto'],insinuo:['veggente'],strega:['veggente','cavaliere','cangiante'],trainer:['veggente','cavaliere','cangiante'],
+  medium:['veggente','investigatore','playlover'],spaccino:['veggente','cavaliere','cangiante','investigatore'],corriere:['veggente','cavaliere','cangiante','investigatore','playlover'],illusionista:['veggente','cavaliere','investigatore','giustiziere']};
 // MIX: [ruolo, perché]
 export const MIX={
   veggente:[['insinuo','gli fa vedere Lupi dove non ci sono'],['strega','la cerca per farla sbranare'],['indemoniato','lo inganna sembrando innocente']],
+  cangiante:[['cavnero','se proteggono la stessa persona, muore'],['trainer','potenziato protegge da tutto']],
   cavaliere:[['cavnero','se proteggono la stessa persona, muore'],['trainer','potenziato protegge da tutto'],['prostituta','due modi di salvarsi la notte']],
   lupo:[['appestato','sbranarlo costa un Lupo'],['ammaestratore','gli impone la vittima'],['druido','il primo morso non basta']],
   medium:[['angelo','scopre chi vale la pena resuscitare']],
@@ -296,7 +299,8 @@ export function advice(sp,n=10,l=2){
   const warn=[],mix=[];
   for(const id of Object.keys(sp)){const need=NEED[id];if(need&&!need.some(has))warn.push(`${RB[id].n} ha senso solo con ${need.map(x=>RB[x].n).join(' o ')}.`)}
   if((sp.massoni||0)===1)warn.push('I Massoni devono essere almeno 2.');
-  const prot=['cavaliere','angelo','druido','prostituta'].filter(has);
+  const prot=['cavaliere','cangiante','angelo','druido','prostituta'].filter(has);
+  if(has('cavaliere')&&has('cangiante'))warn.push('Cavaliere e Cavaliere Cangiante insieme: scegline uno solo.');
   if(has('veggente')&&prot.length>=2)warn.push(`Veggente con ${prot.length} protettori (${prot.map(x=>RB[x].n).join(', ')}): rischia di essere troppo forte. Ultimate Werewolf consiglia al massimo 1 protettore.`);
   if(has('medium')&&!['indemoniato','strega','insinuo','cavnero','boia','illusionista','uncino','spaccino','vampiro','corriere'].some(has))warn.push('Il Medium rende di più se c’è almeno un cattivo speciale (Indemoniato, Strega…): altrimenti trova solo Villici.');
   const seen=new Set();

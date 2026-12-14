@@ -97,7 +97,8 @@ function drawAdv(){const p=balance(ms.n,ms.l,ms.sp),b=balanceLabel(p),A=advice(m
 $('#adv').addEventListener('click',ev=>{const b=ev.target.closest('[data-r]');if(!b)return;const id=b.dataset.r;ms.sp[id]=id==='massoni'?2:1;drawM()});
 $('#setup').addEventListener('click',ev=>{const b=ev.target.closest('[data-st]');if(b){ms[b.dataset.st]+= +b.dataset.d;drawM()}});
 $('#pick').addEventListener('click',ev=>{const b=ev.target.closest('[data-r]');if(!b)return;const id=b.dataset.r,c=ms.sp[id]||0;
-  if(id==='massoni')ms.sp[id]=c===0?2:c===2?3:0;else ms.sp[id]=c?0:1;if(!ms.sp[id])delete ms.sp[id];drawM()});
+  if(id==='massoni')ms.sp[id]=c===0?2:c===2?3:0;else ms.sp[id]=c?0:1;if(!ms.sp[id])delete ms.sp[id];
+  if(ms.sp[id]&&(id==='cavaliere'||id==='cangiante'))delete ms.sp[id==='cavaliere'?'cangiante':'cavaliere'];drawM()});
 $('#mk').addEventListener('click',()=>{const sp=[];for(const[id,c]of Object.entries(ms.sp)){const i=SP.findIndex(r=>r.id===id);for(let k=0;k<c;k++)sp.push(i)}
   const a=new Uint32Array(1);crypto.getRandomValues(a);const code=enc(ms.n,ms.l,a[0]%46656,sp);
   G=newState(deck(dec(code)).map(r=>r.id));G.code=code;G.phase='lobby';save();draw()});
@@ -124,7 +125,7 @@ const hud=(t,s)=>`<div class="hud"><div><h2>${t}</h2><div class="mut">${s}</div>
 /* segni sul tabellone: cosa è successo a ciascun giocatore */
 function marks(i){const m=[];
   if(G.phase==='night')for(const [id,a] of Object.entries(G.act))if((a.t||[]).includes(i))m.push(RB[id].e);
-  if(G.gas[i])m.push('⛽');if(G.ludo[i])m.push('🎰');if(G.mate[i])m.push('🧛');if(G.link===i)m.push('🔗');if(G.client===i)m.push('⚖️');if(G.druido[i])m.push('💔');
+  if(G.gas[i])m.push('⛽');if(G.ludo[i])m.push('🎰');if(G.mate[i])m.push('🧛');if(G.link===i)m.push('🔗');if(G.client===i)m.push('⚖️');if(G.druido[i])m.push('💔');if(G.lastProt===i&&G.phase==='night'&&G.role.includes('cangiante'))m.push('🚫🛡️');
   return m.join('')}
 function board(sel=[],{showRoles=true,deadOk=false,aliveOk=true,dim=[]}={}){
   return `<div class="ppl">${G.role.map((r,i)=>{const a=G.alive[i],ok=(a&&aliveOk)||(!a&&deadOk);
@@ -207,7 +208,8 @@ function drawMayor(){const sel=G.mayor!=null?[G.mayor]:[];
 function pick(i){
   const s=cur();if(!s||s.fake)return;const az=AZ[s.id];if(!az||!az.n)return;
   if(az.dead?G.alive[i]:!G.alive[i])return toast(az.dead?'Qui si indica un morto':'È morto');
-  if(aliveHolders(G,s.id).includes(i)&&s.id!=='mitomane')return toast(s.id==='lupo'?'È un Lupo':'Non può indicare se stesso');
+  if(aliveHolders(G,s.id).includes(i)&&s.id!=='mitomane'&&!az.self)return toast(s.id==='lupo'?'È un Lupo':'Non può indicare se stesso');
+  if(s.id==='cangiante'&&G.lastProt===i&&!(G.act[s.id]?.t||[]).includes(i))return toast('Ha protetto questa persona la notte scorsa: non può ripetere');
   const a=G.act[s.id]||(G.act[s.id]={});let t=a.t||[];
   if(az.n===1)t=t[0]===i?[]:[i];else t=t.includes(i)?t.filter(x=>x!==i):[...t,i].slice(-2);
   a.t=t;a.skip=false;
