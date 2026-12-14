@@ -175,3 +175,7 @@ label{font-weight:700;color:var(--mut2)}
 .msum{color:#e4e7f1}
 .box .mut,.pre .mut,.cnt2 .mut{color:#d6dbea}
 .sum div{background:#0b0912fa}
+
+/* tabellone: il nome è il dato principale, il posto è un'etichetta piccola */
+.pp .pnm{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--ui);font-weight:900;font-size:17px;line-height:1.1;color:#fff}
+.pp b.nsm{font-size:12px;line-height:1;opacity:.7;font-weight:800}

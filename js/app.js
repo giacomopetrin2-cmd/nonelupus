@@ -1,8 +1,8 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=42';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=42';
-import * as SER from './serata.js?v=42';
-import * as VAL from './valutazione.js?v=42'; // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=43';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=43';
+import * as SER from './serata.js?v=43';
+import * as VAL from './valutazione.js?v=43'; // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -145,7 +145,7 @@ const joinURL=code=>location.origin+location.pathname+'#entra='+clean(code);
 function loadQR(){return window.qrcode?Promise.resolve():new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';sc.onload=res;sc.onerror=rej;document.head.append(sc)})}
 async function drawQR(code){const el=$('#qr');if(!el)return;try{await loadQR();const q=qrcode(0,'M');q.addData(joinURL(code));q.make();el.innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true})}catch(e){el.innerHTML='<p class="mut sm">QR non disponibile senza internet: usate il codice.</p>'}}
 const save=()=>st.set('game',G);
-const nm=i=>G.names[i]?.trim()?`${i+1} · ${esc(G.names[i])}`:`n. ${i+1}`;
+const nm=i=>G.names[i]?.trim()?`${esc(G.names[i].trim())} (${i+1})`:`n. ${i+1}`; // il narratore pensa per nomi: nome prima, posto tra parentesi
 const alive=()=>G.alive.map((a,i)=>a?i:-1).filter(i=>i>=0);
 const S=()=>steps(G);
 const cur=()=>S()[G.step];
@@ -173,14 +173,14 @@ function marks(i){const m=[];
 function board(sel=[],{showRoles=true,deadOk=false,aliveOk=true,dim=[]}={}){
   return `<div class="ppl">${G.role.map((r,i)=>{const a=G.alive[i],ok=(a&&aliveOk)||(!a&&deadOk);
     return `<button type="button" class="pp${a?'':' dead'}${ok?'':' off'}${!a&&ok&&deadOk?' tgt':''}${dim.includes(i)?' me':''}" data-pick="${i}" aria-pressed="${sel.includes(i)}">
-      <span class="av">${showRoles?art(RB[r],'m'):''}</span><b>${i+1}</b><span class="pn">${esc(G.names[i]||'')}</span>${showRoles?`<span class="pr" style="color:${TC[RB[r].f]}">${RB[r].n}</span>`:''}${G.mayor===i?'<span class="my" title="Sindaco">🎖️</span>':''}<span class="mk">${a?marks(i):'💀'}</span></button>`}).join('')}</div>`}
+      <span class="av">${showRoles?art(RB[r],'m'):''}</span>${G.names[i]?.trim()?`<span class="pnm">${esc(G.names[i].trim())}</span><b class="nsm">${i+1}</b>`:`<b>${i+1}</b>`}${showRoles?`<span class="pr" style="color:${TC[RB[r].f]}">${RB[r].n}</span>`:''}${G.mayor===i?'<span class="my" title="Sindaco">🎖️</span>':''}<span class="mk">${a?marks(i):'💀'}</span></button>`}).join('')}</div>`}
 
 function drawLobby(){
   $('#game').innerHTML=`<div class="box"><h2>Codice partita</h2><div class="big">${fmt(G.code)}</div>
   <div class="qrb"><div id="qr" aria-label="QR code per entrare"></div><p class="mut sm">Inquadratelo con la fotocamera: si apre il sito con il codice già inserito, basta scrivere il proprio numero.</p></div>
   <div class="row"><button type="button" id="cp">Copia codice</button><button type="button" id="sh">Manda il link</button></div>
   <p class="mut">Mandalo nel gruppo o dillo a voce. Assegna i numeri da 1 a ${G.n} <b>in senso orario</b> (conta per l’Appestato e lo Spaccino): ognuno apre “La mia card”, inserisce codice e numero e guarda solo il suo.</p></div>
-  <div class="box"><h2>Chi è seduto dove</h2><p class="mut" style="margin-top:0">Facoltativo, ma aiuta: i nomi compaiono sul tabellone.</p><div class="seats">${G.role.map((r,i)=>`<label>N. ${i+1}<input type="text" data-nm="${i}" value="${esc(G.names[i]||'')}" autocomplete="off"></label>`).join('')}</div>
+  <div class="box"><h2>I nomi dei giocatori</h2><p class="mut" style="margin-top:0">Scrivili in ordine di posto, in senso orario: durante la partita vedi i nomi, non i numeri. Restano salvati per le partite dopo.</p><div class="seats">${G.role.map((r,i)=>`<label>N. ${i+1}<input type="text" data-nm="${i}" value="${esc(G.names[i]||'')}" autocomplete="off"></label>`).join('')}</div>
   <label class="ck"><input type="checkbox" id="rv" ${G.reveal?'checked':''}> Rivela il ruolo di chi muore</label>
   <label class="ck"><input type="checkbox" id="cd" ${G.callDead?'checked':''}> Chiama anche i ruoli morti (così nessuno capisce chi è uscito)</label>
   <label>Tempo di discussione di giorno</label><div class="chips">${[2,3,4,5,7,10].map(m=>`<button type="button" class="chip" data-tmin="${m}" aria-pressed="${(G.tmin||4)===m}">${m} min</button>`).join('')}</div>
@@ -294,7 +294,7 @@ const fmtT=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
 function beep(){try{navigator.vibrate?.([300,150,300]);const c=new AudioContext(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.25,c.currentTime);o.start();o.stop(c.currentTime+.6)}catch(e){}toast('⏰ Tempo scaduto')}
 const clockBox=(label,sec)=>`<div class="clock"><div><span class="mut sm">${label}</span><div id="clk" class="${clock.left<=30&&clock.secs?'late':''}">${fmtT(clock.secs?clock.left:sec)}</div></div><div class="cb"><button type="button" data-clk="${sec}">${clock.run?'↺ Riparti':'▶ Via'}</button><button type="button" data-clk="p">${clock.run?'⏸':'⏵'}</button><button type="button" data-clk="+60">+1 min</button></div></div>`;
 function drawDay(){const V=G.vote||(G.vote={stage:'talk',cand:[],ties:0});
-  const may=G.mayor!=null&&G.alive[G.mayor]?` Il sindaco (${nm(G.mayor)}) vale doppio.`:'';
+  const may=G.mayor!=null&&G.alive[G.mayor]?` Il sindaco ${nm(G.mayor)} vale doppio.`:'';
   let body='';
   if(V.stage==='talk')body=`<div class="box step"><h3>Discussione</h3>${clockBox('Tempo per parlare',(G.tmin||4)*60)}
     <div class="nav2"><button type="button" class="pri" id="tovote">Si vota →</button></div></div>`+board([]);
@@ -342,7 +342,9 @@ let toastT;function toast(m){let t=$('#toast');if(!t){t=document.createElement('
 
 $('#game').addEventListener('click',async ev=>{const b=ev.target.closest('button,input');if(!b||!G)return;
   if(b.id==='quit'){if(G.phase!=='lobby'&&G.phase!=='end'&&!confirmQuit(b))return;G=null;st.set('game',null);return draw()}
-  if(b.id==='go'){G.phase='night';G.night=0;G.step=0;G.act={};return draw()}
+  if(b.id==='go'){const miss=G.names.slice(0,G.n).filter(x=>!x?.trim()).length+Math.max(0,G.n-G.names.length);
+    if(miss&&!b.dataset.sure){b.dataset.sure=1;b.textContent=miss===1?'Manca 1 nome: tocca ancora per iniziare':`Mancano ${miss} nomi: tocca ancora per iniziare`;return}
+    G.phase='night';G.night=0;G.step=0;G.act={};return draw()}
   if(b.dataset.mv!=null){const ids=callOrder(G),k=+b.dataset.mv,j=k+ +b.dataset.d;[ids[k],ids[j]]=[ids[j],ids[k]];G.order=ids;return draw()}
   if(b.id==='ordreset'){G.order=null;return draw()}
   if(b.id==='nomayor'){G.mayor=null;G.log.push('Giorno 0: nessun sindaco');G.night=1;G.phase='night';G.step=0;G.act={};return draw()}
