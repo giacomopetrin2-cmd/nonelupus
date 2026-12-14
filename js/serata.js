@@ -1,8 +1,8 @@
 // Serata di NONè Lupus: referto di ogni partita, storico e classifica "sopra le attese".
 // Metodo, formule e test: regolamento/STATISTICA.md (§5 classifica, §6 referto). Nessun accesso al DOM all'import:
 // lo usano sia l'app sia gli script in statistica/ (jsc).
-import {playGame,P0,shuffle} from './sim.js?v=39';
-import {mulberry,newState,team,answer,isBlocked} from './motore.js?v=39';
+import {playGame,P0,shuffle} from './sim.js?v=40';
+import {mulberry,newState,team,answer,isBlocked} from './motore.js?v=40';
 
 /* ---------------- punteggio ---------------- */
 export const PESI={esito:1,linciaggio:0.5,ruolo:0.5,scala:10};
@@ -25,7 +25,7 @@ export function misure(g,i){
 }
 /** attese per una formazione: medie per ruolo su partite simulate con giocatori tutti uguali (in memoria e nel telefono) */
 const mem=new Map();
-const chiave=ruoli=>'v3|'+ruoli.slice().sort().join(',');
+const chiave=ruoli=>'v4|'+ruoli.slice().sort().join(',');
 export function attese(ruoli,runs=RUNS_ATTESE,p=P0,seed=4242){
   const key=chiave(ruoli);if(mem.has(key))return mem.get(key);
   const cache=leggi('attese',{});if(cache[key]){mem.set(key,cache[key]);return cache[key]}

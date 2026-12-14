@@ -3,12 +3,12 @@
 // Ogni partita simulata produce un "referto" con lo stesso schema che l'app dovrebbe salvare (vedi regolamento/STATISTICA.md §6),
 // così classifica e analisi funzionano allo stesso modo su partite simulate e partite vere.
 // Usato dall'app (schermata Serata) e dagli script in statistica/ (jsc -m statistica/<script>.mjs).
-import {AZ,newState,steps,dawn,winCheck,answer,aliveHolders,holders,team,mulberry,eff} from './motore.js?v=39';
+import {AZ,newState,steps,dawn,winCheck,answer,aliveHolders,holders,team,mulberry,eff} from './motore.js?v=40';
 
 /* Parametri del comportamento. Quelli marcati [calibrato] si stimano sulle partite del Cerbero (calibra.mjs);
    gli altri sono ipotesi dichiarate, con analisi di sensibilità. */
 export const P0={
-  d:0.6,         // [calibrato: 0,6, IC 95% 0,3-0,7] "lettura": ogni giorno di discussione chi non è del villaggio lascia un indizio di forza d (d' della teoria del segnale)
+  d:0.7,         // [calibrato su 250 partite del Cerbero: 0,7, IC 95% 0,7-0,7 con vincitori e linciati; 0,5-0,7 con i soli vincitori] "lettura": ogni giorno di discussione chi non è del villaggio lascia un indizio di forza d (d' della teoria del segnale)
   beta:1.0,      // quanto il voto segue i sospetti (temperatura della scelta); fisso: d e beta non sono identificabili insieme
   pClaim:0.9,    // il Veggente si dichiara il giorno dopo aver trovato un Lupo  [tarato sulle dinamiche del Cerbero, §3]
   pClaimRisk:0.95,// il Veggente si dichiara se è tra i 2 più sospettati  [tarato]
