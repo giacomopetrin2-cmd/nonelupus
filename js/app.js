@@ -107,6 +107,10 @@ $('#mk').addEventListener('click',()=>{const sp=[];for(const[id,c]of Object.entr
 
 /* ---------- partita guidata ---------- */
 let G=st.get('game',null);
+/* link e QR per entrare con il codice già inserito */
+const joinURL=code=>location.origin+location.pathname+'#entra='+clean(code);
+function loadQR(){return window.qrcode?Promise.resolve():new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';sc.onload=res;sc.onerror=rej;document.head.append(sc)})}
+async function drawQR(code){const el=$('#qr');if(!el)return;try{await loadQR();const q=qrcode(0,'M');q.addData(joinURL(code));q.make();el.innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true})}catch(e){el.innerHTML='<p class="mut sm">QR non disponibile senza internet: usate il codice.</p>'}}
 const save=()=>st.set('game',G);
 const nm=i=>G.names[i]?.trim()?`${i+1} · ${esc(G.names[i])}`:`n. ${i+1}`;
 const alive=()=>G.alive.map((a,i)=>a?i:-1).filter(i=>i>=0);
@@ -136,7 +140,8 @@ function board(sel=[],{showRoles=true,deadOk=false,aliveOk=true,dim=[]}={}){
 
 function drawLobby(){
   $('#game').innerHTML=`<div class="box"><h2>Codice partita</h2><div class="big">${fmt(G.code)}</div>
-  <div class="row"><button type="button" id="cp">Copia codice</button></div>
+  <div class="qrb"><div id="qr" aria-label="QR code per entrare"></div><p class="mut sm">Inquadratelo con la fotocamera: si apre il sito con il codice già inserito, basta scrivere il proprio numero.</p></div>
+  <div class="row"><button type="button" id="cp">Copia codice</button><button type="button" id="sh">Manda il link</button></div>
   <p class="mut">Mandalo nel gruppo o dillo a voce. Assegna i numeri da 1 a ${G.n} <b>in senso orario</b> (conta per l’Appestato e lo Spaccino): ognuno apre “La mia card”, inserisce codice e numero e guarda solo il suo.</p></div>
   <div class="box"><h2>Chi è seduto dove</h2><p class="mut" style="margin-top:0">Facoltativo, ma aiuta: i nomi compaiono sul tabellone.</p><div class="seats">${G.role.map((r,i)=>`<label>N. ${i+1}<input type="text" data-nm="${i}" value="${esc(G.names[i]||'')}" autocomplete="off"></label>`).join('')}</div>
   <label class="ck"><input type="checkbox" id="rv" ${G.reveal?'checked':''}> Rivela il ruolo di chi muore</label>
@@ -146,6 +151,8 @@ function drawLobby(){
   <div class="nav2"><button type="button" id="quit">Annulla</button><button type="button" class="pri" id="go">Inizia: cala la notte</button></div></div>
   <div class="box"><h2>Ordine della notte</h2><p class="mut" style="margin-top:0">Chi viene chiamato e quando, per i ruoli di questa partita. Di default segue la gerarchia qui sotto; puoi spostare un ruolo con le frecce.${G.order?' <button type="button" id="ordreset" class="chip">Ripristina</button>':''}</p>${orderList()}</div>`;
   $('#cp').onclick=()=>navigator.clipboard.writeText(fmt(G.code)).then(()=>$('#cp').textContent='Copiato',()=>$('#cp').textContent='Copia non riuscita');
+  $('#sh').onclick=()=>{const u=joinURL(G.code);if(navigator.share)navigator.share({title:'NONè Lupus',text:'Entra nella partita:',url:u}).catch(()=>{});else navigator.clipboard.writeText(u).then(()=>$('#sh').textContent='Link copiato')};
+  drawQR(G.code);
 }
 
 function orderList(){const ids=callOrder(G);let last=-1;
@@ -366,7 +373,9 @@ $('#vw').addEventListener('click',ev=>{const b=ev.target.closest('[data-v]');if(
 $('#q').addEventListener('input',drawR);
 
 /* ---------- navigazione ---------- */
-function route(){const h=location.hash.slice(1),v=['gioca','master','regole'].includes(h)?h:'gioca';
+function route(){let h=location.hash.slice(1);
+  if(h.startsWith('entra=')){const c=h.slice(6);if(dec(c)){$('#code').value=fmt(c);$('#seat').value='';$('#mine').innerHTML='';$('#jerr').textContent='';setTimeout(()=>{$('#seat').focus();$('#jhint').hidden=false},150)}history.replaceState(null,'','#gioca');h='gioca'}
+  const v=['gioca','master','regole'].includes(h)?h:'gioca';
   for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==v;
   for(const a of document.querySelectorAll('nav a')){if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}}
 addEventListener('hashchange',route);route();drawM();drawR();
