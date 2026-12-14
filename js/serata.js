@@ -1,8 +1,8 @@
 // Serata di NONè Lupus: referto di ogni partita, storico e classifica "sopra le attese".
 // Metodo, formule e test: regolamento/STATISTICA.md (§5 classifica, §6 referto). Nessun accesso al DOM all'import:
 // lo usano sia l'app sia gli script in statistica/ (jsc).
-import {playGame,P0,shuffle} from './sim.js?v=27';
-import {mulberry,newState,team,answer,isBlocked} from './motore.js?v=27';
+import {playGame,P0,shuffle} from './sim.js?v=28';
+import {mulberry,newState,team,answer,isBlocked} from './motore.js?v=28';
 
 /* ---------------- punteggio ---------------- */
 export const PESI={esito:1,linciaggio:0.5,ruolo:0.5,scala:10};
