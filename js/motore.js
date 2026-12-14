@@ -65,10 +65,11 @@ const right=(S,i)=>{for(let k=1;k<=S.n;k++){const j=(i+k)%S.n;if(S.alive[j])retu
 
 /* Gerarchia della notte: fasce in ordine di chiamata. Dentro ogni fascia vale l'ordine_notte di ruoli.json. */
 export const TIERS=[
-  [0,4.9,'Prima di tutto: chi blocca, devia o potenzia'],
+  [0,1.4,'Prima di tutto: chi blocca i poteri'],
+  [1.5,2.9,'I Lupi (e chi comanda o caccia con loro)'],
+  [3,4.9,'Chi devia o potenzia'],
   [5,9.9,'Chi protegge o sceglie un alleato'],
-  [10,12,'Chi uccide in branco'],
-  [12.1,20.9,'Chi uccide, marchia o si lega da solo'],
+  [10,20.9,'Chi uccide, marchia o si lega da solo'],
   [21,22.9,'Chi inganna o copia'],
   [23,28.9,'Chi indaga'],
   [29,99,'Per ultimo: chi resuscita'],

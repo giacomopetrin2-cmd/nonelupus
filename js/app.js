@@ -105,6 +105,8 @@ function drawLobby(){
   <div class="box"><h2>Chi è seduto dove</h2><p class="mut" style="margin-top:0">Facoltativo, ma aiuta: i nomi compaiono sul tabellone.</p><div class="seats">${G.role.map((r,i)=>`<label>N. ${i+1}<input type="text" data-nm="${i}" value="${esc(G.names[i]||'')}" autocomplete="off"></label>`).join('')}</div>
   <label class="ck"><input type="checkbox" id="rv" ${G.reveal?'checked':''}> Rivela il ruolo di chi muore</label>
   <label class="ck"><input type="checkbox" id="cd" ${G.callDead?'checked':''}> Chiama anche i ruoli morti (così nessuno capisce chi è uscito)</label>
+  <label>Tempo di discussione di giorno</label><div class="chips">${[2,3,4,5,7,10].map(m=>`<button type="button" class="chip" data-tmin="${m}" aria-pressed="${(G.tmin||4)===m}">${m} min</button>`).join('')}</div>
+  ${allies().length?`<label>Notte 0: chi riconosce i Lupi</label><p class="mut sm" style="margin-top:0">Il regolamento non lo dice: scegli prima di iniziare.</p><div class="kn">${allies().map(id=>`<label class="knr"><span>${RB[id].e} ${RB[id].n}</span><select data-know="${id}">${KNOW.map(([k,t])=>`<option value="${k}"${know(id)===k?' selected':''}>${t}</option>`).join('')}</select></label>`).join('')}</div>`:''}
   <div class="nav2"><button type="button" id="quit">Annulla</button><button type="button" class="pri" id="go">Inizia: cala la notte</button></div></div>
   <div class="box"><h2>Ordine della notte</h2><p class="mut" style="margin-top:0">Chi viene chiamato e quando, per i ruoli di questa partita. Di default segue la gerarchia qui sotto; puoi spostare un ruolo con le frecce.${G.order?' <button type="button" id="ordreset" class="chip">Ripristina</button>':''}</p>${orderList()}</div>`;
   $('#cp').onclick=()=>navigator.clipboard.writeText(fmt(G.code)).then(()=>$('#cp').textContent='Copiato',()=>$('#cp').textContent='Copia non riuscita');
@@ -147,14 +149,23 @@ function drawNight(){
   </div>`+board(t,{deadOk:!!az.dead,aliveOk:!az.dead,dim:who})+log();
 }
 
+/* chi riconosce chi la notte 0 (il regolamento non lo dice: si sceglie nella lobby, vedi DUBBI D20) */
+const KNOW=[['none','Nessuno'],['vede','Vede i Lupi'],['visto','I Lupi lo vedono'],['both','Si vedono a vicenda']];
+const allies=()=>[...new Set(G.role)].filter(id=>RB[id].f==='l'&&id!=='lupo');
+const know=id=>(G.know||{})[id]||(id==='indemoniato'?'vede':'none');
 function drawIntro(list){const s=list[G.step],r=RB[s.id],who=aliveHolders(G,s.id),grp=s.id==='lupo'||s.id==='massoni';
   const title=s.id==='lupo'?'I Lupi':s.id==='massoni'?'I Massoni':r.n;
-  let note=grp?`<div class="say">${title}: aprite gli occhi e riconoscetevi.”</div>`:'';
+  let note=grp?`<div class="say">“${title.replace(/^I /,'')}, guardatevi e riconoscetevi.”</div>`:'';
+  if(s.id==='lupo'){const both=allies().filter(id=>know(id)==='both'),seen=allies().filter(id=>know(id)==='visto');
+    if(both.length)note+=`<div class="say">“Aprono gli occhi insieme ai Lupi anche: ${both.map(il).join(', ')}. Riconoscetevi tutti.”</div>`;
+    for(const id of seen)note+=`<div class="say">“${RB[id].n}, alza il pollice senza aprire gli occhi. Lupi, quello è il vostro alleato.”</div>`}
+  if(know(s.id)==='vede'&&RB[s.id].f==='l')note+=`<div class="say">“Lupi, alzate il pollice senza aprire gli occhi. ${r.n}, guarda: sono loro i Lupi.”</div>`;
+  if(know(s.id)==='both'&&RB[s.id].f==='l')note+=`<div class="say">Si è già riconosciuto con i Lupi: qui fagli solo fare un cenno.</div>`;
   if(s.id==='cavbassotto'){const b=aliveHolders(G,'bassotto');note+=`<div class="say">Mostragli il Bassotto: ${b.length?b.map(nm).join(', '):'nessun Bassotto in gioco'}.</div>`}
   $('#game').innerHTML=hud('Notte 0 · presentazione',`Passo ${G.step+1} di ${list.length} · nessuno agisce stanotte`)+strip(list)+`<div class="box step">
     <div class="stp"><div class="tok still" style="--tc:${TC[r.f]}" aria-hidden="true">${art(r)}</div><div><h3>${title}</h3><div class="mut">Chi è: ${who.map(nm).join(', ')}</div></div></div>
     <div class="say">“${grp?'Si svegliano':'Si sveglia'} ${il(s.id)}. ${grp?'Aprite':'Apri'} gli occhi${grp?'':' e fammi un cenno'}.”</div>${note}
-    <div class="say end">“${grp?title+', chiudete':'Chiudi'} gli occhi.”</div>
+    <div class="say end">“${grp?title.replace(/^I /,'')+', chiudete':'Chiudi'} gli occhi.”</div>
     <div class="nav2"><button type="button" id="back" ${G.step===0?'disabled':''}>← Indietro</button><button type="button" class="pri" id="next">${G.step===list.length-1?'Fine della presentazione →':'Avanti →'}</button></div></div>`+board([],{dim:who})}
 function drawMayor(){const sel=G.mayor!=null?[G.mayor]:[];
   $('#game').innerHTML=hud('Giorno 0','Elezione del sindaco')+`<div class="box step"><div class="stp"><div class="tok" id="tok" style="--tc:#6b5112"><span>🎖️</span></div><div><h3>Chi è il sindaco?</h3><div class="mut">Il villaggio si sveglia e vota il sindaco: il suo voto vale doppio. Trascina la medaglia sull’eletto, oppure toccalo.</div></div></div>
@@ -174,15 +185,34 @@ function pick(i){
 function toDawn(){const D=dawn(G);G.phase='dawn';G.pending=D.deaths.map(d=>({...d,on:true}));G.notes=D.notes;draw()}
 
 function drawDawn(){
-  $('#game').innerHTML=hud(`Alba ${G.night}`,'Controlla e conferma')+`<div class="box"><h3 class="h3">Stanotte</h3>
+  const dead=G.pending.filter(p=>p.on).map(p=>p.i),rd=i=>`${esc(G.names[i]||'il giocatore n. '+(i+1))}${G.reveal?` (era ${RB[G.role[i]].n})`:''}`;
+  const read=!dead.length?'Il villaggio si sveglia. Stanotte non è morto nessuno.':`Il villaggio si sveglia. Stanotte il villaggio ha perso ${dead.length<=2?dead.map(rd).join(' e '):dead.slice(0,-1).map(rd).join(', ')+' e '+rd(dead.at(-1))}.`;
+  $('#game').innerHTML=hud(`Alba ${G.night}`,'Controlla e conferma')+`<div class="box"><h3 class="h3">Da leggere ad alta voce</h3><div class="say read">“${read}”</div><p class="mut sm" style="margin:0">Non dire come sono morti: le cause qui sotto sono solo per te.</p></div><div class="box"><h3 class="h3">Solo per il narratore</h3>
   ${G.notes.map(n=>`<div class="say">${n}</div>`).join('')}
   <div class="prop">${G.pending.map((p,k)=>`<label><input type="checkbox" data-pd="${k}" ${p.on?'checked':''}> <span><b>${nm(p.i)}</b> <span class="mut">(${RB[G.role[p.i]].n})</span><br><span class="mut">${p.why}</span></span></label>`).join('')||'<p class="mut">Nessun morto: notte tranquilla.</p>'}</div>
   <p class="mut sm">L’app propone, tu hai l’ultima parola: togli la spunta o tocca un giocatore per aggiungerlo.</p>
   <div class="nav2"><button type="button" id="back2">← Torna alla notte</button><button type="button" class="pri" id="sun">☀️ Il villaggio si sveglia</button></div></div>`+board(G.pending.map(p=>p.i))+log()}
 
-function drawDay(){const sel=G.lynch!=null?[G.lynch]:[];
-  $('#game').innerHTML=hud(`Giorno ${G.night}`,'Discussione e votazione')+succBox()+`<div class="box step"><div class="stp"><div class="tok" id="tok" style="--tc:#3a2a1a"><span>🪢</span></div><div><h3>Chi viene linciato?</h3><div class="mut">Votate a voce${G.mayor!=null&&G.alive[G.mayor]?`: il voto del sindaco (${nm(G.mayor)}) vale doppio`:''}. Trascina la forca sul linciato, oppure toccalo.</div></div></div>
-  <div class="nav2"><button type="button" id="nolynch">Nessuno</button><button type="button" class="red" id="lynch" ${sel.length?'':'disabled'}>Conferma${sel.length?' '+nm(sel[0]):''}</button></div></div>`+board(sel)+log()}
+/* giorno: discussione con timer → prima votazione (votano anche i morti) → ballottaggio (solo i vivi, sindaco doppio). 3 parità di fila = stallo, vincono i Lupi */
+let clock={left:0,run:false,t:null,end:0,secs:0};
+function clockStart(sec){clearInterval(clock.t);clock={left:sec,secs:sec,run:true,end:Date.now()+sec*1000,t:setInterval(tick,250)};tick()}
+function tick(){if(!clock.run)return;clock.left=Math.max(0,Math.round((clock.end-Date.now())/1000));const e=$('#clk');if(e){e.textContent=fmtT(clock.left);e.classList.toggle('late',clock.left<=30)}
+  if(!clock.left){clock.run=false;clearInterval(clock.t);beep()}}
+const fmtT=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+function beep(){try{navigator.vibrate?.([300,150,300]);const c=new AudioContext(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.25,c.currentTime);o.start();o.stop(c.currentTime+.6)}catch(e){}toast('⏰ Tempo scaduto')}
+const clockBox=(label,sec)=>`<div class="clock"><div><span class="mut sm">${label}</span><div id="clk" class="${clock.left<=30&&clock.secs?'late':''}">${fmtT(clock.secs?clock.left:sec)}</div></div><div class="cb"><button type="button" data-clk="${sec}">${clock.run?'↺ Riparti':'▶ Via'}</button><button type="button" data-clk="p">${clock.run?'⏸':'⏵'}</button><button type="button" data-clk="+60">+1 min</button></div></div>`;
+function drawDay(){const V=G.vote||(G.vote={stage:'talk',cand:[],ties:0});
+  const may=G.mayor!=null&&G.alive[G.mayor]?` Il sindaco (${nm(G.mayor)}) vale doppio.`:'';
+  let body='';
+  if(V.stage==='talk')body=`<div class="box step"><h3>Discussione</h3>${clockBox('Tempo per parlare',(G.tmin||4)*60)}
+    <div class="nav2"><button type="button" class="pri" id="tovote">Si vota →</button></div></div>`+board([]);
+  else if(V.stage==='nom')body=`<div class="box step"><div class="stp"><div class="tok" id="tok" style="--tc:#3a2a1a"><span>✋</span></div><div><h3>Prima votazione</h3><div class="mut">Votano <b>tutti, anche i morti</b>.${may} Tocca (o trascina la mano su) chi va al ballottaggio: di solito i due più votati.</div></div></div>
+    <div class="nav2"><button type="button" id="nolynch">Nessuno</button><button type="button" class="pri" id="toball" ${V.cand.length>=2?'':'disabled'}>Ballottaggio (${V.cand.length}) →</button></div>
+    ${V.cand.length===1?`<div class="nav2"><button type="button" class="red" id="direct">Linciato subito ${nm(V.cand[0])}</button></div>`:''}</div>`+board(V.cand);
+  else body=`<div class="box step"><div class="stp"><div class="tok" id="tok" style="--tc:#3a2a1a"><span>🪢</span></div><div><h3>Ballottaggio${V.ties?` · parità ${V.ties} di 3`:''}</h3><div class="mut">Tra ${V.cand.map(nm).join(' e ')}. Ognuno si difende, poi votano <b>solo i vivi</b>.${may} Trascina la forca sul linciato, oppure toccalo.</div></div></div>
+    ${clockBox('Difesa',30)}
+    <div class="nav2"><button type="button" id="tie">Parità ⚖️</button><button type="button" class="red" id="lynch" ${G.lynch!=null?'':'disabled'}>Linciato${G.lynch!=null?' '+nm(G.lynch):''}</button></div><div class="nav2"><button type="button" id="backnom">← Torna alla prima votazione</button></div></div>`+board(G.lynch!=null?[G.lynch]:[],{dim:V.cand});
+  $('#game').innerHTML=hud(`Giorno ${G.night}`,V.stage==='talk'?'Discussione':V.stage==='nom'?'Prima votazione':'Ballottaggio')+succBox()+body+log()}
 function drawRosicone(){const sel=G.rosicone!=null?[G.rosicone]:[];
   $('#game').innerHTML=hud(`Giorno ${G.night}`,'Il Rosicone si vendica')+`<div class="box step"><div class="stp"><div class="tok" id="tok" style="--tc:${TC.v}">${art(RB.rosicone)}</div><div><h3>Il Rosicone trascina con sé…</h3><div class="mut">Chiedigli chi vuole portare con sé.</div></div></div>
   <div class="nav2"><button type="button" id="nores">Nessuno</button><button type="button" class="red" id="res" ${sel.length?'':'disabled'}>Conferma</button></div></div>`+board(sel)+log()}
@@ -199,7 +229,7 @@ function fx(list,cause,done){const el=$('#fx');let k=0;
     el.querySelector('.dc').innerHTML=`<div class="em">${G.reveal?art(r):'💀'}</div><h3>${nm(i)}</h3>${G.reveal?`<p>era <b>${r.n}</b></p>`:''}<div class="stamp">${cause.startsWith('Linciato')?'LINCIATO':'MORTO'}</div><p>Tocca per continuare</p>`;
     el.hidden=false;for(const s of el.querySelectorAll('.slash,.dc')){s.style.animation='none';s.offsetWidth;s.style.animation=''}
     el.onclick=one};one()}
-function nextNight(){G.night++;G.phase='night';G.step=0;G.act={};G.forced=null;G.lynch=null;draw()}
+function nextNight(){G.night++;G.phase='night';G.step=0;G.act={};G.forced=null;G.lynch=null;G.vote=null;clearInterval(clock.t);clock={left:0,run:false,t:null,end:0,secs:0};draw()}
 async function endDay(lynched){G.winner=winCheck(G,lynched);if(G.winner){G.phase='end';return draw()}nextNight()}
 
 let toastT;function toast(m){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';document.body.append(t)}t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,1500)}
@@ -212,10 +242,14 @@ $('#game').addEventListener('click',async ev=>{const b=ev.target.closest('button
   if(b.id==='nomayor'){G.mayor=null;G.log.push('Giorno 0: nessun sindaco');G.night=1;G.phase='night';G.step=0;G.act={};return draw()}
   if(b.id==='mayorok'&&G.mayor!=null){G.log.push(`Giorno 0: eletto sindaco ${nm(G.mayor)}`);G.night=1;G.phase='night';G.step=0;G.act={};return draw()}
   if(b.id==='rv'){G.reveal=b.checked;return save()}
+  if(b.dataset.tmin){G.tmin=+b.dataset.tmin;return draw()}
   if(b.id==='cd'){G.callDead=b.checked;return save()}
   if(b.dataset.pick!=null){const i=+b.dataset.pick;
     if(G.phase==='night')return pick(i);
-    if(G.phase==='day'){if(!G.alive[i])return;G.lynch=G.lynch===i?null:i;return draw()}
+    if(G.phase==='day'){if(!G.alive[i])return;const V=G.vote;
+      if(V.stage==='nom'){V.cand=V.cand.includes(i)?V.cand.filter(x=>x!==i):[...V.cand,i];return draw()}
+      if(V.stage==='ball'){if(!V.cand.includes(i))return toast('Non è al ballottaggio');G.lynch=G.lynch===i?null:i;return draw()}
+      return}
     if(G.phase==='mayor'){if(!G.alive[i])return;G.mayor=G.mayor===i?null:i;return draw()}
     if(G.phase==='rosicone'){if(!G.alive[i])return;G.rosicone=G.rosicone===i?null:i;return draw()}
     if(G.phase==='dawn'){if(!G.alive[i])return;const k=G.pending.findIndex(p=>p.i===i);if(k>=0)G.pending.splice(k,1);else G.pending.push({i,why:'aggiunto dal narratore',on:true});return draw()}
@@ -228,7 +262,15 @@ $('#game').addEventListener('click',async ev=>{const b=ev.target.closest('button
   if(b.id==='next'){G.step++;return draw()}
   if(b.id==='back2'){G.phase='night';G.step=Math.max(0,S().length-1);return draw()}
   if(b.id==='sun'){const D=dawn(G),list=G.pending.filter(p=>p.on);D.apply(G);G.notes=[];G.act={};G.forced=null;
-    await kill(list,`Notte ${G.night}`);G.winner=winCheck(G);G.phase=G.winner?'end':'day';G.lynch=null;return draw()}
+    await kill(list,`Notte ${G.night}`);if(!list.length)G.log.push(`Notte ${G.night}: nessun morto`);G.winner=winCheck(G);G.phase=G.winner?'end':'day';G.lynch=null;G.vote={stage:'talk',cand:[],ties:0};clock={left:0,run:false,t:null,end:0,secs:0};return draw()}
+  if(b.dataset.clk){const v=b.dataset.clk;if(v==='p'){if(clock.run){clock.run=false;clearInterval(clock.t)}else if(clock.left){clock.end=Date.now()+clock.left*1000;clock.run=true;clock.t=setInterval(tick,250)}}else if(v==='+60'){if(clock.run)clock.end+=60000;else clock.left+=60;clock.secs=clock.secs||clock.left}else clockStart(+v);return draw()}
+  if(b.id==='tovote'){G.vote.stage='nom';G.vote.cand=[];return draw()}
+  if(b.id==='toball'){G.vote.stage='ball';G.lynch=null;clock={left:0,run:false,t:null,end:0,secs:0};G.log.push(`Giorno ${G.night}: ballottaggio tra ${G.vote.cand.map(nm).join(', ')}`);return draw()}
+  if(b.id==='backnom'){G.vote.stage='nom';G.lynch=null;return draw()}
+  if(b.id==='direct'){G.lynch=G.vote.cand[0];b.id='lynch'}
+  if(b.id==='tie'){const V=G.vote;V.ties++;G.lynch=null;G.log.push(`Giorno ${G.night}: parità al ballottaggio (${V.ties} di 3)`);
+    if(V.ties>=3){G.winner={id:'lupi',t:'Stallo: vincono i Lupi!',s:'Tre parità di fila al ballottaggio: il villaggio non riesce a decidere.',who:G.role.map((r,i)=>team(G,i)==='l'?i:-1).filter(i=>i>=0)};G.phase='end';return draw()}
+    clock={left:0,run:false,t:null,end:0,secs:0};return draw()}
   if(b.id==='nolynch'){G.log.push(`Giorno ${G.night}: nessun linciato`);return endDay(null)}
   if(b.id==='lynch'&&G.lynch!=null){const i=G.lynch;G.lynch=null;await kill([{i}],`Linciato (giorno ${G.night})`);
     if(G.role[i]==='uncino'&&G.link!=null&&G.alive[G.link])G.linkDue=G.night+1;
@@ -241,7 +283,7 @@ $('#game').addEventListener('click',async ev=>{const b=ev.target.closest('button
 });
 function confirmQuit(b){if(b.dataset.sure)return true;b.dataset.sure=1;b.textContent='Sicuro? Tocca ancora';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Esci'}},2500);return false}
 $('#game').addEventListener('input',ev=>{const t=ev.target;if(t.dataset.nm!=null&&G){G.names[+t.dataset.nm]=t.value;save()}});
-$('#game').addEventListener('change',ev=>{const t=ev.target;if(t.id==='succ'&&G&&t.value!==''){const v=+t.value;if(v<0){G.log.push('Il sindaco morto non nomina nessuno');G.mayor=null}else{G.log.push(`Il sindaco morto nomina ${nm(v)} nuovo sindaco`);G.mayor=v}draw()}});
+$('#game').addEventListener('change',ev=>{const t=ev.target;if(t.dataset.know&&G){(G.know||(G.know={}))[t.dataset.know]=t.value;return save()}if(t.id==='succ'&&G&&t.value!==''){const v=+t.value;if(v<0){G.log.push('Il sindaco morto non nomina nessuno');G.mayor=null}else{G.log.push(`Il sindaco morto nomina ${nm(v)} nuovo sindaco`);G.mayor=v}draw()}});
 /* resuscita a mano: pressione lunga su un morto (per correggere errori) */
 let lp;$('#game').addEventListener('pointerdown',ev=>{const b=ev.target.closest('.pp.dead');if(!b||!G||G.phase==='night')return;lp=setTimeout(()=>{const i=+b.dataset.pick;G.alive[i]=true;G.log.push(`Resuscitato a mano: ${nm(i)}`);draw()},800)});
 for(const e of['pointerup','pointerleave','pointercancel'])$('#game').addEventListener(e,()=>clearTimeout(lp));

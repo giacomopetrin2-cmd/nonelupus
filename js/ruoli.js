@@ -1,7 +1,7 @@
 // Dati dei ruoli. Fonte: regolamento/ruoli.json e regolamento/ruoli-dettaglio.json (dubbi in regolamento/DUBBI.md)
 // id, nome, emoji, fazione (l lupi, v villaggio, s solitario, x variabile), descrizione breve del regolamento, quando agisce, ordine notturno
 export const R=[
-['lupo','Lupo','🐺','l','Di notte si sveglia con gli altri Lupi e insieme scelgono una vittima da sbranare. Di giorno finge di essere un Villico.','Ogni notte',10,'k'],
+['lupo','Lupo','🐺','l','Di notte si sveglia con gli altri Lupi e insieme scelgono una vittima da sbranare. Di giorno finge di essere un Villico.','Ogni notte',2,'k'],
 ['villico','Villico','🧑‍🌾','v','Nessun potere: ragiona, discute e vota per linciare i Lupi.','—',0,'0'],
 ['veggente','Veggente','🔮','v','Ogni notte indica un giocatore: il narratore rivela se è un Lupo.','Ogni notte',23,'i'],
 ['cavaliere','Cavaliere','🤺','v','Protegge un altro giocatore (non se stesso): se è attaccato dai Lupi, sopravvive.','Ogni notte',5,'p'],
@@ -22,10 +22,10 @@ export const R=[
 ['prostituta','Prostituta','💋','v','Passa la notte con un altro giocatore. Se è un Villico, è protetta. Se è un Lupo o muore lui, muore anche lei.','Ogni notte',8,'t'],
 ['illusionista','Illusionista','✨','l','Blocca l’abilità notturna di un giocatore. Gioca con i Lupi.','Ogni notte',1,'t'],
 ['uncino','Capitano Uncino','🏴‍☠️','l','Si lega a un altro giocatore. Se viene linciato, il legato muore la notte seguente. Gioca con i Lupi.','Prima notte',20,'t'],
-['ammaestratore','Ammaestratore','🦁','v','Una volta a partita obbliga i Lupi a sbranare una persona, se non è un Lupo.','Una volta',9.5,'t'],
+['ammaestratore','Ammaestratore','🦁','v','Una volta a partita obbliga i Lupi a sbranare una persona, se non è un Lupo.','Una volta',1.5,'t'],
 ['rosicone','Rosicone','😡','v','Se viene linciato, può trascinare con sé un altro giocatore a sua scelta.','—',0,'0'],
 ['wendigo','Wendigo','👹','s','Ogni notte tenta di indovinare il ruolo di un giocatore: se ci riesce, lo uccide. Vince se resta da solo con un altro. Non può essere ucciso dai Lupi.','Ogni notte',13,'i'],
-['spaccino','Spaccino','🥦','l','Corrompe un’abilità per notte: l’effetto si applica alla persona a destra di chi è indicato, e il Veggente riceve una risposta sbagliata. Gioca con i Lupi.','Ogni notte',2,'t'],
+['spaccino','Spaccino','🥦','l','Corrompe un’abilità per notte: l’effetto si applica alla persona a destra di chi è indicato, e il Veggente riceve una risposta sbagliata. Gioca con i Lupi.','Ogni notte',3,'t'],
 ['ape','Ape','🐝','v','Uccide una persona di notte, ma muore la notte successiva.','Una volta',14,'k'],
 ['playlover','Playlover','💕','v','Indica due persone: il narratore rivela se appartengono alla stessa fazione.','Ogni notte',27,'2'],
 ['becchino','Becchino','⚰️','v','Una volta chiede se un ruolo è ancora in gioco (vivo o morto).','Una volta',28,'0'],
@@ -35,8 +35,8 @@ export const R=[
 ['avvochad','Avvochad','⚖️','x','Sceglie un cliente e lo difende sempre. Vince solo se vince la sua fazione.','Prima notte',9.2,'t'],
 ['druido','Druido','🧙‍♂️','v','Ha due vite: sopravvive al primo attacco notturno. Di giorno muore normalmente.','—',0,'0'],
 ['vampiro','Vampiro','🧛','l','Contagia un giocatore nella prima notte: diventa il suo compagno permanente, ma mantiene il proprio ruolo. Gioca con i Lupi.','Prima notte',19,'t'],
-['corriere','Corriere','📦','l','Scambia due giocatori: tutti i poteri (attacchi, indagini…) subiti da uno colpiscono l’altro. Gioca con i Lupi.','Ogni notte',3,'2'],
-['bassotto','Bassotto Mannaro','🐶','s','Gioca da solo come un Lupo. In una notte a scelta decide se uccidere o convertire: chi viene convertito, se ha un ruolo, lo perde e diventa Bassotto.','Una volta',11,'k'],
+['corriere','Corriere','📦','l','Scambia due giocatori: tutti i poteri (attacchi, indagini…) subiti da uno colpiscono l’altro. Gioca con i Lupi.','Ogni notte',3.5,'2'],
+['bassotto','Bassotto Mannaro','🐶','s','Gioca da solo come un Lupo. In una notte a scelta decide se uccidere o convertire: chi viene convertito, se ha un ruolo, lo perde e diventa Bassotto.','Una volta',2.5,'k'],
 ['cavbassotto','Cav. Nero Bassotto','⚔️','s','Se protegge la stessa persona del Cavaliere, la uccide. Vede il Bassotto la prima notte, ma il Bassotto non vede lui. Il Veggente lo vede buono. Gioca per il Bassotto.','Ogni notte',7,'t']
 ].map(([id,n,e,f,d,w,o])=>({id,n,e,f,d,w,o}));
 export const RB=Object.fromEntries(R.map(r=>[r.id,r]));
