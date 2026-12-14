@@ -1,6 +1,6 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=18';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice} from './motore.js?v=18';
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=19';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice} from './motore.js?v=19';
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -79,7 +79,7 @@ document.addEventListener('click',ev=>{const e=ev.target.closest('[data-eye]');i
 const ms=st.get('ms',{n:10,l:2,sp:{}});
 function drawPresets(){const ok=PRESETS.map((P,i)=>[P,i]).filter(([P])=>ms.n>=P.min&&ms.n<=P.max);
   $('#presets').innerHTML=`<button type="button" class="chip pri" data-p="s">★ Consigliata per ${ms.n}</button><button type="button" class="chip" data-p="x">Svuota</button>`+
-  `<div class="pres">${ok.map(([P,i])=>{const sp=presetFor(P,ms.n),l=presetWolves(P,ms.n),b=balanceLabel(balance(ms.n,l,sp));return `<button type="button" class="pre" data-p="${i}"><b>${P.n}</b><span class="mut">${P.d}</span><span class="ms">${mini('lupo').repeat(l)}${Object.entries(sp).map(([id,c])=>mini(id).repeat(c)).join('')}</span><span class="bl ${b[1]}">${b[0]}</span></button>`}).join('')||'<p class="mut">Nessuna partita pronta per questo numero di giocatori.</p>'}</div>`}
+  `<div class="pres">${ok.map(([P,i])=>{const sp=presetFor(P,ms.n),l=presetWolves(P,ms.n),b=balanceLabel(balance(ms.n,l,sp));return `<button type="button" class="pre" data-p="${i}"><b>${P.n}</b><span class="tags"><i>${['','Facile','Media','Difficile'][P.diff]}</i><i>${sp.wendigo||sp.bassotto||sp.piromane?'3 fazioni':'2 fazioni'}</i><i>${Object.keys(sp).filter(id=>RB[id].f==='l').length?Object.keys(sp).filter(id=>RB[id].f==='l').map(id=>RB[id].n).join(', '):'nessun traditore'}</i></span><span class="mut">${P.d}</span><span class="st">${P.st||''}</span><span class="ms">${mini('lupo').repeat(l)}${Object.entries(sp).map(([id,c])=>mini(id).repeat(c)).join('')}</span><span class="bl ${b[1]}">${b[0]}</span></button>`}).join('')||'<p class="mut">Nessuna partita pronta per questo numero di giocatori.</p>'}</div>`}
 $('#presets').addEventListener('click',ev=>{const b=ev.target.closest('[data-p]');if(!b)return;const p=b.dataset.p;
   if(p==='s'){const s=suggest(ms.n);ms.l=s.l;ms.sp={...s.sp}}else if(p==='x')ms.sp={};else{ms.l=presetWolves(PRESETS[+p],ms.n);ms.sp=presetFor(PRESETS[+p],ms.n)}drawM()});
 const cnt=()=>Object.values(ms.sp).reduce((a,b)=>a+b,0);
@@ -148,7 +148,10 @@ function drawLobby(){
   <label class="ck"><input type="checkbox" id="rv" ${G.reveal?'checked':''}> Rivela il ruolo di chi muore</label>
   <label class="ck"><input type="checkbox" id="cd" ${G.callDead?'checked':''}> Chiama anche i ruoli morti (così nessuno capisce chi è uscito)</label>
   <label>Tempo di discussione di giorno</label><div class="chips">${[2,3,4,5,7,10].map(m=>`<button type="button" class="chip" data-tmin="${m}" aria-pressed="${(G.tmin||4)===m}">${m} min</button>`).join('')}</div>
-  ${allies().length?`<label>Notte 0: chi riconosce i Lupi</label><p class="mut sm" style="margin-top:0">Il regolamento non lo dice: scegli prima di iniziare.</p><div class="kn">${allies().map(id=>`<label class="knr"><span>${RB[id].e} ${RB[id].n}</span><select data-know="${id}">${KNOW.map(([k,t])=>`<option value="${k}"${know(id)===k?' selected':''}>${t}</option>`).join('')}</select></label>`).join('')}</div>`:''}
+  ${allies().length?`<label>Notte 0: gli alleati dei Lupi (${allies().map(id=>RB[id].n).join(', ')})</label><div class="chips"><button type="button" class="chip" data-kmo="cerbero" aria-pressed="${knowMode()==='cerbero'}">Regola Cerbero</button><button type="button" class="chip" data-kmo="tutti" aria-pressed="${knowMode()==='tutti'}">Si vedono tutti</button></div>
+  <p class="mut sm">${knowMode()==='cerbero'?'I Lupi vedono chi è il loro alleato, lui invece non sa chi sono i Lupi.':'Lupi e alleato aprono gli occhi insieme e si riconoscono.'}</p>
+  <div class="cap">Consiglio: <b>${knowTip().m==='cerbero'?'Regola Cerbero':'Si vedono tutti'}</b>, perché ${knowTip().why}</div>
+  <details class="more"><summary class="mut sm">Avanzate: ruolo per ruolo</summary><div class="kn">${allies().map(id=>`<label class="knr"><span>${RB[id].e} ${RB[id].n}</span><select data-know="${id}">${KNOW.map(([k,t])=>`<option value="${k}"${know(id)===k?' selected':''}>${t}</option>`).join('')}</select></label>`).join('')}</div></details>`:''}
   <div class="nav2"><button type="button" id="quit">Annulla</button><button type="button" class="pri" id="go">Inizia: cala la notte</button></div></div>
   <div class="box"><h2>Ordine della notte</h2><p class="mut" style="margin-top:0">Chi viene chiamato e quando, per i ruoli di questa partita. Di default segue la gerarchia qui sotto; puoi spostare un ruolo con le frecce.${G.order?' <button type="button" id="ordreset" class="chip">Ripristina</button>':''}</p>${orderList()}</div>`;
   $('#cp').onclick=()=>navigator.clipboard.writeText(fmt(G.code)).then(()=>$('#cp').textContent='Copiato',()=>$('#cp').textContent='Copia non riuscita');
@@ -197,7 +200,12 @@ function drawNight(){
 /* chi riconosce chi la notte 0 (il regolamento non lo dice: si sceglie nella lobby, vedi DUBBI D20) */
 const KNOW=[['none','Nessuno'],['vede','Vede i Lupi'],['visto','I Lupi lo vedono'],['both','Si vedono a vicenda']];
 const allies=()=>[...new Set(G.role)].filter(id=>RB[id].f==='l'&&id!=='lupo');
-const know=id=>(G.know||{})[id]||(id==='indemoniato'?'vede':'none');
+/* modalità: 'cerbero' = i Lupi vedono l'alleato (lui no) · 'tutti' = si vedono a vicenda. Consiglio: Cerbero di norma
+   (al Cerbero ha dato partite in pareggio, 23-22); “tutti” se la formazione pende verso il villaggio, perché aiuta i Lupi a coordinarsi. */
+function gameBalance(){const sp={};let l=0;for(const r of G.base){if(r==='lupo')l++;else if(r!=='villico')sp[r]=(sp[r]||0)+1}return balance(G.n,l,sp)}
+function knowTip(){const p=gameBalance();return p>=4?{m:'tutti',why:`la formazione pende verso il villaggio (${p>0?'+':''}${p}): se Lupi e alleato si conoscono, i cattivi si coordinano meglio.`}:{m:'cerbero',why:`la formazione è ${p<-3?'già dura per il villaggio':'equilibrata'} (${p>0?'+':''}${p}): la regola del Cerbero è quella che lì ha dato partite in pareggio (23 a 22).`}}
+const knowMode=()=>G.knowMode||knowTip().m;
+const know=id=>(G.know||{})[id]||(knowMode()==='tutti'?'both':'visto');
 function drawIntro(list){const s=list[G.step],r=RB[s.id],who=aliveHolders(G,s.id),grp=s.id==='lupo'||s.id==='massoni';
   const title=s.id==='lupo'?'I Lupi':s.id==='massoni'?'I Massoni':r.n;
   let note=grp?`<div class="say">“${title.replace(/^I /,'')}, guardatevi e riconoscetevi.”</div>`:'';
@@ -302,6 +310,7 @@ $('#game').addEventListener('click',async ev=>{const b=ev.target.closest('button
   if(b.id==='mayorok'&&G.mayor!=null){G.log.push(`Giorno 0: eletto sindaco ${nm(G.mayor)}`);G.night=1;G.phase='night';G.step=0;G.act={};return draw()}
   if(b.id==='rv'){G.reveal=b.checked;return save()}
   if(b.dataset.tmin){G.tmin=+b.dataset.tmin;return draw()}
+  if(b.dataset.kmo){G.knowMode=b.dataset.kmo;G.know={};return draw()}
   if(b.id==='cd'){G.callDead=b.checked;return save()}
   if(b.dataset.pick!=null){const i=+b.dataset.pick;
     if(G.phase==='night')return pick(i);

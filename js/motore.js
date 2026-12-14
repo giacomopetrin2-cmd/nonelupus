@@ -1,6 +1,6 @@
 // Motore delle regole di NONè Lupus. Funzioni pure sullo stato S della partita: nessun accesso al DOM.
 // Le interpretazioni dei punti non chiari del regolamento sono elencate in regolamento/DUBBI.md (D1…D17).
-import {R,RB} from './ruoli.js?v=18';
+import {R,RB} from './ruoli.js?v=19';
 
 /* Azioni notturne.
    n: quanti giocatori si indicano · self: può indicare se stesso · dead: indica un morto
@@ -237,8 +237,8 @@ export function winCheck(S,lynched=null){
 
 /* --- setup consigliato in base al numero di giocatori --- */
 export function suggest(n){
-  const pick=n<=9?'C · Classica Cerbero':n<=11?'C · Classica Cerbero':'F · Classica grande';
-  if(n>=8&&n<=14&&typeof PRESETS!=='undefined'){const P=PRESETS.find(x=>x.n===(n<=9?'A · Classica corta':pick));if(P)return {l:P.l,sp:{...P.r}}}
+  const pick=n<=11?'Classica':'Tavolata grande';
+  if(n>=8&&n<=14&&typeof PRESETS!=='undefined'){const P=PRESETS.find(x=>x.n===(n<=8?'Piccola e veloce':pick));if(P)return {l:P.l,sp:{...P.r}}}
   const l=n<=7?1:n<=11?2:n<=15?3:4; // UW e Lupus in Tabula: 2 lupi da 8 a 11, poi 3 (o 2 + un ruolo cattivo)
   const base=['veggente','cavaliere'];
   const extra=[['medium'],['indemoniato'],['criceto'],['massoni','massoni'],['strega'],['angelo'],['matto'],['investigatore'],['rosicone'],['prostituta'],['illusionista'],['druido']];
@@ -257,20 +257,21 @@ export const PESO={lupo:-6,villico:1,veggente:7,cavaliere:3,cangiante:4/*stima: 
 export function balance(n,l,sp){let p=l*PESO.lupo;let k=0;for(const [id,c] of Object.entries(sp)){p+=PESO[id]*c;k+=c}p+=(n-l-k)*PESO.villico;return p}
 export const balanceLabel=p=>p<-5?['Favorevole ai Lupi','l']:p>5?['Favorevole al Villaggio','v']:['Equilibrata','ok']; // UW: vicino a 0; ~+5 per principianti, ~-5 per esperti
 // formazioni prese dalle partite vere del Cerbero (regolamento/FORMAZIONI-CERBERO.md, sezione 4)
+// formazioni prese dalle partite vere del Cerbero (regolamento/FORMAZIONI-CERBERO.md). diff: 1 facile · 2 media · 3 difficile. st: com'è andata al Cerbero
 export const PRESETS=[
-  {n:'A · Classica corta',min:7,max:9,l:2,d:'Da 8: un alleato e il Cangiante che aiuta il villaggio.',r:{insinuo:1,veggente:1,cangiante:1,giustiziere:1}},
-  {n:'B · Senza aiutante',min:6,max:9,l:2,d:'Da 8: nessun alleato dei Lupi, facile da narrare.',r:{veggente:1,cavaliere:1,angelo:1,druido:1}},
-  {n:'C · Classica Cerbero',min:9,max:11,l:2,d:'Da 10: la più giocata. Alla partita dopo cambia l’Insinuo con Boia o Illusionista.',r:{insinuo:1,veggente:1,cavaliere:1,giustiziere:1}},
-  {n:'C2 · Classica col Boia',min:9,max:11,l:2,d:'Da 10: la C con il Boia come alleato (C1779, vince il villaggio).',r:{boia:1,veggente:1,cavaliere:1,giustiziere:1}},
-  {n:'C3 · Classica con Illusionista',min:9,max:11,l:2,d:'Da 10: piace molto, ma è forte contro chi gioca la prima volta.',r:{illusionista:1,veggente:1,cavaliere:1,giustiziere:1}},
-  {n:'C4 · Classica col Cavaliere Nero',min:9,max:11,l:2,d:'Da 10: l’alleato del 2025, che inganna il Cavaliere.',r:{cavnero:1,veggente:1,cavaliere:1,giustiziere:1}},
-  {n:'H · Classica 2021',min:9,max:11,l:2,d:'Da 10: com’era all’inizio, con Indemoniato e Medium.',r:{indemoniato:1,veggente:1,cavaliere:1,medium:1}},
-  {n:'I · Più ruoli buoni',min:10,max:12,l:2,d:'Da 10-11: la C con Prostituta e Rosicone al posto di due villici.',r:{insinuo:1,veggente:1,cavaliere:1,giustiziere:1,prostituta:1,rosicone:1}},
-  {n:'L · Detective',min:9,max:11,l:2,d:'Da 10: Investigatore al posto del Veggente, quando lo si vuole più debole.',r:{boia:1,investigatore:1,cavaliere:1,giustiziere:1}},
-  {n:'D · Wendigo, senza aiutante',min:10,max:12,l:2,d:'Da 10: tre fazioni, nessun alleato dei Lupi.',r:{wendigo:1,veggente:1,cavaliere:1,giustiziere:1}},
-  {n:'E · Standard NONè',min:10,max:12,l:2,d:'Da 10: la formazione fissa del NONè, per un gruppo rodato.',r:{insinuo:1,wendigo:1,veggente:1,cavaliere:1,giustiziere:1}},
-  {n:'F · Classica grande',min:12,max:14,l:3,d:'Da 12: tre Lupi e un alleato.',r:{illusionista:1,veggente:1,cavaliere:1,giustiziere:1,medium:1}},
-  {n:'G · Wendigo a tavola grande',min:11,max:13,l:2,d:'Da 12: il Wendigo rende di più con tanti giocatori.',r:{insinuo:1,wendigo:1,veggente:1,cavaliere:1,giustiziere:1,prostituta:1}},
+  {n:'Piccola e veloce',min:7,max:9,l:2,diff:1,d:'In 8 con un solo traditore. Il Cavaliere Cangiante può salvarsi da solo: il villaggio ha poco margine.',st:'Al Cerbero: vince il villaggio',r:{insinuo:1,veggente:1,cangiante:1,giustiziere:1}},
+  {n:'Senza traditori',min:6,max:9,l:2,diff:1,d:'Solo Lupi contro villaggio. Angelo e Druido rendono difficile morire: partite lunghe, ottime per chi impara.',st:'Al Cerbero: ruoli giudicati molto forti per il villaggio',r:{veggente:1,cavaliere:1,angelo:1,druido:1}},
+  {n:'Classica',min:9,max:11,l:2,diff:2,d:'Il Lupus di sempre: due Lupi, l’Insinuo che fa sembrare Lupi gli innocenti, Veggente, Cavaliere e Giustiziere.',st:'Al Cerbero: Lupi 8 · Villaggio 7',r:{insinuo:1,veggente:1,cavaliere:1,giustiziere:1}},
+  {n:'Il Boia tira a indovinare',min:9,max:11,l:2,diff:2,d:'Classica con il Boia: una notte prova a indovinare un ruolo, se sbaglia muore lui.',st:'Al Cerbero: vince il villaggio',r:{boia:1,veggente:1,cavaliere:1,giustiziere:1}},
+  {n:'Notti bloccate',min:9,max:11,l:2,diff:3,d:'Classica con l’Illusionista che blocca un potere a notte. Piace molto, ma punisce chi gioca la prima volta.',st:'Al Cerbero: pende verso i Lupi con giocatori nuovi',r:{illusionista:1,veggente:1,cavaliere:1,giustiziere:1}},
+  {n:'Protezioni pericolose',min:9,max:11,l:2,diff:2,d:'Classica con il Cavaliere Nero: se protegge la stessa persona del Cavaliere, quella muore.',st:'Al Cerbero: alleato introdotto nel 2025',r:{cavnero:1,veggente:1,cavaliere:1,giustiziere:1}},
+  {n:'Traditore silenzioso',min:9,max:11,l:2,diff:1,d:'Com’era all’inizio: l’Indemoniato tifa Lupi senza poteri, la Medium interroga i morti. Lenta e ragionata.',st:'Al Cerbero (2021): Medium giudicata poco utile',r:{indemoniato:1,veggente:1,cavaliere:1,medium:1}},
+  {n:'Più ruoli per tutti',min:10,max:12,l:2,diff:2,d:'Classica con Prostituta e Rosicone al posto di due Villici: più gente con qualcosa da fare.',st:'Al Cerbero: varianti così, Lupi 12 · Villaggio 7',r:{insinuo:1,veggente:1,cavaliere:1,giustiziere:1,prostituta:1,rosicone:1}},
+  {n:'Veggente debole',min:9,max:11,l:2,diff:3,d:'Al posto del Veggente l’Investigatore, che sa solo se uno ha un ruolo speciale. Il villaggio deve ragionare di più.',st:'Al Cerbero: usata per frenare un villaggio troppo forte',r:{boia:1,investigatore:1,cavaliere:1,giustiziere:1}},
+  {n:'Terzo incomodo',min:10,max:12,l:2,diff:2,d:'Due Lupi e il Wendigo che caccia da solo indovinando i ruoli. Tre fazioni, ma nessun traditore.',st:'Al Cerbero: vince il villaggio 2 su 2',r:{wendigo:1,veggente:1,cavaliere:1,giustiziere:1}},
+  {n:'Tre fazioni',min:10,max:12,l:2,diff:3,d:'Lo standard del NONè: Insinuo e Wendigo insieme. Molti cattivi, per un gruppo che ha già giocato.',st:'Al Cerbero: Lupi 8 · Villaggio 6 · Wendigo 2',r:{insinuo:1,wendigo:1,veggente:1,cavaliere:1,giustiziere:1}},
+  {n:'Tavolata grande',min:12,max:14,l:3,diff:2,d:'Tre Lupi e l’Illusionista: quattro cattivi contro otto.',st:'Al Cerbero: vincono i Lupi',r:{illusionista:1,veggente:1,cavaliere:1,giustiziere:1,medium:1}},
+  {n:'Tavolata grande col Wendigo',min:11,max:13,l:2,diff:3,d:'Il Wendigo rende di più quando si è in tanti. Con Insinuo e Prostituta.',st:'Al Cerbero: una volta il Wendigo, una volta i Lupi',r:{insinuo:1,wendigo:1,veggente:1,cavaliere:1,giustiziere:1,prostituta:1}},
 ];
 export const presetWolves=(P,n)=>P.l||suggest(n).l;
 export function presetFor(P,n){const r={...P.r};if(P.big&&n>=9)Object.assign(r,P.big);return r}
