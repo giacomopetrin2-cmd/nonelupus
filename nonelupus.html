@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NONè Lupus</title>
+<meta name="claude:search" content="App a fumetti per giocare a Lupus (lupi mannari) senza carte: il narratore sceglie i ruoli e crea un codice, ogni giocatore vede la sua card sul telefono. Il narratore viene guidato notte e giorno: chi svegliare, obiettivi, morti proposte con animazione, eliminato del giorno e controllo della vittoria. Include regolamento e tutti i ruoli, simile a Werewolf o Lupus in Tabula.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1b2a4a;--bg2:#22355c;--card:#2a4170;--ink:#fffaf0;--mut:#c5cee2;--moon:#f3e3b3;--wolf:#e0524f;--vil:#58b6a4;--solo:#c59bf2;--k:#0c1424}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg) radial-gradient(#ffffff10 1.2px,transparent 1.4px) 0 0/14px 14px;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Bangers,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0;letter-spacing:.04em}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:3px solid var(--k);background:var(--card);padding:0 16px;font-weight:800;box-shadow:3px 3px 0 var(--k)}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--k)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:3px solid var(--moon);outline-offset:2px}
+.pri{background:var(--moon);color:var(--k)}
+.red{background:var(--wolf);color:#fff}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+.mut{color:var(--mut)}.l{color:var(--wolf)}.v{color:var(--vil)}.s{color:var(--solo)}
+.box{background:var(--bg2);border:3px solid var(--k);box-shadow:5px 5px 0 var(--k);border-radius:18px;padding:18px;margin-bottom:18px}
+.box h2{font-size:32px;margin-bottom:8px;color:var(--moon)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:radial-gradient(circle at calc(100% - 46px) 46px,var(--moon) 0 30px,transparent 31px),radial-gradient(circle at calc(100% - 46px) 46px,#f3e3b330 0 60px,transparent 100px),linear-gradient(#13203a,#1b2a4a);border-bottom:4px solid var(--k);padding:26px 0 0}
+header h1{font-size:clamp(48px,12vw,72px);color:var(--moon);text-shadow:4px 4px 0 var(--k)}
+header p{margin:4px 0 18px;color:var(--mut);max-width:28em}
+nav{display:flex;gap:6px}
+nav a{flex:1;text-align:center;padding:12px 6px;border-radius:12px 12px 0 0;color:var(--mut);text-decoration:none;font-family:Bangers,sans-serif;font-size:21px;letter-spacing:.05em;min-height:44px}
+nav a[aria-current=page]{background:var(--bg);color:var(--moon)}
+</style>
+<header><div class="wrap">
+<h1>NONè Lupus</h1>
+<p>Il narratore crea la partita, ognuno guarda la sua card sul telefono. Niente carte.</p>
+<nav><a href="#gioca">La mia card</a><a href="#master">Narratore</a><a href="#regole">Regole</a></nav>
+</div></header>
+
+<style>
+main{padding:22px 0 60px}
+section[hidden]{display:none}
+label{display:block;font-weight:800;margin:12px 0 6px}
+input[type=text],input[type=number]{width:100%;font-size:18px;background:var(--k);border:3px solid var(--k);border-radius:12px;padding:12px}
+#code{letter-spacing:.12em;text-transform:uppercase;font-weight:800}
+.err{color:#ff8a87;font-weight:800;min-height:1.5em;margin:8px 0 0}
+.tc{position:relative;max-width:380px;margin:18px auto 6px;border:4px solid var(--k);border-radius:22px;background:var(--moon);color:var(--k);box-shadow:7px 7px 0 var(--k);overflow:hidden}
+.tc .art{aspect-ratio:2/3;max-height:52vh;width:100%;display:grid;place-items:center;border-bottom:4px solid var(--k);background:radial-gradient(#0000002a 1.4px,transparent 1.6px) 0 0/9px 9px,var(--fc)}
+.tc .art img{width:100%;height:100%;object-fit:cover;display:block}
+.tc .art span{font-size:110px;filter:drop-shadow(4px 4px 0 var(--k))}
+.tc .tx{padding:14px 18px 18px;text-align:center}
+.tc h3{font-size:44px}
+.tc .fz{display:inline-block;margin-top:4px;padding:2px 12px;border:3px solid var(--k);border-radius:999px;background:#fffaf0;color:var(--k);font-weight:800;font-size:14px}
+.tc .ds{margin:10px 0 0;font-size:17px}
+.tc .meta{margin:8px 0 0;font-size:14px;color:#3a4256}
+.cover{position:absolute;inset:0;width:100%;border:0;border-radius:0;box-shadow:none;background:radial-gradient(#ffffff14 1.4px,transparent 1.6px) 0 0/10px 10px,#22355c;display:grid;place-items:center;align-content:center;gap:6px;font-family:Bangers,sans-serif;font-size:34px;color:var(--moon)}
+.cover[hidden]{display:none}
+.cover small{font-family:Inter,sans-serif;font-size:15px;color:var(--mut)}
+</style>
+<main class="wrap">
+
+<section id="gioca">
+<div class="box">
+<h2>Scopri il tuo ruolo</h2>
+<p class="mut" style="margin:0">Inserisci il codice che ti dà il narratore e il tuo numero di posto. Guarda solo il tuo.</p>
+<form id="jf">
+<label for="code">Codice partita</label>
+<input id="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="es. A3K9-27FB">
+<label for="seat">Il tuo numero</label>
+<input id="seat" type="number" inputmode="numeric" min="1" max="35" placeholder="es. 4">
+<p class="err" id="jerr"></p>
+<button class="pri" style="width:100%">Mostra la mia card</button>
+</form>
+</div>
+<div id="mine"></div>
+</section>
+
+<style>
+.st{display:flex;align-items:center;gap:8px}
+.st b{min-width:2.2em;text-align:center;font-size:26px;font-family:Bangers,sans-serif}
+.st button{width:48px;padding:0;font-size:22px}
+.grp h3{font-size:24px;margin:16px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border-radius:999px;padding:0 14px;font-size:15px;box-shadow:2px 2px 0 var(--k)}
+.chip[aria-pressed=true]{background:var(--moon);color:var(--k)}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;margin:14px 0}
+.sum div{background:var(--k);border-radius:12px;padding:10px}
+.sum b{display:block;font-size:34px;font-family:Bangers,sans-serif}
+.big{font-family:Bangers,sans-serif;font-size:clamp(46px,13vw,68px);color:var(--moon);text-align:center;letter-spacing:.08em;text-shadow:3px 3px 0 var(--k)}
+.seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.seats label{margin:0;font-weight:600;font-size:14px}
+.seats input{font-size:16px;padding:8px}
+</style>
+<section id="master" hidden>
+<div id="setup">
+<div class="box">
+<h2>Prepara la partita</h2>
+<div class="row">
+<div><label>Giocatori</label><div class="st"><button type="button" data-st="n" data-d="-1" aria-label="Meno giocatori">−</button><b id="nv">10</b><button type="button" data-st="n" data-d="1" aria-label="Più giocatori">+</button></div></div>
+<div><label>Lupi</label><div class="st"><button type="button" data-st="l" data-d="-1" aria-label="Meno lupi">−</button><b id="lv">2</b><button type="button" data-st="l" data-d="1" aria-label="Più lupi">+</button></div></div>
+</div>
+<p class="mut" style="margin:10px 0 0">Di solito un lupo ogni 4-5 giocatori. Il narratore non gioca.</p>
+<label>Partenze rapide</label>
+<div class="chips" id="presets"></div>
+<div id="pick"></div>
+<div class="sum"><div><b class="l" id="sl">2</b>lupi</div><div><b class="s" id="ss">0</b>speciali</div><div><b class="v" id="sv">8</b>villici</div></div>
+<p class="err" id="merr"></p>
+<button class="pri" id="mk" style="width:100%">Crea partita</button>
+</div>
+</div>
+<div id="game"></div>
+</section>
+
+<style>
+.hud{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.hud h2{font-size:38px;color:var(--moon);text-shadow:3px 3px 0 var(--k)}
+.ppl{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.pp{min-height:56px;padding:6px;border-radius:12px;font-size:14px;line-height:1.2;text-align:center;box-shadow:2px 2px 0 var(--k)}
+.pp b{display:block;font-size:18px}
+.pp[aria-pressed=true]{background:var(--moon);color:var(--k)}
+.pp.dead{opacity:.35;text-decoration:line-through}
+.step .who{font-size:46px;line-height:1}
+.step h3{font-size:34px;margin:6px 0}
+.say{background:var(--k);border-left:6px solid var(--moon);border-radius:10px;padding:10px 14px;font-size:17px;margin:10px 0}
+.ans{background:var(--moon);color:var(--k);border:3px solid var(--k);border-radius:12px;padding:10px 14px;font-weight:800;margin-top:10px}
+.nav2{display:flex;gap:10px;margin-top:16px}.nav2>*{flex:1}
+.vl{display:grid;gap:8px}
+.vr{display:grid;grid-template-columns:minmax(0,1fr) 48px 2.4em 48px;gap:8px;align-items:center;background:var(--k);border-radius:12px;padding:6px 6px 6px 12px}
+.vr b{font-family:Bangers,sans-serif;font-size:26px;text-align:center}
+.vr button{padding:0;font-size:22px}
+.prop{display:grid;gap:8px}
+.prop label{display:flex;gap:10px;align-items:center;margin:0;background:var(--k);border-radius:12px;padding:10px 12px;font-weight:600}
+.prop input{width:24px;height:24px;flex:none}
+.log{font-size:14px;color:var(--mut);margin:0;padding-left:1.2em}
+.win{text-align:center}.win h3{font-size:52px;color:var(--moon);text-shadow:4px 4px 0 var(--k)}
+</style>
+
+<style>
+#fx{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#0c1424e6;padding:20px}
+#fx[hidden]{display:none}
+#fx .slash{position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 46%,var(--wolf) 46.5% 48%,transparent 48.5%),linear-gradient(115deg,transparent 50%,var(--wolf) 50.5% 52%,transparent 52.5%),linear-gradient(115deg,transparent 54%,var(--wolf) 54.5% 56%,transparent 56.5%);animation:sl .5s ease-out both}
+#fx .dc{position:relative;text-align:center;animation:pop .6s .25s cubic-bezier(.2,1.6,.4,1) both}
+#fx .dc .em{font-size:96px;filter:drop-shadow(5px 5px 0 #000)}
+#fx .dc h3{font-size:clamp(44px,12vw,72px);color:var(--moon);text-shadow:4px 4px 0 #000}
+#fx .stamp{display:inline-block;margin-top:10px;padding:4px 18px;border:5px solid var(--wolf);color:var(--wolf);font-family:Bangers,sans-serif;font-size:44px;transform:rotate(-8deg);animation:st .35s .8s ease-in both}
+#fx p{color:var(--mut)}
+@keyframes sl{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes pop{from{transform:scale(.3) rotate(-10deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes st{from{transform:scale(2.4) rotate(-8deg);opacity:0}to{transform:scale(1) rotate(-8deg);opacity:1}}
+</style>
+<div id="fx" hidden role="dialog" aria-live="assertive"><div class="slash"></div><div class="dc"></div></div>
+
+<style>
+.rl{display:grid;gap:10px}
+.ri{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;background:var(--bg2);border:3px solid var(--k);box-shadow:3px 3px 0 var(--k);border-radius:14px;padding:12px}
+.ri .em{font-size:34px;line-height:52px;text-align:center;border-radius:12px;border:3px solid var(--k);background:var(--fc)}
+.ri h3{font-size:26px}
+.ri p{margin:4px 0 0}
+.tag{font-size:13px;font-weight:800}
+#q{margin-bottom:10px}
+.rules li{margin:6px 0}
+</style>
+<section id="regole" hidden>
+<div class="box rules">
+<h2>Regole generali</h2>
+<p>Due fazioni: i <b class="l">Lupi</b> devono eliminare tutti i Villici, i <b class="v">Villici</b> devono scoprire e linciare tutti i Lupi. La partita alterna notte e giorno.</p>
+<ul>
+<li><b>Notte:</b> i Lupi scelgono una vittima da sbranare; i ruoli con poteri agiscono quando il narratore li chiama.</li>
+<li><b>Giorno:</b> tutti discutono e votano chi giustiziare, sperando che sia un Lupo.</li>
+<li><b>Vincono i Villici</b> quando tutti i Lupi sono eliminati.</li>
+<li><b>Vincono i Lupi</b> quando sono tanti quanti i Villici ancora vivi (es. 2 contro 2).</li>
+<li>Alcuni ruoli <b class="s">solitari</b> vincono da soli e ribaltano le condizioni normali.</li>
+<li>La vittoria è collettiva per ogni fazione, anche per chi è già morto. Alcuni ruoli possono cambiare fazione.</li>
+<li>Il narratore applica le regole e decide nei conflitti tra poteri.</li>
+</ul>
+<p class="mut" style="margin:0">Dal regolamento “NONè LUPUS” del NONè il Cerbero Podcast. Fazione e ordine notturno di alcuni ruoli sono una nostra proposta.</p>
+</div>
+<input id="q" type="text" placeholder="Cerca un ruolo…" aria-label="Cerca un ruolo">
+<div class="chips" id="ff" style="margin-bottom:12px"></div>
+<div class="rl" id="rlist"></div>
+</section>
+
+</main>
+
+<script>
+{
+/* id, nome, emoji, fazione, descrizione, quando, ordine notte, tipo azione (t=un bersaglio, 2=due, k=uccide, p=protegge, i=indaga, 0=nessuno) */
+const R=[
+['lupo','Lupo','🐺','l','Di notte si sveglia con gli altri Lupi e insieme scelgono una vittima da sbranare. Di giorno finge di essere un Villico.','Ogni notte',10,'k'],
+['villico','Villico','🧑‍🌾','v','Nessun potere: ragiona, discute e vota per linciare i Lupi.','—',0,'0'],
+['veggente','Veggente','🔮','v','Ogni notte indica un giocatore: il narratore rivela se è un Lupo.','Ogni notte',23,'i'],
+['cavaliere','Cavaliere','🤺','v','Protegge un altro giocatore (non se stesso): se è attaccato dai Lupi, sopravvive.','Ogni notte',5,'p'],
+['indemoniato','Indemoniato','😈','l','Aiuta i Lupi ma appare come Villico. Serve a confondere gli altri.','—',0,'0'],
+['medium','Medium','✝️','v','Ogni notte può consultare un morto per scoprire se fosse un Lupo.','Ogni notte',26,'d'],
+['mitomane','Mitomane','🎭','x','Durante la seconda notte copia il ruolo di un giocatore vivo.','Seconda notte',22,'i'],
+['criceto','Criceto Mannaro','🐹','s','Vince da solo. Se sopravvive fino alla fine, ruba la vittoria a tutti.','—',0,'0'],
+['matto','Matto','🤪','s','Vince solo se viene linciato durante il giorno.','—',0,'0'],
+['massoni','Massone','🧐','v','Villici che si riconoscono tra loro la prima notte.','Prima notte',9,'0'],
+['giustiziere','Giustiziere','🔫','v','Uccide una persona nella prima notte. Poi diventa un Villico normale.','Prima notte',18,'k'],
+['investigatore','Investigatore','🔍','v','Ogni notte interroga un giocatore: il narratore rivela se ha un ruolo speciale (sì/no).','Ogni notte',25,'i'],
+['strega','Strega','🧙‍♀️','l','Veggente dei Lupi: scopre Cavaliere e Veggente. Il Veggente la vede come Lupo.','Ogni notte',24,'i'],
+['angelo','Angelo','👼','v','Una volta a partita può resuscitare un giocatore morto.','Una volta',29,'d'],
+['appestato','Appestato','🤒','v','Se viene ucciso di notte, muore anche il primo Lupo in senso orario.','—',0,'0'],
+['insinuo','Insinuo','☝️','l','Fa apparire il giocatore scelto come Lupo agli occhi del Veggente.','Ogni notte',21,'t'],
+['cavnero','Cavaliere Nero','🧥','l','Variante dell’Indemoniato. Se protegge la stessa persona del Cavaliere, la uccide.','Ogni notte',6,'t'],
+['boia','Boia','💀','l','Gioca con i Lupi. Una sola notte può tentare di indovinare un ruolo: se sbaglia, muore lui.','Una volta',17,'i'],
+['prostituta','Prostituta','💋','v','Passa la notte con un altro giocatore. Se è un Villico, è protetta. Se è un Lupo o muore lui, muore anche lei.','Ogni notte',8,'t'],
+['illusionista','Illusionista','✨','l','Blocca l’abilità notturna di un giocatore. Gioca con i Lupi.','Ogni notte',1,'t'],
+['uncino','Capitano Uncino','🏴‍☠️','l','Si lega a un altro giocatore. Se viene linciato, il legato muore la notte seguente. Gioca con i Lupi.','Prima notte',20,'t'],
+['ammaestratore','Ammaestratore','🦁','v','Una volta a partita obbliga i Lupi a sbranare una persona, se non è un Lupo.','Una volta',9.5,'t'],
+['rosicone','Rosicone','😡','v','Se viene linciato, può trascinare con sé un altro giocatore a sua scelta.','—',0,'0'],
+['wendigo','Wendigo','👹','s','Ogni notte tenta di indovinare il ruolo di un giocatore: se ci riesce, lo uccide. Vince se resta da solo con un altro. Non può essere ucciso dai Lupi.','Ogni notte',13,'i'],
+['spaccino','Spaccino','🥦','l','Corrompe un’abilità per notte: l’effetto si applica alla persona a destra di chi è indicato, e il Veggente riceve una risposta sbagliata. Gioca con i Lupi.','Ogni notte',2,'t'],
+['ape','Ape','🐝','v','Uccide una persona di notte, ma muore la notte successiva.','Una volta',14,'k'],
+['playlover','Playlover','💕','v','Indica due persone: il narratore rivela se appartengono alla stessa fazione.','Ogni notte',27,'2'],
+['becchino','Becchino','⚰️','v','Una volta chiede se un ruolo è ancora in gioco (vivo o morto).','Una volta',28,'0'],
+['ludopatico','Ludopatico','🎰','s','Ogni notte infetta un giocatore. Se la maggioranza dei vivi è Ludopatica, vince.','Ogni notte',16,'t'],
+['piromane','Piromane','🔥','s','Ogni notte cosparge di benzina un giocatore. In una notte a scelta li incendia tutti. Vince da solo.','Ogni notte',15,'t'],
+['trainer','Personal Trainer','🏋️','x','Potenzia un ruolo: il Veggente ottiene il ruolo esatto, il Cavaliere protegge anche dai poteri speciali, i Lupi uccidono anche i protetti.','Ogni notte',4,'t'],
+['avvochad','Avvochad','⚖️','x','Sceglie un cliente e lo difende sempre. Vince solo se vince la sua fazione.','Prima notte',9.2,'t'],
+['druido','Druido','🧙‍♂️','v','Ha due vite: sopravvive al primo attacco notturno. Di giorno muore normalmente.','—',0,'0'],
+['vampiro','Vampiro','🧛','l','Contagia un giocatore nella prima notte: diventa il suo compagno permanente, ma mantiene il proprio ruolo. Gioca con i Lupi.','Prima notte',19,'t'],
+['pengwin','Pengwin','🎲','s','Indica un giocatore al primo turno. Se resta vivo a fine partita, vince. Gioca da solo.','Prima notte',21.5,'t'],
+['corriere','Corriere','📦','l','Scambia due giocatori: tutti i poteri (attacchi, indagini…) subiti da uno colpiscono l’altro. Gioca con i Lupi.','Ogni notte',3,'2'],
+['bassotto','Bassotto Mannaro','🐶','s','Gioca da solo come un Lupo. In una notte a scelta decide se uccidere o convertire: chi viene convertito, se ha un ruolo, lo perde e diventa Bassotto.','Una volta',11,'k'],
+['cavbassotto','Cav. Nero Bassotto','⚔️','s','Se protegge la stessa persona del Cavaliere, la uccide. Vede il Bassotto la prima notte, ma il Bassotto non vede lui. Il Veggente lo vede buono. Gioca per il Bassotto.','Ogni notte',7,'t']
+].map(([id,n,e,f,d,w,o,a])=>({id,n,e,f,d,w,o,a}));
+const RB=Object.fromEntries(R.map(r=>[r.id,r]));
+const SP=R.slice(2);
+/* illustrazioni: si riempie quando le immagini dei ruoli sono pronte, es. {lupo:'img/lupo.webp'} */
+const ART={};
+const FZ={l:['Lupi','l','#e0524f'],v:['Villaggio','v','#58b6a4'],s:['Solitario','s','#c59bf2'],x:['Variabile','s','#c59bf2']};
+const B36='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const st={get(k,d){try{return JSON.parse(localStorage.getItem('nl_'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('nl_'+k,JSON.stringify(v))}catch(e){}}};
+
+/* codice partita: giocatori, lupi, seme, speciali, controllo */
+const sum=s=>B36[[...s].reduce((a,c,i)=>a+(B36.indexOf(c)+1)*(i+3),0)%36];
+function enc(n,l,seed,sp){const b=B36[n]+B36[l]+seed.toString(36).toUpperCase().padStart(3,'0')+sp.map(i=>B36[i]).sort().join('');return b+sum(b)}
+const clean=c=>String(c).toUpperCase().replace(/[^0-9A-Z]/g,'');
+function dec(code){const c=clean(code);if(c.length<6)return null;const b=c.slice(0,-1);if(sum(b)!==c.slice(-1))return null;
+  const n=B36.indexOf(b[0]),l=B36.indexOf(b[1]),seed=parseInt(b.slice(2,5),36),sp=[...b.slice(5)].map(x=>B36.indexOf(x));
+  if(n<3||l<0||l+sp.length>n)return null;return{n,l,seed,sp}}
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function deck(g){const d=[...Array(g.l).fill(R[0]),...g.sp.map(i=>SP[i])];while(d.length<g.n)d.push(R[1]);const r=rng(g.seed*7919+g.n*131+g.l);for(let i=d.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d}
+const fmt=c=>clean(c).match(/.{1,4}/g).join('-');
+
+/* card */
+function art(r){return ART[r.id]?`<img src="${ART[r.id]}" alt="">`:`<span aria-hidden="true">${r.e}</span>`}
+function card(role,seat,d){
+  const mates=role.id==='lupo'||role.id==='massoni'?d.map((r,i)=>r.id===role.id&&i+1!==seat?i+1:0).filter(Boolean):[];
+  const f=FZ[role.f];
+  return `<div class="tc" style="--fc:#3a5a92"><div class="art">${art(role)}</div><div class="tx"><h3>${role.n}</h3><span class="fz">${f[0]}</span><p class="ds">${role.d}</p><p class="meta">Quando agisce: ${role.w}${mates.length?`<br><b>${role.id==='lupo'?'Gli altri lupi':'Gli altri Massoni'}: n. ${mates.join(', ')}</b>`:''}</p></div><button class="cover" type="button">Giocatore ${seat}<small>Tocca per girare la card</small></button></div><p class="mut" style="text-align:center">Tocca la card per coprirla o scoprirla. Poi metti giù il telefono e gioca.</p>`;
+}
+function showMine(code,seat){const g=dec(code);const e=$('#jerr');e.textContent='';
+  if(!g){e.textContent='Codice non valido: ricontrollalo con il narratore.';return}
+  if(!(seat>=1&&seat<=g.n)){e.textContent=`In questa partita i numeri vanno da 1 a ${g.n}.`;return}
+  const d=deck(g);$('#mine').innerHTML=card(d[seat-1],seat,d);st.set('mine',{code:clean(code),seat})}
+$('#jf').addEventListener('submit',ev=>{ev.preventDefault();showMine($('#code').value,+$('#seat').value)});
+$('#mine').addEventListener('click',ev=>{const c=ev.target.closest('.tc');if(c){const cv=c.querySelector('.cover');cv.hidden=!cv.hidden}});
+
+/* preparazione */
+const ms=st.get('ms',{n:10,l:2,sp:{}});
+const PRE=[['Base',{veggente:1,cavaliere:1,medium:1}],['Classica',{veggente:1,cavaliere:1,medium:1,indemoniato:1,criceto:1,massoni:2}],['Caos',{veggente:1,cavaliere:1,indemoniato:1,matto:1,strega:1,angelo:1,rosicone:1,piromane:1}],['Nessuno',{}]];
+$('#presets').innerHTML=PRE.map((p,i)=>`<button type="button" class="chip" data-p="${i}">${p[0]}</button>`).join('');
+$('#presets').addEventListener('click',ev=>{const b=ev.target.closest('[data-p]');if(b){ms.sp={...PRE[+b.dataset.p][1]};drawM()}});
+const cnt=()=>Object.values(ms.sp).reduce((a,b)=>a+b,0);
+function drawPick(){const g={l:'Con i Lupi',v:'Villaggio',s:'Solitari e variabili'};
+  $('#pick').innerHTML=Object.entries(g).map(([k,t])=>`<div class="grp"><h3 class="${k}">${t}</h3><div class="chips">${SP.filter(r=>k==='s'?r.f==='s'||r.f==='x':r.f===k).map(r=>{const c=ms.sp[r.id]||0;return `<button type="button" class="chip" data-r="${r.id}" aria-pressed="${c>0}">${r.e} ${r.id==='massoni'?'Massoni'+(c?' ×'+c:''):r.n}</button>`}).join('')}</div></div>`).join('')}
+function drawM(){ms.n=Math.max(3,Math.min(35,ms.n));ms.l=Math.max(1,Math.min(ms.n-1,ms.l));
+  $('#nv').textContent=ms.n;$('#lv').textContent=ms.l;const s=cnt(),v=ms.n-ms.l-s;
+  $('#sl').textContent=ms.l;$('#ss').textContent=s;$('#sv').textContent=v;
+  $('#merr').textContent=v<0?`Troppi ruoli: togline ${-v} o aggiungi giocatori.`:'';$('#mk').disabled=v<0;drawPick();st.set('ms',ms)}
+$('#setup').addEventListener('click',ev=>{const b=ev.target.closest('[data-st]');if(b){ms[b.dataset.st]+= +b.dataset.d;drawM()}});
+$('#pick').addEventListener('click',ev=>{const b=ev.target.closest('[data-r]');if(!b)return;const id=b.dataset.r,c=ms.sp[id]||0;
+  if(id==='massoni')ms.sp[id]=c===0?2:c===2?3:0;else ms.sp[id]=c?0:1;if(!ms.sp[id])delete ms.sp[id];drawM()});
+$('#mk').addEventListener('click',()=>{const sp=[];for(const[id,c]of Object.entries(ms.sp)){const i=SP.findIndex(r=>r.id===id);for(let k=0;k<c;k++)sp.push(i)}
+  const a=new Uint32Array(1);crypto.getRandomValues(a);G=newGame(enc(ms.n,ms.l,a[0]%46656,sp));save();draw()});
+
+/* partita guidata */
+let G=st.get('game',null);
+const save=()=>st.set('game',G);
+function newGame(code){const g=dec(code);return{code,n:g.n,names:[],phase:'lobby',night:0,step:0,alive:Array(g.n).fill(true),act:{},used:{},druido:{},log:[],reveal:false,votes:{},pending:[],ape:[],uncino:null,done:null}}
+const D=()=>deck(dec(G.code));
+const nm=i=>G.names[i]?.trim()?`${i+1} · ${esc(G.names[i])}`:`Giocatore ${i+1}`;
+const aliveIdx=()=>G.alive.map((a,i)=>a?i:-1).filter(i=>i>=0);
+const has=id=>D().some((r,i)=>r.id===id&&G.alive[i]);
+function steps(){const d=D(),n=G.night,out=[],seen=new Set();
+  const roles=[...new Map(d.map((r,i)=>[r.id,r])).values()].filter(r=>r.o).sort((a,b)=>a.o-b.o);
+  for(const r of roles){if(!has(r.id)||seen.has(r.id))continue;
+    if(r.w==='Prima notte'&&n!==1)continue;if(r.w==='Seconda notte'&&n!==2)continue;if(r.w==='Una volta'&&G.used[r.id]&&G.used[r.id]!==n)continue;
+    seen.add(r.id);out.push(r)}
+  return out}
+function seatsOf(id){return D().map((r,i)=>r.id===id?i:-1).filter(i=>i>=0)}
+
+function draw(){
+  if(!G){$('#setup').hidden=false;$('#game').innerHTML='';return}
+  $('#setup').hidden=true;
+  const P={lobby:drawLobby,night:drawNight,dawn:drawDawn,day:drawDay,end:drawEnd}[G.phase];P();save()}
+const hud=(t,s)=>`<div class="hud"><div><h2>${t}</h2><div class="mut">${s}</div></div><button type="button" id="quit">Esci</button></div>`;
+function people(sel,opts={}){const d=D();return `<div class="ppl">${G.alive.map((a,i)=>(opts.alive&&!a)||(opts.dead&&a)?'':`<button type="button" class="pp${a?'':' dead'}" data-pick="${i}" aria-pressed="${sel.includes(i)}"><b>${i+1}</b>${G.names[i]?esc(G.names[i]):''}${opts.roles?`<br>${d[i].e}`:''}</button>`).join('')}</div>`}
+
+function drawLobby(){const d=D();
+  $('#game').innerHTML=`<div class="box"><h2>Codice partita</h2><div class="big">${fmt(G.code)}</div>
+  <div class="row"><button type="button" id="cp">Copia codice</button></div>
+  <p class="mut">Mandalo nel gruppo o dillo a voce. Assegna i numeri da 1 a ${G.n} (per esempio in senso orario): ognuno apre “La mia card”, inserisce codice e numero e guarda solo il suo.</p></div>
+  <div class="box"><h2>Chi è seduto dove</h2><p class="mut" style="margin-top:0">Facoltativo: i nomi aiutano il narratore.</p><div class="seats">${d.map((r,i)=>`<label>N. ${i+1}<input type="text" data-nm="${i}" value="${esc(G.names[i]||'')}"></label>`).join('')}</div>
+  <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="rv" ${G.reveal?'checked':''} style="width:24px;height:24px"> Rivela il ruolo di chi muore</label>
+  <div class="nav2"><button type="button" id="quit">Annulla</button><button type="button" class="pri" id="go">Inizia: cala la notte</button></div></div>`;
+  $('#cp').onclick=()=>navigator.clipboard.writeText(fmt(G.code)).then(()=>$('#cp').textContent='Copiato',()=>$('#cp').textContent='Copia non riuscita');
+}
+function drawNight(){const S=steps();if(G.step>=S.length){G.phase='dawn';G.pending=proposeDeaths();return draw()}
+  const r=S[G.step],me=seatsOf(r.id).filter(i=>G.alive[i]),d=D(),sel=G.act[r.id]?.t||[];
+  const pickNeeded=r.a!=='0',two=r.a==='2';
+  const usedOnce=r.w==='Una volta';
+  let ans='';
+  if(sel.length&&(r.a==='i'||r.a==='d'||r.a==='2')){const t=d[sel[0]];
+    if(r.id==='veggente'||r.id==='medium')ans=`${nm(sel[0])}: ${t.id==='lupo'||t.id==='strega'?'è un LUPO':'non è un lupo'} <span class="mut" style="font-weight:600">(ruolo vero: ${t.n})</span>`;
+    else if(r.id==='investigatore')ans=`${nm(sel[0])}: ${t.id==='villico'||t.id==='lupo'?'NO, nessun ruolo speciale':'SÌ, ha un ruolo speciale'} <span class="mut" style="font-weight:600">(${t.n})</span>`;
+    else if(r.id==='playlover'&&sel.length===2){const f=x=>d[x].f==='l'||d[x].id==='lupo'?'l':d[x].f;ans=f(sel[0])===f(sel[1])?'SÌ, stessa fazione':'NO, fazioni diverse'}
+    else ans=`Ruolo di ${nm(sel[0])}: ${t.e} ${t.n}`}
+  $('#game').innerHTML=hud(`Notte ${G.night}`,`Passo ${G.step+1} di ${S.length} · vivi ${aliveIdx().length}`)+`<div class="box step">
+  <div class="who">${r.e}</div><h3>${r.id==='lupo'?'I Lupi':r.id==='massoni'?'I Massoni':r.n}</h3>
+  <div class="mut">Chi è: ${me.map(nm).join(', ')}</div>
+  <div class="say">“Si ${r.id==='lupo'||r.id==='massoni'?'svegliano':'sveglia'} ${r.id==='lupo'?'i Lupi':r.id==='massoni'?'i Massoni':'il '+r.n}.” ${r.d}</div>
+  ${usedOnce?`<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="use" ${G.used[r.id]===G.night?'checked':''} style="width:24px;height:24px"> Usa il potere stanotte</label>`:''}
+  ${pickNeeded?`<p class="mut" style="margin:10px 0 6px">${two?'Tocca i due giocatori indicati':'Tocca il giocatore indicato'}${r.a==='d'?' (anche morti)':''}:</p>${people(sel,{alive:r.a!=='d',roles:false})}`:''}
+  ${ans?`<div class="ans">${ans}</div>`:''}
+  <div class="nav2"><button type="button" id="back" ${G.step===0?'disabled':''}>Indietro</button><button type="button" class="pri" id="next">${G.step===S.length-1?'Fine della notte':'Avanti'}</button></div></div>`+status();
+  $('#game').dataset.role=r.id;$('#game').dataset.two=two?'1':'';
+}
+function proposeDeaths(){const d=D(),A=G.act,t=id=>A[id]?.t||[],out=new Map();
+  const add=(i,why)=>{if(i==null||!G.alive[i])return;out.set(i,(out.get(i)?out.get(i)+'; ':'')+why)};
+  const prot=t('cavaliere')[0];
+  const wv=t('lupo')[0];
+  if(wv!=null){const v=d[wv];
+    if(v.id==='wendigo'){}else if(prot===wv&&!G.trainerWolves)/*salvato*/{G.note='Il Cavaliere ha salvato la vittima dei Lupi.'}
+    else if(v.id==='druido'&&!G.druido[wv]){G.druido[wv]=1;G.note='Il Druido ha perso la prima vita.'}
+    else{add(wv,'sbranato dai Lupi');if(v.id==='appestato'){for(let k=1;k<G.n;k++){const j=(wv+k)%G.n;if(G.alive[j]&&d[j].id==='lupo'){add(j,'contagiato dall’Appestato');break}}}}}
+  if(G.night===1)for(const i of t('giustiziere'))add(i,'colpito dal Giustiziere');
+  if(G.used.ape===G.night)for(const i of t('ape'))add(i,'punto dall’Ape');
+  if(G.used.bassotto===G.night)for(const i of t('bassotto'))add(i,'attaccato dal Bassotto (se ha scelto di uccidere)');
+  for(const i of G.ape)add(i,'l’Ape muore dopo aver punto');G.ape=[];
+  if(G.used.ape===G.night)G.ape=seatsOf('ape');
+  const cn=t('cavnero')[0];if(cn!=null&&cn===prot)add(cn,'protetto da Cavaliere e Cavaliere Nero insieme');
+  const pr=t('prostituta')[0];if(pr!=null){const ps=seatsOf('prostituta')[0];if(d[pr].id==='lupo'||out.has(pr))add(ps,'ha passato la notte con '+(d[pr].id==='lupo'?'un Lupo':'la vittima'))}
+  if(G.uncino!=null){add(G.uncino,'legato a Capitano Uncino linciato');G.uncino=null}
+  return [...out].map(([i,why])=>({i,why,on:true}))}
+function drawDawn(){
+  $('#game').innerHTML=hud(`Alba ${G.night}`,'Conferma chi è morto stanotte')+`<div class="box"><h3 style="font-size:30px">Morti proposti</h3>
+  ${G.note?`<div class="say">${G.note}</div>`:''}
+  <p class="mut">L’app propone in base a quello che hai segnato. Hai tu l’ultima parola: togli o aggiungi chi vuoi.</p>
+  <div class="prop">${G.pending.map((p,k)=>`<label><input type="checkbox" data-pd="${k}" ${p.on?'checked':''}> <span><b>${nm(p.i)}</b><br><span class="mut">${p.why}</span></span></label>`).join('')||'<p class="mut">Nessuno: notte tranquilla.</p>'}</div>
+  <p class="mut" style="margin:14px 0 6px">Aggiungi qualcuno (Wendigo, Piromane, Boia…):</p>${people(G.pending.map(p=>p.i),{alive:true})}
+  <div class="nav2"><button type="button" class="pri" id="sun">Il villaggio si sveglia</button></div></div>`+status()}
+function drawDay(){const sel=G.lynch!=null?[G.lynch]:[];
+  $('#game').innerHTML=hud(`Giorno ${G.night}`,'Discussione e votazione')+`<div class="box"><h3 style="font-size:30px">Chi è stato eliminato?</h3><p class="mut">Fate la votazione a voce. Alla fine tocca chi è uscito e conferma.</p>
+  ${people(sel,{alive:true})}
+  <div class="nav2"><button type="button" id="nolynch">Nessuno eliminato</button><button type="button" class="red" id="lynch" ${sel.length?'':'disabled'}>Conferma eliminato</button></div></div>`+status()}
+function drawEnd(){$('#game').innerHTML=`<div class="box win"><div style="font-size:90px">${G.done.e}</div><h3>${G.done.t}</h3><p>${G.done.s}</p>
+  <h3 style="font-size:28px;margin-top:16px;color:var(--ink);text-shadow:none">I ruoli</h3>${people([],{roles:true})}
+  <div class="nav2"><button type="button" id="cont">Continua comunque</button><button type="button" class="pri" id="quit">Nuova partita</button></div></div>`+status()}
+function status(){const d=D();return `<div class="box"><h3 style="font-size:26px">Giocatori</h3><p class="mut" style="margin-top:0">Solo per il narratore. Tocca e tieni premuto un morto per resuscitarlo (Angelo).</p>${people([],{roles:true})}
+  ${G.log.length?`<h3 style="font-size:22px;margin-top:14px">Diario</h3><ol class="log">${G.log.map(x=>`<li>${x}</li>`).join('')}</ol>`:''}</div>`}
+
+function kill(list,cause){const d=D();for(const i of list){G.alive[i]=false;G.log.push(`${cause}: ${nm(i)} (${d[i].n})`)}
+  return new Promise(res=>{if(!list.length)return res();fx(list,cause,res)})}
+function fx(list,cause,done){const d=D(),el=$('#fx');let k=0;
+  const one=()=>{if(k>=list.length){el.hidden=true;return done()}const i=list[k++],r=d[i];
+    el.querySelector('.dc').innerHTML=`<div class="em">${G.reveal?r.e:'💀'}</div><h3>${nm(i)}</h3>${G.reveal?`<p>era <b>${r.n}</b></p>`:''}<div class="stamp">${cause==='Linciato'?'LINCIATO':'MORTO'}</div><p>Tocca per continuare</p>`;
+    el.hidden=false;const s=el.querySelector('.slash');s.style.animation='none';s.offsetWidth;s.style.animation='';const dc=el.querySelector('.dc');dc.style.animation='none';dc.offsetWidth;dc.style.animation='';
+    el.onclick=one};one()}
+function winCheck(lynched){const d=D(),al=aliveIdx();const W=al.filter(i=>d[i].id==='lupo').length,O=al.length-W;
+  const cric=al.some(i=>d[i].id==='criceto');
+  if(lynched!=null&&d[lynched].id==='matto')return{e:'🤪',t:'Vince il Matto!',s:'Si è fatto linciare: ha vinto lui.'};
+  if(W===0)return cric?{e:'🐹',t:'Vince il Criceto Mannaro!',s:'I Lupi sono finiti, ma il Criceto è vivo e ruba la vittoria.'}:{e:'🧑‍🌾',t:'Vince il Villaggio!',s:'Tutti i Lupi sono stati eliminati.'};
+  if(W>=O)return cric?{e:'🐹',t:'Vince il Criceto Mannaro!',s:'I Lupi hanno pareggiato i Villici, ma il Criceto è vivo.'}:{e:'🐺',t:'Vincono i Lupi!',s:'I Lupi sono tanti quanti i Villici rimasti.'};
+  return null}
+
+$('#game').addEventListener('click',async ev=>{const b=ev.target.closest('button,input');if(!b||!G)return;
+  if(b.id==='quit'){G=null;st.set('game',null);return draw()}
+  if(b.id==='go'){G.phase='night';G.night=1;G.step=0;G.act={};return draw()}
+  if(b.id==='rv'){G.reveal=b.checked;return save()}
+  if(b.id==='use'){const id=$('#game').dataset.role;if(b.checked)G.used[id]=G.night;else delete G.used[id];return save()}
+  if(b.dataset.pick!=null){const i=+b.dataset.pick;
+    if(G.phase==='night'){const id=$('#game').dataset.role,two=$('#game').dataset.two,cur=G.act[id]?.t||[];
+      let t=cur.includes(i)?cur.filter(x=>x!==i):two?[...cur,i].slice(-2):[i];G.act[id]={t};
+      if(id==='uncino')G.uncinoT=t[0];return draw()}
+    if(G.phase==='day'){G.lynch=G.lynch===i?null:i;return draw()}
+    if(G.phase==='dawn'){const k=G.pending.findIndex(p=>p.i===i);if(k>=0)G.pending.splice(k,1);else G.pending.push({i,why:'aggiunto dal narratore',on:true});return draw()}
+    return}
+  if(b.dataset.pd!=null){G.pending[+b.dataset.pd].on=b.checked;return save()}
+  if(b.id==='back'){G.step--;return draw()}
+  if(b.id==='next'){G.step++;return draw()}
+  if(b.id==='sun'){const list=G.pending.filter(p=>p.on).map(p=>p.i);G.note='';await kill(list,`Notte ${G.night}`);G.done=winCheck();G.phase=G.done?'end':'day';G.lynch=null;return draw()}
+  if(b.id==='nolynch'){G.log.push(`Giorno ${G.night}: nessuno eliminato`);G.lynch=null;return nextNight()}
+  if(b.id==='lynch'&&G.lynch!=null){const i=G.lynch,d=D();G.lynch=null;await kill([i],'Linciato');
+    if(d[i].id==='uncino'&&G.uncinoT!=null&&G.alive[G.uncinoT])G.uncino=G.uncinoT;
+    G.done=winCheck(i);if(G.done){G.phase='end';return draw()}
+    if(d[i].id==='rosicone')G.log.push('Il Rosicone può trascinare con sé qualcuno: aggiungilo ai morti della prossima alba');
+    return nextNight()}
+  if(b.id==='cont'){G.done=null;return nextNight()}
+});
+function nextNight(){G.night++;G.phase='night';G.step=0;G.act={};draw()}
+$('#game').addEventListener('input',ev=>{const t=ev.target;if(t.dataset.nm!=null&&G){G.names[+t.dataset.nm]=t.value;save()}});
+/* resuscita: pressione lunga su un morto nella lista */
+let lp;$('#game').addEventListener('pointerdown',ev=>{const b=ev.target.closest('.pp.dead');if(!b||!G)return;lp=setTimeout(()=>{const i=+b.dataset.pick;G.alive[i]=true;G.log.push(`Resuscitato: ${nm(i)}`);draw()},700)});
+for(const e of['pointerup','pointerleave','pointercancel'])$('#game').addEventListener(e,()=>clearTimeout(lp));
+
+/* regole */
+let flt='t';const FF=[['t','Tutti'],['v','Villaggio'],['l','Lupi'],['s','Solitari e variabili']];
+function drawR(){$('#ff').innerHTML=FF.map(([k,t])=>`<button type="button" class="chip" data-f="${k}" aria-pressed="${flt===k}">${t}</button>`).join('');
+  const q=$('#q').value.trim().toLowerCase();
+  $('#rlist').innerHTML=R.filter(r=>(flt==='t'||(flt==='s'?r.f==='s'||r.f==='x':r.f===flt))&&(r.n+' '+r.d).toLowerCase().includes(q)).map(r=>`<div class="ri" style="--fc:${FZ[r.f][2]}"><div class="em">${r.e}</div><div><h3>${r.n}</h3><span class="tag ${FZ[r.f][1]}">${FZ[r.f][0]}</span> <span class="tag mut">· ${r.w}</span><p>${r.d}</p></div></div>`).join('')||'<p class="mut">Nessun ruolo trovato.</p>'}
+$('#ff').addEventListener('click',ev=>{const b=ev.target.closest('[data-f]');if(b){flt=b.dataset.f;drawR()}});
+$('#q').addEventListener('input',drawR);
+
+/* navigazione */
+function route(){const h=location.hash.slice(1),v=['gioca','master','regole'].includes(h)?h:'gioca';
+  for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==v;
+  for(const a of document.querySelectorAll('nav a')){if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}}
+addEventListener('hashchange',route);route();drawM();drawR();
+if(G&&!dec(G.code))G=null;draw();
+const mine=st.get('mine',null);if(mine&&dec(mine.code)){$('#code').value=fmt(mine.code);$('#seat').value=mine.seat}
+}
+</script>
+</body>
+</html>
