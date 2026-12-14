@@ -20,21 +20,27 @@ export function deck(g){const d=[...Array(g.l).fill(R[0]),...g.sp.map(i=>SP[i])]
 const fmt=c=>clean(c).match(/.{1,4}/g).join('-');
 
 /* ---------- card ---------- */
-export function art(r){return ART[r.id]?`<img src="${ART[r.id]}" alt="" data-em="${r.e}"${LUM[r.id]?` style="filter:brightness(${LUM[r.id]})"`:''}>`:`<span aria-hidden="true">${r.e}</span>`}
-export function face(role,seat,extra='',inner=''){const t=DET[role.id]||{b:role.d,cosa:role.d,vinci:'',att:''},f=FZ[role.f][0],c=TC[role.f];
+/* immagini: size 'm' = miniatura 200×300 (img/m), 'hi' = da caricare subito (la propria carta) */
+export function art(r,size){if(!ART[r.id])return `<span aria-hidden="true">${r.e}</span>`;
+  const src=size==='m'?`img/m/${r.id}.jpg`:ART[r.id],load=size==='hi'?'loading="eager" fetchpriority="high"':'loading="lazy"';
+  return `<img src="${src}" alt="" ${load} decoding="async" data-em="${r.e}"${LUM[r.id]?` style="filter:brightness(${LUM[r.id]})"`:''}>`}
+export function face(role,seat,extra='',inner='',size){const t=DET[role.id]||{b:role.d,cosa:role.d,vinci:'',att:''},f=FZ[role.f][0],c=TC[role.f];
   const tag=`<p class="fz" style="color:${c}">${f} · ${role.w==='—'?'Non agisce di notte':role.w}</p>`;
-  return `<div class="tc"><div class="in"><div class="sd fr"><div class="art">${art(role)}${seat?`<span class="seat">${seat}</span>`:''}</div><h3 style="--tc:${c}">${role.n}</h3><div class="tx">${tag}<p class="ds">${t.b}</p>${extra?`<p class="mt">${extra}</p>`:''}</div></div>
+  return `<div class="tc"><i class="pow" aria-hidden="true"></i><div class="in"><div class="sd fr"><div class="art">${art(role,size)}${seat?`<span class="seat">${seat}</span>`:''}</div><h3 style="--tc:${c}">${role.n}</h3><div class="tx">${tag}<p class="ds">${t.b}</p>${extra?`<p class="mt">${extra}</p>`:''}</div></div>
   <div class="sd bk"><h4 style="color:${c}">${role.n}</h4>${tag}<div class="dt"><h5>Cosa fai</h5><p>${t.cosa}</p><h5>Come vinci</h5><p>${t.vinci||WIN[role.f]||''}</p>${t.att?`<h5>Attenzione</h5><p>${t.att}</p>`:''}${extra?`<h5 class="cmp">I tuoi compagni</h5><p class="cmp">${extra}</p>`:''}</div></div></div>${inner}</div>`}
 export const cw=(inner,btns='')=>`<div class="cw">${inner}<div class="tcb"><button type="button" data-flip>↻ Gira la carta</button>${btns}</div></div>`;
 export function playerCard(role,seat,mates=[]){
   const ex=mates.length?`${role.id==='lupo'?'Altri Lupi':'Altri Massoni'}: n. ${mates.join(', ')}`:'';
   const eye=`<button type="button" class="eye" data-eye aria-pressed="${!!st.get('priv',false)}" aria-label="Nascondi nome e immagine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="sl" d="M4 4l16 16"/></svg></button>`;
-  return cw(face(role,seat,ex,eye+`<button class="cover" type="button"><span class="lg">NONè Lupus</span>Giocatore ${seat}<small>Tocca per scoprire la carta</small></button>`),'<button type="button" data-hide>Copri</button>').replace('<div class="tc">',`<div class="tc${st.get('priv',false)?' priv':''}">`)+`<p class="mut" style="text-align:center">Gira la carta per leggere come funziona il tuo ruolo. Poi coprila e metti giù il telefono.</p>`;
+  return cw(face(role,seat,ex,eye+`<button class="cover" type="button"><span class="lg">NONè Lupus</span>Giocatore ${seat}<small>Tocca per scoprire la carta</small></button>`,'hi'),'<button type="button" data-hide>Copri</button>').replace('<div class="tc">',`<div class="tc${st.get('priv',false)?' priv':''}">`)+`<p class="mut" style="text-align:center">Gira la carta per leggere come funziona il tuo ruolo. Poi coprila e metti giù il telefono.</p>`;
 }
 /* --- schermata del giocatore: ruoli in partita (pre-partita) e la tua carta --- */
 const TCL={l:'#ff9a94',v:'#9cc0f0',s:'#d2b0f5',x:'#e7c66a'}; // colori squadra leggibili su fondo notte
-export const mini=id=>`<i class="mini" aria-hidden="true">${art(RB[id])}</i>`;
+export const mini=id=>`<i class="mini" aria-hidden="true">${art(RB[id],'m')}</i>`;
 let mineTab='ruoli';
+/* la carta si scopre: rotazione di taglio + scoppio da fumetto + riflesso. Identica per ogni ruolo, così non tradisce la squadra */
+async function reveal(tc,cv){try{await tc.querySelector('.fr img')?.decode()}catch(e){}
+  cv.hidden=true;tc.classList.remove('flip','rv');void tc.offsetWidth;tc.classList.add('rv');setTimeout(()=>tc.classList.remove('rv'),1300)}
 function showMine(code,seat){const g=dec(code);const e=$('#jerr');e.textContent='';
   if(!g){e.textContent='Codice non valido: ricontrollalo con il narratore.';return}
   if(!(seat>=1&&seat<=g.n)){e.textContent=`In questa partita i numeri vanno da 1 a ${g.n}.`;return}
@@ -44,12 +50,13 @@ function renderMine(){const m=st.get('mine',null),g=m&&dec(m.code);if(!g)return;
   const grp=[['l','Con i Lupi'],['v','Villaggio'],['s','Solitari e variabili']].map(([k,t])=>[k,t,Object.keys(cnt).filter(id=>k==='s'?RB[id].f==='s'||RB[id].f==='x':RB[id].f===k)]).filter(x=>x[2].length);
   const tot=k=>Object.entries(cnt).filter(([id])=>k==='s'?RB[id].f==='s'||RB[id].f==='x':RB[id].f===k).reduce((a,[,c])=>a+c,0);
   const mates=role.id==='lupo'||role.id==='massoni'?d.map((r,i)=>r.id===role.id&&i+1!==m.seat?i+1:0).filter(Boolean):[];
+  if(!document.querySelector('link[data-mycard]')){const l=document.createElement('link');l.rel='preload';l.as='image';l.href=ART[role.id];l.fetchPriority='high';l.dataset.mycard=1;document.head.append(l)}
   const lab=k=>{const n=tot(k);return k==='l'?`${n} con i Lupi`:k==='v'?`${n} nel Villaggio`:`${n} ${n===1?'solitario':'solitari'}`};
   sheetList=grp.flatMap(x=>x[2]);
   $('#mine').innerHTML=`<div class="seg" role="tablist"><button type="button" role="tab" data-tab="ruoli" aria-selected="${mineTab==='ruoli'}">Ruoli in partita</button><button type="button" role="tab" data-tab="mia" aria-selected="${mineTab==='mia'}">La tua carta</button></div>`+
   (mineTab==='ruoli'?`<div class="pg"><p class="lead">${g.n} giocatori: ${grp.map(([k])=>`<b style="color:${TCL[k]}">${lab(k)}</b>`).join(' · ')}.</p>
     <p class="mut sm">Tocca una carta per leggerla bene. Chi ce l’ha lo scoprirete giocando.</p>
-    ${grp.map(([k,t,ids])=>`<h3 class="gh" style="color:${TCL[k]}">${t}</h3><div class="g3">${ids.map(id=>{const r=RB[id];return `<button type="button" class="mc" data-sheet="${id}"><span class="im">${art(r)}</span><span class="nm" style="background:${TC[r.f]}">${r.n}</span>${cnt[id]>1?`<span class="cnt">×${cnt[id]}</span>`:''}</button>`}).join('')}</div>`).join('')}
+    ${grp.map(([k,t,ids])=>`<h3 class="gh" style="color:${TCL[k]}">${t}</h3><div class="g3">${ids.map(id=>{const r=RB[id];return `<button type="button" class="mc" data-sheet="${id}"><span class="im">${art(r,'m')}</span><span class="nm" style="background:${TC[r.f]}">${r.n}</span>${cnt[id]>1?`<span class="cnt">×${cnt[id]}</span>`:''}</button>`}).join('')}</div>`).join('')}
     <button type="button" class="big1" data-tab="mia">Vai alla tua carta →</button></div>`
   :playerCard(role,m.seat,mates))}
 /* carta aperta a tutto schermo, con frecce per sfogliare */
@@ -64,7 +71,7 @@ $('#mine').addEventListener('click',ev=>{const b=ev.target.closest('[data-tab]')
 $('#jf').addEventListener('submit',ev=>{ev.preventDefault();showMine($('#code').value,+$('#seat').value)});
 document.addEventListener('click',ev=>{const e=ev.target.closest('[data-eye]');if(e){const on=!st.get('priv',false);st.set('priv',on);e.setAttribute('aria-pressed',on);e.closest('.tc').classList.toggle('priv',on);return}
   const b=ev.target.closest('[data-flip],[data-hide],.cover');if(!b)return;const w=b.closest('.cw');if(!w)return;const tc=w.querySelector('.tc'),cv=w.querySelector('.cover');
-  if(b.matches('.cover')){cv.hidden=true;return}
+  if(b.matches('.cover')){reveal(tc,cv);return}
   if(b.matches('[data-hide]')){tc.classList.remove('flip');if(cv)cv.hidden=false;return}
   if(cv&&!cv.hidden)cv.hidden=true;tc.classList.toggle('flip')});
 
@@ -122,7 +129,7 @@ function marks(i){const m=[];
 function board(sel=[],{showRoles=true,deadOk=false,aliveOk=true,dim=[]}={}){
   return `<div class="ppl">${G.role.map((r,i)=>{const a=G.alive[i],ok=(a&&aliveOk)||(!a&&deadOk);
     return `<button type="button" class="pp${a?'':' dead'}${ok?'':' off'}${dim.includes(i)?' me':''}" data-pick="${i}" aria-pressed="${sel.includes(i)}">
-      <span class="av">${showRoles?art(RB[r]):''}</span><b>${i+1}</b><span class="pn">${esc(G.names[i]||'')}</span>${showRoles?`<span class="pr" style="color:${TC[RB[r].f]}">${RB[r].n}</span>`:''}${G.mayor===i?'<span class="my" title="Sindaco">🎖️</span>':''}<span class="mk">${a?marks(i):'💀'}</span></button>`}).join('')}</div>`}
+      <span class="av">${showRoles?art(RB[r],'m'):''}</span><b>${i+1}</b><span class="pn">${esc(G.names[i]||'')}</span>${showRoles?`<span class="pr" style="color:${TC[RB[r].f]}">${RB[r].n}</span>`:''}${G.mayor===i?'<span class="my" title="Sindaco">🎖️</span>':''}<span class="mk">${a?marks(i):'💀'}</span></button>`}).join('')}</div>`}
 
 function drawLobby(){
   $('#game').innerHTML=`<div class="box"><h2>Codice partita</h2><div class="big">${fmt(G.code)}</div>
@@ -253,7 +260,7 @@ function kill(list,cause){for(const {i,why} of list){G.alive[i]=false;G.log.push
 function fx(list,cause,done){const el=$('#fx');let k=0;
   const one=()=>{if(k>=list.length){el.hidden=true;return done()}const i=list[k++],r=RB[G.role[i]];
     el.querySelector('.dc').innerHTML=`<div class="em">${G.reveal?art(r):'💀'}</div><h3>${nm(i)}</h3>${G.reveal?`<p>era <b>${r.n}</b></p>`:''}<div class="stamp">${cause.startsWith('Linciato')?'LINCIATO':'MORTO'}</div><p>Tocca per continuare</p>`;
-    el.hidden=false;for(const s of el.querySelectorAll('.slash,.dc')){s.style.animation='none';s.offsetWidth;s.style.animation=''}
+    el.hidden=false;for(const s of el.querySelectorAll('.slash i,.dc,.stamp')){s.style.animation='none';s.offsetWidth;s.style.animation=''}
     el.onclick=one};one()}
 function nextNight(){G.night++;G.phase='night';G.step=0;G.act={};G.forced=null;G.lynch=null;G.vote=null;clearInterval(clock.t);clock={left:0,run:false,t:null,end:0,secs:0};draw()}
 async function endDay(lynched){G.winner=winCheck(G,lynched);if(G.winner){G.phase='end';return draw()}nextNight()}
@@ -335,7 +342,7 @@ function drawR(){$('#ff').innerHTML=FF.map(([k,t])=>`<button type="button" class
   const list=R.filter(r=>(flt==='t'||(flt==='s'?r.f==='s'||r.f==='x':r.f===flt))&&(r.n+' '+r.d).toLowerCase().includes(q));
   $('#rlist').classList.toggle('deck',vw==='c');
   if(vw==='c'){$('#rlist').innerHTML=list.map(r=>cw(face(r,''))).join('')||'<p class="mut">Nessun ruolo trovato.</p>';return}
-  $('#rlist').innerHTML=list.map(r=>`<div class="ri" style="--fc:${FZ[r.f][2]}"><div class="em">${art(r)}</div><div><h3>${r.n}</h3><span class="tag ${FZ[r.f][1]}">${FZ[r.f][0]}</span> <span class="tag mut">· ${r.w}</span><p>${(DET[r.id]||{}).cosa||r.d}</p></div></div>`).join('')||'<p class="mut">Nessun ruolo trovato.</p>'}
+  $('#rlist').innerHTML=list.map(r=>`<div class="ri" style="--fc:${FZ[r.f][2]}"><div class="em">${art(r,'m')}</div><div><h3>${r.n}</h3><span class="tag ${FZ[r.f][1]}">${FZ[r.f][0]}</span> <span class="tag mut">· ${r.w}</span><p>${(DET[r.id]||{}).cosa||r.d}</p></div></div>`).join('')||'<p class="mut">Nessun ruolo trovato.</p>'}
 $('#ff').addEventListener('click',ev=>{const b=ev.target.closest('[data-f]');if(b){flt=b.dataset.f;drawR()}});
 $('#vw').addEventListener('click',ev=>{const b=ev.target.closest('[data-v]');if(b){vw=b.dataset.v;drawR()}});
 $('#q').addEventListener('input',drawR);
@@ -348,3 +355,5 @@ addEventListener('hashchange',route);route();drawM();drawR();
 if(G&&(!G.role||!dec(G.code||'')))G=null;draw();
 const mine=st.get('mine',null);if(mine&&dec(mine.code)){$('#code').value=fmt(mine.code);$('#seat').value=mine.seat;renderMine()}
 window.__nl={get G(){return G},set G(v){G=v;draw()},draw,steps:()=>S()}; // per i test
+
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});

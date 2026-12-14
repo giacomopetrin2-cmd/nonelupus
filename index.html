@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NONè Lupus</title>
 <meta name="claude:search" content="App a fumetti per giocare a Lupus (lupi mannari) senza carte: il narratore sceglie i ruoli e crea un codice, ogni giocatore vede la sua card sul telefono. Il narratore viene guidato notte e giorno: chi svegliare, obiettivi, morti proposte con animazione, eliminato del giorno e controllo della vittoria. Include regolamento e tutti i ruoli, simile a Werewolf o Lupus in Tabula.">
+<link rel="modulepreload" href="js/ruoli.js"><link rel="modulepreload" href="js/motore.js">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -175,17 +176,24 @@ input[type=text],input[type=number]{width:100%;font-size:18px;background:var(--k
 <style>
 #fx{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#0c1424e6;padding:20px}
 #fx[hidden]{display:none}
-#fx .slash{position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 46%,var(--wolf) 46.5% 48%,transparent 48.5%),linear-gradient(115deg,transparent 50%,var(--wolf) 50.5% 52%,transparent 52.5%),linear-gradient(115deg,transparent 54%,var(--wolf) 54.5% 56%,transparent 56.5%);animation:sl .5s ease-out both}
-#fx .dc{position:relative;text-align:center;animation:pop .6s .25s cubic-bezier(.2,1.6,.4,1) both}
+#fx .slash{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#fx .slash i{position:absolute;left:-20%;top:50%;width:140%;height:12px;background:var(--wolf);border:3px solid var(--k);transform-origin:0 50%;transform:rotate(-28deg) scaleX(0);animation:cut .22s cubic-bezier(.6,0,.2,1) forwards}
+#fx .slash i:nth-child(1){margin-top:-48px}#fx .slash i:nth-child(2){animation-delay:.07s}#fx .slash i:nth-child(3){margin-top:48px;animation-delay:.14s}
+@keyframes cut{to{transform:rotate(-28deg) scaleX(1)}}
+#fx::after{content:"";position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;animation:fl .18s .95s ease-out}
+@keyframes fl{30%{opacity:.25}}
+@keyframes shk{20%{translate:-8px 5px}40%{translate:7px -4px}60%{translate:-5px 3px}80%{translate:3px -2px}}
+@keyframes slam{0%{opacity:0;transform:scale(3) rotate(-14deg)}60%{opacity:1;transform:scale(.9) rotate(-8deg)}to{opacity:1;transform:scale(1) rotate(-8deg)}}
+#fx .dc{position:relative;text-align:center;animation:pop .5s .2s cubic-bezier(.2,1.6,.4,1) both,shk .3s .95s linear}
 #fx .dc .em{font-size:96px;filter:drop-shadow(5px 5px 0 #000)}
 #fx .dc h3{font-size:clamp(44px,12vw,72px);color:var(--moon);text-shadow:4px 4px 0 #000}
-#fx .stamp{display:inline-block;margin-top:10px;padding:4px 18px;border:5px solid var(--wolf);color:var(--wolf);font-family:Bangers,sans-serif;font-size:44px;transform:rotate(-8deg);animation:st .35s .8s ease-in both}
+#fx .stamp{display:inline-block;margin-top:10px;padding:4px 18px;border:5px solid var(--wolf);color:var(--wolf);font-family:Bangers,sans-serif;font-size:44px;transform:rotate(-8deg);animation:slam .32s .75s cubic-bezier(.3,1.6,.5,1) both}
 #fx p{color:var(--mut)}
 @keyframes sl{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 @keyframes pop{from{transform:scale(.3) rotate(-10deg);opacity:0}to{transform:none;opacity:1}}
 @keyframes st{from{transform:scale(2.4) rotate(-8deg);opacity:0}to{transform:scale(1) rotate(-8deg);opacity:1}}
 </style>
-<div id="fx" hidden role="dialog" aria-live="assertive"><div class="slash"></div><div class="dc"></div></div>
+<div id="fx" hidden role="dialog" aria-live="assertive"><div class="slash"><i></i><i></i><i></i></div><div class="dc"></div></div>
 
 <style>
 .rl{display:grid;gap:10px}
@@ -309,6 +317,16 @@ details.box summary{cursor:pointer}
 .priv h3::after,.priv h4::after{content:"? ? ?";position:absolute;inset:0;display:grid;place-items:center;color:var(--moon)}
 .priv h4::after{color:var(--k)}
 .priv .fz,.priv .mt{visibility:hidden}.priv .cmp{display:none}
+.tc .pow{position:absolute;inset:-10%;z-index:0;opacity:0;pointer-events:none;background:var(--k);clip-path:polygon(50% 0,61% 30%,95% 18%,72% 45%,100% 62%,66% 66%,72% 100%,50% 75%,28% 100%,34% 66%,0 62%,28% 45%,5% 18%,39% 30%)}
+.tc .pow::after{content:"";position:absolute;inset:8px;background:var(--moon);clip-path:inherit}
+.tc .fr::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(105deg,transparent 40%,#fff9 50%,transparent 60%);transform:translateX(-110%)}
+.tc.rv .in{animation:rv .75s cubic-bezier(.2,.8,.3,1.2) both}
+.tc.rv .pow{animation:pow .55s .35s ease-out both}
+.tc.rv .fr::after{animation:sw .5s .6s ease-in-out both}
+@keyframes rv{0%{transform:rotateY(90deg) scale(.85)}65%{transform:rotateY(-10deg) scale(1.05)}to{transform:none}}
+@keyframes pow{0%{opacity:0;transform:scale(.3) rotate(-20deg)}40%{opacity:1;transform:scale(1.08) rotate(4deg)}to{opacity:0;transform:scale(1.25) rotate(8deg)}}
+@keyframes sw{to{transform:translateX(110%)}}
+@media (prefers-reduced-motion:reduce){.tc.rv .in{animation:fd .2s both!important}@keyframes fd{from{opacity:0}}}
 .big1{width:100%;margin-top:10px;background:var(--moon);color:var(--k);font-family:Bangers,sans-serif;font-weight:400;font-size:24px;min-height:54px}
 .say.read{font-size:19px;border-left-color:var(--vil)}
 .clock{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--k);border-radius:14px;padding:10px 12px;margin:10px 0}
