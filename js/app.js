@@ -1,7 +1,7 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=36';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=36';
-import * as SER from './serata.js?v=36'; // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=37';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=37';
+import * as SER from './serata.js?v=37'; // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -395,16 +395,13 @@ function moveGhost(ev){drag.g.style.left=ev.clientX+'px';drag.g.style.top=ev.cli
 function under(ev){drag.g.style.display='none';const e=document.elementFromPoint(ev.clientX,ev.clientY);drag.g.style.display='';return e?.closest('.pp')}
 
 /* ---------- regole ---------- */
-let flt='t',vw='l';const FF=[['t','Tutti'],['v','Villaggio'],['l','Lupi'],['s','Solitari e variabili']];
+let flt='t';const FF=[['t','Tutti'],['v','Villaggio'],['l','Lupi'],['s','Solitari e variabili']];
 function drawR(){$('#ff').innerHTML=FF.map(([k,t])=>`<button type="button" class="chip" data-f="${k}" aria-pressed="${flt===k}">${t}</button>`).join('');
   const q=$('#q').value.trim().toLowerCase();
-  $('#vw').innerHTML=[['l','Lista'],['c','Card']].map(([k,t])=>`<button type="button" class="chip" data-v="${k}" aria-pressed="${vw===k}">${t}</button>`).join('');
   const list=R.filter(r=>(flt==='t'||(flt==='s'?r.f==='s'||r.f==='x':r.f===flt))&&(r.n+' '+r.d).toLowerCase().includes(q));
-  $('#rlist').classList.toggle('deck',vw==='c');
-  if(vw==='c'){$('#rlist').innerHTML=list.map(r=>cw(face(r,''))).join('')||'<p class="mut">Nessun ruolo trovato.</p>';return}
-  $('#rlist').innerHTML=list.map(r=>`<div class="ri" style="--fc:${FZ[r.f][2]}"><div class="em">${art(r,'m')}</div><div><h3>${r.n}</h3><span class="tag ${FZ[r.f][1]}">${FZ[r.f][0]}</span> <span class="tag mut">· ${r.w}</span><p>${(DET[r.id]||{}).cosa||r.d}</p></div></div>`).join('')||'<p class="mut">Nessun ruolo trovato.</p>'}
+  $('#rlist').classList.add('deck');
+  $('#rlist').innerHTML=list.map(r=>cw(face(r,''))).join('')||'<p class="mut">Nessun ruolo trovato.</p>'}
 $('#ff').addEventListener('click',ev=>{const b=ev.target.closest('[data-f]');if(b){flt=b.dataset.f;drawR()}});
-$('#vw').addEventListener('click',ev=>{const b=ev.target.closest('[data-v]');if(b){vw=b.dataset.v;drawR()}});
 $('#q').addEventListener('input',drawR);
 
 /* ---------- navigazione ---------- */
