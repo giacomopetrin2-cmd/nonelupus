@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NONè Lupus</title>
+<meta name="x-old-search" content="App a fumetti per giocare a Lupus (lupi mannari) senza carte: il narratore sceglie i ruoli e crea un codice, ogni giocatore vede la sua card sul telefono. Il narratore viene guidato notte e giorno: chi svegliare, obiettivi, morti proposte con animazione, eliminato del giorno e controllo della vittoria. Include regolamento e tutti i ruoli, simile a Werewolf o Lupus in Tabula.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1b2a4a;--bg2:#22355c;--card:#2a4170;--ink:#fffaf0;--mut:#c5cee2;--moon:#f3e3b3;--wolf:#e0524f;--vil:#58b6a4;--solo:#c59bf2;--k:#0c1424}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg) radial-gradient(#ffffff10 1.2px,transparent 1.4px) 0 0/14px 14px;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Bangers,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0;letter-spacing:.04em}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:3px solid var(--k);background:var(--card);padding:0 16px;font-weight:800;box-shadow:3px 3px 0 var(--k)}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--k)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:3px solid var(--moon);outline-offset:2px}
+.pri{background:var(--moon);color:var(--k)}
+.red{background:var(--wolf);color:#fff}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+.mut{color:var(--mut)}.l{color:var(--wolf)}.v{color:var(--vil)}.s{color:var(--solo)}
+.box{background:var(--bg2);border:3px solid var(--k);box-shadow:5px 5px 0 var(--k);border-radius:18px;padding:18px;margin-bottom:18px}
+.box h2{font-size:32px;margin-bottom:8px;color:var(--moon)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:radial-gradient(circle at calc(100% - 46px) 46px,var(--moon) 0 30px,transparent 31px),radial-gradient(circle at calc(100% - 46px) 46px,#f3e3b330 0 60px,transparent 100px),linear-gradient(#13203a,#1b2a4a);border-bottom:4px solid var(--k);padding:26px 0 0}
+header h1{font-size:clamp(48px,12vw,72px);color:var(--moon);text-shadow:4px 4px 0 var(--k)}
+header p{margin:4px 0 18px;color:var(--mut);max-width:28em}
+nav{display:flex;gap:6px}
+nav a{flex:1;text-align:center;padding:12px 6px;border-radius:12px 12px 0 0;color:var(--mut);text-decoration:none;font-family:Bangers,sans-serif;font-size:21px;letter-spacing:.05em;min-height:44px}
+nav a[aria-current=page]{background:var(--bg);color:var(--moon)}
+</style>
+<header><div class="wrap">
+<h1>NONè Lupus</h1>
+<p>Il narratore crea la partita, ognuno guarda la sua card sul telefono. Niente carte.</p>
+<nav><a href="#gioca">La mia card</a><a href="#master">Narratore</a><a href="#regole">Regole</a></nav>
+</div></header>
+
+<style>
+main{padding:22px 0 60px}
+section[hidden]{display:none}
+label{display:block;font-weight:800;margin:12px 0 6px}
+input[type=text],input[type=number]{width:100%;font-size:18px;background:var(--k);border:3px solid var(--k);border-radius:12px;padding:12px}
+#code{letter-spacing:.12em;text-transform:uppercase;font-weight:800}
+.err{color:#ff8a87;font-weight:800;min-height:1.5em;margin:8px 0 0}
+/* card da gioco a misura fissa (5:8): fronte con immagine, nome, squadra, quando e una riga; retro con la spiegazione. Identica per ogni ruolo */
+.cw{width:min(100%,340px);margin:18px auto 6px}
+.tc{position:relative;width:100%;aspect-ratio:5/8;perspective:1400px;color:var(--k)}
+.tc .in{position:absolute;inset:0;transition:transform .6s cubic-bezier(.3,.9,.3,1);transform-style:preserve-3d}
+.tc.flip .in{transform:rotateY(180deg)}
+.tc .sd{position:absolute;inset:0;display:flex;flex-direction:column;padding:10px;border:4px solid var(--k);border-radius:22px;background:radial-gradient(#0c142418 1.2px,transparent 1.4px) 0 0/8px 8px,var(--moon);box-shadow:7px 7px 0 var(--k);overflow:hidden;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.tc .bk{transform:rotateY(180deg);padding:14px 14px 12px}
+.tc .art{position:relative;flex:1;min-height:0;display:grid;place-items:center;border:3px solid var(--k);border-radius:14px;overflow:hidden;background:radial-gradient(#ffffff14 1.4px,transparent 1.6px) 0 0/9px 9px,var(--bg)}
+.tc .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 35%;display:block}
+.tc .art span{font-size:96px;filter:drop-shadow(4px 4px 0 var(--k))}
+.tc .art .seat{filter:none;line-height:1;position:absolute;top:8px;left:8px;min-width:40px;height:40px;display:grid;place-items:center;padding:0 8px;border:3px solid var(--k);border-radius:999px;background:var(--moon);font-family:Bangers,sans-serif;font-size:22px;box-shadow:2px 2px 0 var(--k)}
+.tc h3{flex:none;position:relative;z-index:1;width:fit-content;max-width:94%;margin:-22px auto 0;padding:2px 14px 0;border:3px solid var(--k);border-radius:10px;background:var(--tc,var(--bg));color:var(--moon);font-size:clamp(24px,8vw,34px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;transform:rotate(-1.5deg);box-shadow:3px 3px 0 var(--k)}
+.tc .tx{flex:none;height:96px;padding:6px 2px 0;text-align:center;display:flex;flex-direction:column;align-items:center}
+.tc .fz{margin:0;font-size:12px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#4a5268}
+.tc .ds{margin:5px 0 0;font-size:15px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tc .mt{margin:auto 0 0;font-size:13px;font-weight:800}
+.tc .bk h4{margin:0;font-family:Bangers,sans-serif;font-weight:400;font-size:32px;letter-spacing:.04em;text-align:center;line-height:1.05}
+.tc .bk .fz{text-align:center;margin-top:2px}
+.tc .dt{flex:1;min-height:0;overflow:auto;margin-top:8px;padding-top:6px;border-top:2px dashed #0c142440}
+.tc .dt h5{margin:8px 0 2px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#4a5268}
+.tc .dt h5:first-child{margin-top:0}
+.tc .dt p{margin:0;font-size:14.5px;line-height:1.42}
+.tcb{display:flex;gap:10px;margin-top:14px}.tcb>*{flex:1}
+@media (max-width:340px){.tc .dt p{font-size:13.5px}}
+.cover{position:absolute;inset:0;z-index:5;width:100%;border:4px solid var(--k);border-radius:22px;box-shadow:7px 7px 0 var(--k);padding:24px;background:radial-gradient(circle at 50% 38%,var(--moon) 0 54px,#f3e3b330 55px 90px,transparent 130px),radial-gradient(#ffffff14 1.4px,transparent 1.6px) 0 0/10px 10px,var(--bg);display:grid;place-items:center;align-content:end;gap:6px;font-family:Bangers,sans-serif;font-size:34px;color:var(--moon);text-shadow:3px 3px 0 var(--k)}
+.cover::before{content:"";position:absolute;inset:12px;border:3px dashed #f3e3b355;border-radius:14px;pointer-events:none}
+.cover .lg{font-size:52px;line-height:1}
+.cover[hidden]{display:none}
+.cover small{font-family:Inter,sans-serif;font-size:15px;color:var(--mut);text-shadow:none}
+</style>
+<main class="wrap">
+
+<section id="gioca">
+<div class="box">
+<h2>Scopri il tuo ruolo</h2>
+<p class="mut" style="margin:0">Inserisci il codice che ti dà il narratore e il tuo numero di posto. Guarda solo il tuo.</p>
+<form id="jf">
+<label for="code">Codice partita</label>
+<input id="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="es. A3K9-27FB">
+<label for="seat">Il tuo numero</label>
+<input id="seat" type="number" inputmode="numeric" min="1" max="35" placeholder="es. 4">
+<p class="err" id="jerr"></p>
+<button class="pri" style="width:100%">Mostra la mia card</button>
+</form>
+</div>
+<div id="mine"></div>
+</section>
+
+<style>
+.st{display:flex;align-items:center;gap:8px}
+.st b{min-width:2.2em;text-align:center;font-size:26px;font-family:Bangers,sans-serif}
+.st button{width:48px;padding:0;font-size:22px}
+.grp h3{font-size:24px;margin:16px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border-radius:999px;padding:0 14px;font-size:15px;box-shadow:2px 2px 0 var(--k)}
+.chip[aria-pressed=true]{background:var(--moon);color:var(--k)}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;margin:14px 0}
+.sum div{background:var(--k);border-radius:12px;padding:10px}
+.sum b{display:block;font-size:34px;font-family:Bangers,sans-serif}
+.big{font-family:Bangers,sans-serif;font-size:clamp(46px,13vw,68px);color:var(--moon);text-align:center;letter-spacing:.08em;text-shadow:3px 3px 0 var(--k)}
+.seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.seats label{margin:0;font-weight:600;font-size:14px}
+.seats input{font-size:16px;padding:8px}
+</style>
+<section id="master" hidden>
+<div id="setup">
+<div class="box">
+<h2>Prepara la partita</h2>
+<div class="row">
+<div><label>Giocatori</label><div class="st"><button type="button" data-st="n" data-d="-1" aria-label="Meno giocatori">−</button><b id="nv">10</b><button type="button" data-st="n" data-d="1" aria-label="Più giocatori">+</button></div></div>
+<div><label>Lupi</label><div class="st"><button type="button" data-st="l" data-d="-1" aria-label="Meno lupi">−</button><b id="lv">2</b><button type="button" data-st="l" data-d="1" aria-label="Più lupi">+</button></div></div>
+</div>
+<p class="mut" style="margin:10px 0 0"><span id="lhint"></span> Il narratore non gioca.</p>
+<label>Partite pronte</label>
+<div class="chips" id="presets"></div>
+<div id="pick"></div>
+<div class="sum"><div><b class="l" id="sl">2</b>lupi</div><div><b class="s" id="ss">0</b>speciali</div><div><b class="v" id="sv">8</b>villici</div></div>
+<div id="adv"></div>
+<p class="err" id="merr"></p>
+<button class="pri" id="mk" style="width:100%">Crea partita</button>
+</div>
+</div>
+<div id="game"></div>
+</section>
+
+<style>
+.hud{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.hud h2{font-size:38px;color:var(--moon);text-shadow:3px 3px 0 var(--k)}
+.ppl{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.pp{min-height:56px;padding:6px;border-radius:12px;font-size:14px;line-height:1.2;text-align:center;box-shadow:2px 2px 0 var(--k)}
+.pp b{display:block;font-size:18px}
+.pp[aria-pressed=true]{background:var(--moon);color:var(--k)}
+.pp.dead{opacity:.35;text-decoration:line-through}
+.step .who{font-size:46px;line-height:1}
+.step h3{font-size:34px;margin:6px 0}
+.say{background:var(--k);border-left:6px solid var(--moon);border-radius:10px;padding:10px 14px;font-size:17px;margin:10px 0}
+.ans{background:var(--moon);color:var(--k);border:3px solid var(--k);border-radius:12px;padding:10px 14px;font-weight:800;margin-top:10px}
+.nav2{display:flex;gap:10px;margin-top:16px}.nav2>*{flex:1}
+.vl{display:grid;gap:8px}
+.vr{display:grid;grid-template-columns:minmax(0,1fr) 48px 2.4em 48px;gap:8px;align-items:center;background:var(--k);border-radius:12px;padding:6px 6px 6px 12px}
+.vr b{font-family:Bangers,sans-serif;font-size:26px;text-align:center}
+.vr button{padding:0;font-size:22px}
+.prop{display:grid;gap:8px}
+.prop label{display:flex;gap:10px;align-items:center;margin:0;background:var(--k);border-radius:12px;padding:10px 12px;font-weight:600}
+.prop input{width:24px;height:24px;flex:none}
+.log{font-size:14px;color:var(--mut);margin:0;padding-left:1.2em}
+.win{text-align:center}.win h3{font-size:52px;color:var(--moon);text-shadow:4px 4px 0 var(--k)}
+</style>
+
+<style>
+#fx{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#0c1424e6;padding:20px}
+#fx[hidden]{display:none}
+#fx .slash{position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 46%,var(--wolf) 46.5% 48%,transparent 48.5%),linear-gradient(115deg,transparent 50%,var(--wolf) 50.5% 52%,transparent 52.5%),linear-gradient(115deg,transparent 54%,var(--wolf) 54.5% 56%,transparent 56.5%);animation:sl .5s ease-out both}
+#fx .dc{position:relative;text-align:center;animation:pop .6s .25s cubic-bezier(.2,1.6,.4,1) both}
+#fx .dc .em{font-size:96px;filter:drop-shadow(5px 5px 0 #000)}
+#fx .dc h3{font-size:clamp(44px,12vw,72px);color:var(--moon);text-shadow:4px 4px 0 #000}
+#fx .stamp{display:inline-block;margin-top:10px;padding:4px 18px;border:5px solid var(--wolf);color:var(--wolf);font-family:Bangers,sans-serif;font-size:44px;transform:rotate(-8deg);animation:st .35s .8s ease-in both}
+#fx p{color:var(--mut)}
+@keyframes sl{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes pop{from{transform:scale(.3) rotate(-10deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes st{from{transform:scale(2.4) rotate(-8deg);opacity:0}to{transform:scale(1) rotate(-8deg);opacity:1}}
+</style>
+<div id="fx" hidden role="dialog" aria-live="assertive"><div class="slash"></div><div class="dc"></div></div>
+
+<style>
+.rl{display:grid;gap:10px}
+.rl.deck{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:22px}
+.rl.deck .cw{margin:0 auto}
+.ri{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;background:var(--bg2);border:3px solid var(--k);box-shadow:3px 3px 0 var(--k);border-radius:14px;padding:12px}
+.ri .em{width:52px;height:52px;font-size:34px;line-height:46px;text-align:center;border-radius:12px;border:3px solid var(--k);background:var(--fc);overflow:hidden}
+.ri .em img{width:100%;height:100%;object-fit:cover;object-position:50% 45%;transform:scale(1.8);transform-origin:50% 40%;display:block}
+.ri h3{font-size:26px}
+.ri p{margin:4px 0 0}
+.tag{font-size:13px;font-weight:800}
+#q{margin-bottom:10px}
+.rules li{margin:6px 0}
+</style>
+<section id="regole" hidden>
+<div class="box rules">
+<h2>Regole generali</h2>
+<p>Due fazioni: i <b class="l">Lupi</b> devono eliminare tutti i Villici, i <b class="v">Villici</b> devono scoprire e linciare tutti i Lupi. La partita alterna notte e giorno.</p>
+<ul>
+<li><b>Notte:</b> i Lupi scelgono una vittima da sbranare; i ruoli con poteri agiscono quando il narratore li chiama.</li>
+<li><b>Giorno:</b> tutti discutono e votano chi giustiziare, sperando che sia un Lupo.</li>
+<li><b>Vincono i Villici</b> quando tutti i Lupi sono eliminati.</li>
+<li><b>Vincono i Lupi</b> quando sono tanti quanti i Villici ancora vivi (es. 2 contro 2).</li>
+<li>Alcuni ruoli <b class="s">solitari</b> vincono da soli e ribaltano le condizioni normali.</li>
+<li>La vittoria è collettiva per ogni fazione, anche per chi è già morto. Alcuni ruoli possono cambiare fazione.</li>
+<li>Il narratore applica le regole e decide nei conflitti tra poteri.</li>
+</ul>
+<p class="mut" style="margin:0">Dal regolamento “NONè LUPUS” del NONè il Cerbero Podcast. Fazione e ordine notturno di alcuni ruoli sono una nostra proposta.</p>
+</div>
+<input id="q" type="text" placeholder="Cerca un ruolo…" aria-label="Cerca un ruolo">
+<div class="chips" id="ff" style="margin-bottom:8px"></div>
+<div class="chips" id="vw" style="margin-bottom:12px"></div>
+<div class="rl" id="rlist"></div>
+</section>
+
+</main>
+
+<style>
+.ck{display:flex!important;gap:10px;align-items:center;font-weight:600!important}
+.ck input{width:24px;height:24px;flex:none}
+.sm{font-size:14px;margin:8px 0 6px}
+.h3{font-size:30px}
+.strip{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 12px}
+.sc{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:var(--bg2);border:2px solid var(--k);font-size:17px;opacity:.55}
+.sc.done{opacity:.3}.sc.now{opacity:1;background:var(--moon);transform:scale(1.15)}.sc.fk{filter:grayscale(1)}
+.stp{display:flex;gap:14px;align-items:center}
+.tok{flex:none;width:84px;height:84px;border-radius:50%;overflow:hidden;border:4px solid var(--tc,var(--k));box-shadow:0 0 0 3px var(--k),4px 4px 0 3px var(--k);background:var(--bg);display:grid;place-items:center;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.tok img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;transform:scale(1.5);transform-origin:50% 30%;pointer-events:none;-webkit-user-drag:none}
+.tok span{font-size:44px}
+.tok.still{cursor:default}
+.tok:not(.still){animation:wob 1.8s ease-in-out infinite}
+@keyframes wob{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+.ghost{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-60%) scale(.9);animation:none!important;opacity:.92}
+.step h3{font-size:34px;margin:0}
+.say.end{border-left-color:var(--mut);color:var(--mut)}
+.ans small{display:block;font-weight:600;font-size:13px;margin-top:4px;opacity:.8}
+.ch,.gs{margin:8px 0}
+.gs .chip{min-height:38px;font-size:14px}
+.ppl{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-bottom:18px}
+.pp{position:relative;min-height:0;padding:6px 6px 8px;border-radius:14px;font-size:13px;line-height:1.15;text-align:center;box-shadow:3px 3px 0 var(--k);display:flex;flex-direction:column;align-items:center;gap:2px;touch-action:manipulation}
+.pp .av{width:52px;height:52px;border-radius:50%;overflow:hidden;border:2px solid var(--k);background:var(--bg);display:grid;place-items:center;font-size:28px}
+.pp .av:empty{display:none}
+.pp .av img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;transform:scale(1.5);transform-origin:50% 30%}
+.pp b{font-family:Bangers,sans-serif;font-weight:400;font-size:22px;line-height:1}
+.pp .pn{font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp .pr{font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.04em;background:var(--moon);border-radius:6px;padding:1px 4px}
+.pp .mk{min-height:1.2em;font-size:15px}
+.pp .my{position:absolute;top:4px;right:6px;font-size:18px}
+.pp[aria-pressed=true]{background:var(--moon);color:var(--k)}
+.pp.dead{opacity:.4}
+.pp.off{opacity:.3}
+.pp.me{outline:3px dashed var(--moon);outline-offset:-3px}
+.pp.hov{transform:scale(1.08);background:var(--moon);color:var(--k)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:70;background:var(--wolf);color:#fff;font-weight:800;padding:10px 18px;border-radius:999px;border:3px solid var(--k)}
+#toast[hidden]{display:none}
+.ord{display:grid;gap:6px;margin:8px 0 0;padding:0;list-style:none}
+.ord li{display:grid;grid-template-columns:34px minmax(0,1fr) 44px 44px;gap:8px;align-items:center;background:var(--k);border-radius:12px;padding:4px 6px 4px 10px}
+.ord li.tier{display:block;background:none;padding:8px 0 0;font-size:13px;font-weight:800;color:var(--moon);text-transform:uppercase;letter-spacing:.06em}
+.ord button{min-height:38px;padding:0;font-size:18px}
+details.box summary{cursor:pointer}
+.pres{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:8px;width:100%}
+.pre{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px;min-height:0;font-weight:600}
+.pre b{font-family:Bangers,sans-serif;font-weight:400;font-size:22px;color:var(--moon)}
+.pre .mut{font-size:13px}.pre .em{font-size:15px;letter-spacing:1px}
+.bl{font-size:12px;font-weight:800;border-radius:999px;padding:1px 8px;background:var(--k)}
+.bl.l,.bt .l{color:#ff8a87}.bl.v,.bt .v{color:#7fd6c4}.bl.ok,.bt .ok{color:var(--moon)}
+.bal{margin:6px 0 4px}.bar{position:relative;height:12px;border-radius:999px;border:2px solid var(--k);background:linear-gradient(90deg,#7a2a24,#3a4a6a 45%,#3a4a6a 55%,#24426e)}
+.bar span{position:absolute;top:-6px;width:8px;height:20px;margin-left:-4px;border-radius:4px;background:var(--moon);border:2px solid var(--k)}
+.bt{display:flex;justify-content:space-between;font-size:13px;margin-top:4px}.bt span{color:var(--mut)}
+.mixl{display:flex;flex-wrap:wrap;gap:6px}.mixl .chip{font-size:13px;min-height:36px;text-align:left}
+#presets{flex-wrap:wrap}
+</style>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
