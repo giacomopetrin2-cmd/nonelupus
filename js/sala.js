@@ -1,0 +1,133 @@
+// La serata: una lobby che dura tutta la sera. L'host la crea, tutti entrano una volta con il loro nome,
+// l'host mette i posti in senso orario e sceglie il narratore, poi i ruoli e avvia. A fine partita si torna qui.
+// Stato condiviso (rete.js), sotto serate/<codice>:
+//   host, t, gioc:{cid:{nome,t,pos}} (pos = ordine al tavolo in senso orario: niente array condivisi, così chi entra insieme non si sovrascrive), narr:cid,
+//   p:{k, stato:'lobby'|'formazione'|'gioco'|'fine', codice, posti:[cid] (senza narratore), esito:{t,s,chi:[nomi]}},
+//   referti:{id:referto}  → ogni telefono li unisce al proprio storico, così la classifica della serata è la stessa per tutti.
+import {apri,leggi,online} from './rete.js?v=50';
+
+const $=s=>document.querySelector(s);
+const L=k=>{try{return JSON.parse(localStorage.getItem('nl2_'+k))}catch(e){return null}};
+const W=(k,v)=>{try{localStorage.setItem('nl2_'+k,JSON.stringify(v))}catch(e){}};
+const B32='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // senza 0/O e 1/I: si dettano a voce
+const nuovoCodice=()=>{const a=new Uint32Array(6);crypto.getRandomValues(a);return [...a].map(x=>B32[x%32]).join('')};
+const pulisci=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/O/g,'0').slice(0,6);
+export const linkSerata=c=>location.origin+location.pathname+'#serata='+c;
+export const cid=(()=>{let c=L('cid');if(!c){c=nuovoCodice()+nuovoCodice();W('cid',c)}return c})();
+
+let H=null,net=null,S=null,codice=null,stato={ok:false},mostraClass=false,ultimoP=null;
+const io=()=>S?.gioc?.[cid];
+const sonoHost=()=>S?.host===cid;
+const nomi=()=>Object.entries(S?.gioc||{}).filter(([,g])=>g?.nome).sort((a,b)=>(a[1].pos??a[1].t)-(b[1].pos??b[1].t)).map(([id,g])=>({id,nome:g.nome,pos:g.pos??g.t}));
+export const attiva=()=>!!codice;
+export const info=()=>S&&codice?{codice,host:sonoHost(),narr:S.narr===cid,giocatori:nomi(),narratore:S.narr,p:S.p||null}:null;
+
+export function init(hooks){H=hooks;const c=L('serata');if(c)entra(c,null,true);else disegna();
+  addEventListener('hashchange',()=>{const h=location.hash;if(h.startsWith('#serata=')){const c=pulisci(h.slice(8));history.replaceState(null,'','#gioca');H.route();preparaIngresso(c)}});
+  if(location.hash.startsWith('#serata=')){const c=pulisci(location.hash.slice(8));history.replaceState(null,'','#gioca');preparaIngresso(c)}}
+
+function preparaIngresso(c){if(codice===c)return disegna();esci(true);disegna();const i=$('#scod');if(i){i.value=c;$('#snom')?.focus()}}
+
+async function entra(c,nome,riprendi=false){
+  c=pulisci(c);if(c.length!==6){H.toast('Il codice della serata ha 6 caratteri');return}
+  if(!riprendi){const x=await leggi(c);if(x===undefined){H.toast('Non riesco a collegarmi: controlla internet');return}if(!x?.host){H.toast('Serata non trovata: controlla il codice');return}}
+  codice=c;W('serata',c);net?.close();
+  net=apri(c,(s,st)=>{const prima=S;S=s;stato=st;if(!S?.host&&riprendi&&st.ok){esci(true);return disegna()}reagisci(prima);disegna()});
+  if(nome)await net.patch('gioc/'+cid,{nome,t:Date.now(),pos:Date.now()}) // ri-entrare con lo stesso telefono non crea un doppione
+}
+async function crea(nome){const c=nuovoCodice();codice=c;W('serata',c);W('mioNome',nome);
+  try{localStorage.setItem('nl2_serataDa',JSON.stringify(Date.now()))}catch(e){}
+  net?.close();net=apri(c,(s,st)=>{const prima=S;S=s;stato=st;reagisci(prima);disegna()});
+  const t=Date.now();await net.set('',{host:cid,t,gioc:{[cid]:{nome,t,pos:t}},p:{k:0,stato:'lobby'}})}
+function esci(silenzioso){net?.close();net=null;S=null;codice=null;W('serata',null);H.setLock(false);if(!silenzioso)disegna()}
+
+/* quando cambia lo stato condiviso: unisci i referti, prepara la carta o la partita del narratore */
+function reagisci(prima){if(!S)return;
+  if(S.t){try{if(!L('serataDa')||L('serataDa')<S.t-6*3600e3||L('serataDa')>S.t)localStorage.setItem('nl2_serataDa',JSON.stringify(S.t))}catch(e){}}
+  if(S.referti)H.SER.unisci(Object.values(S.referti));
+  const p=S.p||{},chiave=p.k+'|'+p.stato;if(chiave===ultimoP)return;ultimoP=chiave;
+  const seat=(p.posti||[]).indexOf(cid)+1;
+  if((p.stato==='formazione'||p.stato==='gioco')&&p.codice){
+    if(seat){H.setMine(p.codice,seat);H.setLock(p.stato==='formazione');if(p.stato==='formazione')H.vaiAlTavolo()} // chi faceva il narratore prima torna a giocare
+    if(S.narr===cid&&p.stato==='formazione')H.avviaNarratore(p.codice,(p.posti||[]).map(id=>S.gioc?.[id]?.nome||'?'),{codice,k:p.k});
+  }else{H.setLock(false);if(p.stato==='lobby')H.setMine(null)} // al tavolo la carta della partita prima sparisce
+  if(p.stato==='gioco'&&seat&&prima?.p?.stato==='formazione'){navigator.vibrate?.(200);H.toast('La notte cala: scopri la tua carta')}
+}
+
+/* ---------- azioni dell'host ---------- */
+const sposta=(k,d)=>{const g=nomi(),j=k+d;if(j<0||j>=g.length)return;let a=g[k].pos,b=g[j].pos;if(a===b)b=a+d;net.patch('gioc',{[g[k].id+'/pos']:b,[g[j].id+'/pos']:a})};
+const togli=id=>{net.set('gioc/'+id,null);if(S.narr===id)net.set('narr',null)};
+export function prontoPerRuoli(){const g=nomi();return sonoHost()&&S.narr&&g.length-1>=4}
+/** chiamato dalla preparazione del narratore quando l'host preme "Avvia": pubblica la partita */
+export async function avvia(codicePartita,n){
+  const posti=nomi().map(x=>x.id).filter(id=>id!==S.narr);
+  if(posti.length!==n){H.toast(`Al tavolo ci sono ${posti.length} giocatori, ma i ruoli sono ${n}: sistemali`);return false}
+  await net.set('p',{k:(S.p?.k||0)+1,stato:'formazione',codice:codicePartita,posti});return true}
+/** dal narratore */
+export const iniziaNotte=()=>net?.set('p/stato','gioco');
+export async function fine(G,referto){if(!net||!S?.p)return;
+  await net.set('referti/'+referto.id,referto);
+  await net.patch('p',{stato:'fine',esito:{t:G.winner.t,s:G.winner.s||'',chi:G.winner.who.map(i=>G.names[i]),ruoli:G.base.map((r,i)=>({n:G.names[i],r}))}})}
+export const allaLobby=()=>net?.patch('p',{stato:'lobby',codice:null,posti:null,esito:null});
+
+/* ---------- disegno ---------- */
+function disegna(){const el=$('#sala');if(!el)return;const man=$('#manuale');
+  if(!codice){H.setLock(false);if(man)man.hidden=false;
+    const n=L('mioNome')||'';
+    el.innerHTML=`<div class="box"><h2>Entra nella serata</h2>
+      <p class="mut" style="margin-top:0">Una serata dura tutta la sera: entri una volta con il tuo nome e restate insieme partita dopo partita.</p>
+      <label for="scod">Codice della serata</label><input id="scod" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="7" placeholder="es. K7PX2M">
+      <label for="snom">Il tuo nome</label><input id="snom" type="text" autocomplete="off" maxlength="16" value="${H.esc(n)}" placeholder="come ti chiamano gli altri">
+      <button type="button" class="pri" id="sentra" style="width:100%;margin-top:12px">Entra</button>
+      <p class="mut sm" style="margin:14px 0 6px">Sei tu a organizzare?</p>
+      <button type="button" id="screa" style="width:100%">Crea una serata nuova</button>
+      ${online()?'':'<p class="cap">Modalità prova: senza server la serata funziona solo tra schede di questo browser.</p>'}</div>`;
+    $('#sentra').onclick=()=>{const nome=$('#snom').value.trim();if(!nome)return H.toast('Scrivi il tuo nome');W('mioNome',nome);entra($('#scod').value,nome)};
+    $('#screa').onclick=()=>{const nome=$('#snom').value.trim();if(!nome)return H.toast('Scrivi prima il tuo nome');crea(nome)};
+    return}
+  if(man)man.hidden=true;
+  if(!S){el.innerHTML=`<div class="box"><h2>Serata ${codice}</h2><p class="mut">${stato.ok?'Serata non trovata.':'Mi collego…'}</p><button type="button" id="sesci">Esci</button></div>`;$('#sesci').onclick=()=>esci();return}
+  if(!io()){el.innerHTML=`<div class="box"><h2>Serata ${codice}</h2><p class="mut">Non sei più al tavolo: l'host ti ha tolto.</p><button type="button" class="pri" id="srientra">Rientra</button> <button type="button" id="sesci">Esci</button></div>`;
+    $('#srientra').onclick=()=>entra(codice,L('mioNome')||'Giocatore');$('#sesci').onclick=()=>esci();return}
+  const p=S.p||{stato:'lobby'},g=nomi(),host=sonoHost(),seat=(p.posti||[]).indexOf(cid)+1,narr=S.narr===cid;
+  const conn=!stato.ok&&!stato.finta?'<p class="cap">Connessione persa: riprovo…</p>':'';
+  const testa=`<div class="sh"><div><span class="mut sm">Serata</span><div class="scod">${codice}</div></div><button type="button" id="sinv">Invita</button></div>${conn}`;
+  let corpo='';
+  if(p.stato==='lobby'||!p.stato){
+    const nn=S.narr&&S.gioc[S.narr]?S.gioc[S.narr].nome:null;
+    corpo=`<h3 class="gh">Al tavolo (${g.length})</h3>
+      <p class="mut sm" style="margin-top:0">${host?'Metti i nomi nell’ordine in cui siete seduti, in senso orario, e tocca 🎙️ per scegliere il narratore.':'L’host sistema i posti e sceglie il narratore.'}</p>
+      <ol class="tav">${g.map((x,k)=>`<li class="${x.id===S.narr?'nr':''}"><span class="tn">${H.esc(x.nome)}${x.id===cid?' <i>(tu)</i>':''}${x.id===S.host?' 👑':''}</span>${x.id===S.narr?'<span class="tg">narratore</span>':''}
+        ${host?`<span class="tb"><button type="button" data-su="${k}" aria-label="Su">↑</button><button type="button" data-giu="${k}" aria-label="Giù">↓</button><button type="button" data-narr="${x.id}" aria-label="Narratore" aria-pressed="${x.id===S.narr}">🎙️</button>${x.id!==cid?`<button type="button" data-via="${x.id}" aria-label="Togli">✕</button>`:''}</span>`:''}</li>`).join('')}</ol>
+      ${host?`<button type="button" class="pri" id="sruoli" style="width:100%" ${prontoPerRuoli()?'':'disabled'}>${!S.narr?'Scegli prima il narratore':g.length-1<4?'Servono almeno 5 persone (4 giocatori + narratore)':`Scegli i ruoli · ${g.length-1} giocatori`}</button>`
+        :`<p class="cap">${nn?`Narratore: <b>${H.esc(nn)}</b>. `:''}Aspetta che l’host scelga i ruoli e avvii la partita.</p>`}`;
+  }else if(p.stato==='formazione'||p.stato==='gioco'){
+    if(narr)corpo=`<p class="cap">Sei il narratore di questa partita.</p><button type="button" class="pri" id="snarr" style="width:100%">Apri la schermata del narratore</button>`;
+    else if(seat)corpo=p.stato==='formazione'?`<p class="cap"><b>Ecco la formazione.</b> Guardatela insieme: la tua carta arriva quando il narratore fa calare la notte.</p>`:`<p class="cap">Partita in corso: sei il numero <b>${seat}</b>.</p>`;
+    else corpo=`<p class="cap">Partita in corso: sei arrivato dopo, entri dalla prossima.</p>`;
+  }else if(p.stato==='fine'){const e=p.esito||{};
+    corpo=`<div class="box win" style="margin:0"><h3>${H.esc(e.t||'Fine partita')}</h3>${e.chi?.length?`<p class="mut">Vincono: ${e.chi.map(H.esc).join(', ')}</p>`:''}
+      ${e.ruoli?`<details><summary class="mut sm">Chi era chi</summary><ul class="chi">${e.ruoli.map(x=>`<li>${H.esc(x.n)}: <b>${H.esc(H.nomeRuolo(x.r))}</b></li>`).join('')}</ul></details>`:''}</div>
+      ${host?'<button type="button" class="pri" id="slobby" style="width:100%;margin-top:12px">Torna al tavolo per la prossima</button>':'<p class="cap">L’host vi riporta al tavolo per la prossima partita.</p>'}`;
+  }
+  el.innerHTML=`<div class="box">${testa}${corpo}
+    <div class="nav2" style="margin-top:12px"><button type="button" id="sclass">📊 Classifica della serata</button><button type="button" id="sesci">Esci</button></div>
+    <div id="sclbox"></div></div>`;
+  const on=(s,f)=>{const b=$(s);if(b)b.onclick=f};
+  on('#sinv',()=>{const u=linkSerata(codice);if(navigator.share)navigator.share({title:'NONè Lupus',text:'Entra nella serata '+codice,url:u}).catch(()=>{});else navigator.clipboard?.writeText(u).then(()=>H.toast('Link copiato'))});
+  on('#sesci',e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Sicuro? Tocca ancora';return}if(host&&g.length>1)H.toast('Sei l’host: la serata resta aperta per gli altri');esci()});
+  on('#sruoli',()=>H.preparaRuoli(g.length-1));
+  on('#snarr',()=>{location.hash='#master'});
+  on('#slobby',()=>allaLobby());
+  on('#sclass',()=>{mostraClass=!mostraClass;disegnaClass()});
+  for(const b of el.querySelectorAll('[data-su]'))b.onclick=()=>sposta(+b.dataset.su,-1);
+  for(const b of el.querySelectorAll('[data-giu]'))b.onclick=()=>sposta(+b.dataset.giu,1);
+  for(const b of el.querySelectorAll('[data-narr]'))b.onclick=()=>net.set('narr',S.narr===b.dataset.narr?null:b.dataset.narr);
+  for(const b of el.querySelectorAll('[data-via]'))b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Togli?';return}togli(b.dataset.via)};
+  disegnaClass();
+  if(!$('#sqr')&&p.stato!=='gioco')mostraQR(el);
+}
+function disegnaClass(){const box=$('#sclbox');if(!box)return;if(!mostraClass){box.innerHTML='';return}box.innerHTML=H.VAL.html();H.VAL.attach(box)}
+async function mostraQR(el){if(!sonoHost()||(S.p?.stato&&S.p.stato!=='lobby'))return;const d=document.createElement('div');d.className='qrb';d.id='sqr';
+  d.innerHTML='<div id="sqrc"></div><p class="mut sm">Inquadratelo con la fotocamera per entrare nella serata, oppure detta il codice.</p>';el.querySelector('.box').insertBefore(d,el.querySelector('.box').children[1]);
+  try{await H.loadQR();const q=qrcode(0,'M');q.addData(linkSerata(codice));q.make();$('#sqrc').innerHTML=q.createSvgTag({cellSize:5,margin:2,scalable:true})}catch(e){d.remove()}}

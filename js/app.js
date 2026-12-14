@@ -1,8 +1,9 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=49';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=49';
-import * as SER from './serata.js?v=49';
-import * as VAL from './valutazione.js?v=49'; // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=50';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=50';
+import * as SER from './serata.js?v=50';
+import * as VAL from './valutazione.js?v=50';
+import * as SALA from './sala.js?v=50'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -41,7 +42,7 @@ export function playerCard(role,seat,mates=[]){
 /* --- schermata del giocatore: ruoli in partita (pre-partita) e la tua carta --- */
 const TCL={l:'#ff9a94',v:'#9cc0f0',s:'#d2b0f5',x:'#e7c66a'}; // colori squadra leggibili su fondo notte
 export const mini=id=>`<i class="mini" aria-hidden="true">${art(RB[id],'m')}</i>`;
-let mineTab='ruoli';
+let mineTab='ruoli',mineLock=false; // mineLock: formazione mostrata a tutti, la carta arriva quando il narratore fa calare la notte
 /* la carta si scopre: rotazione di taglio + scoppio da fumetto + riflesso. Identica per ogni ruolo, così non tradisce la squadra */
 async function reveal(tc,cv){try{await tc.querySelector('.fr img')?.decode()}catch(e){}
   cv.hidden=true;tc.classList.remove('flip','rv');void tc.offsetWidth;tc.classList.add('rv');setTimeout(()=>tc.classList.remove('rv'),1300)}
@@ -57,11 +58,12 @@ function renderMine(){const m=st.get('mine',null),g=m&&dec(m.code);if(!g)return;
   if(!document.querySelector('link[data-mycard]')){const l=document.createElement('link');l.rel='preload';l.as='image';l.href=ART[role.id];l.fetchPriority='high';l.dataset.mycard=1;document.head.append(l)}
   const lab=k=>{const n=tot(k);return k==='l'?`${n} con i Lupi`:k==='v'?`${n} nel Villaggio`:`${n} ${n===1?'solitario':'solitari'}`};
   sheetList=grp.flatMap(x=>x[2]);
-  $('#mine').innerHTML=`<div class="seg" role="tablist"><button type="button" role="tab" data-tab="ruoli" aria-selected="${mineTab==='ruoli'}">Ruoli in partita</button><button type="button" role="tab" data-tab="mia" aria-selected="${mineTab==='mia'}">La tua carta</button></div>`+
+  if(mineLock)mineTab='ruoli';
+  $('#mine').innerHTML=(mineLock?'':`<div class="seg" role="tablist"><button type="button" role="tab" data-tab="ruoli" aria-selected="${mineTab==='ruoli'}">Ruoli in partita</button><button type="button" role="tab" data-tab="mia" aria-selected="${mineTab==='mia'}">La tua carta</button></div>`)+
   (mineTab==='ruoli'?`<div class="pg"><p class="lead">${g.n} giocatori: ${grp.map(([k])=>`<b style="color:${TCL[k]}">${lab(k)}</b>`).join(' · ')}.</p>
     <p class="mut sm">Tocca una carta per leggerla bene. Chi ce l’ha lo scoprirete giocando.</p>
     ${grp.map(([k,t,ids])=>`<h3 class="gh" style="color:${TCL[k]}">${t}</h3><div class="g3">${ids.map(id=>{const r=RB[id];return `<button type="button" class="mc" data-sheet="${id}"><span class="im">${art(r,'m')}</span><span class="nm" style="background:${TC[r.f]}">${r.n}</span>${cnt[id]>1?`<span class="cnt">×${cnt[id]}</span>`:''}</button>`}).join('')}</div>`).join('')}
-    <button type="button" class="big1" data-tab="mia">Vai alla tua carta →</button></div>`
+    ${mineLock?'<p class="cap">La tua carta arriva quando il narratore fa calare la notte.</p>':'<button type="button" class="big1" data-tab="mia">Vai alla tua carta →</button>'}</div>`
   :playerCard(role,m.seat,mates))}
 /* carta aperta a tutto schermo, con frecce per sfogliare */
 let sheetList=[];
@@ -101,7 +103,7 @@ function drawSteps(){const s=cnt(),v=ms.n-ms.l-s,ok=v>=0&&ms.l>=1,sm=ok?simOf(ms
   $('#mst').innerHTML=MST.map((t,i)=>`<li><button type="button" data-s="${i}" class="${i<mstep?'done':''}"${i===mstep?' aria-current="step"':''}><i>${i+1}</i>${t}</button></li>`).join('');
   for(const p of document.querySelectorAll('#setup .pane'))p.classList.toggle('on',+p.dataset.p===mstep);
   $('#msum').innerHTML=`<span><b>${ms.l}</b> lupi · <b>${s}</b> speciali · <b>${Math.max(0,v)}</b> villici</span>${sm?`<span class="mb"><i style="--p:${sm.villaggio}%"></i>villaggio ${sm.villaggio}%</span>`:''}`;
-  const nx=$('#mnext');nx.textContent=mstep<3?`Avanti · ${MST[mstep+1]}`:'Crea partita';nx.disabled=mstep===3&&$('#mk').disabled}
+  const nx=$('#mnext');nx.textContent=mstep<3?`Avanti · ${MST[mstep+1]}`:SALA.info()?.host?'Avvia la partita':'Crea partita';nx.disabled=mstep===3&&$('#mk').disabled}
 function drawM(){ms.n=Math.max(4,Math.min(30,ms.n));if(ms.l<1)toast('Serve almeno un Lupo: è l’unico che uccide ogni notte. Il Vampiro gioca con i Lupi ma non uccide.');ms.l=Math.max(1,Math.min(ms.n-1,ms.l));
   $('#nv').textContent=ms.n;$('#lv').textContent=ms.l;const s=cnt(),v=ms.n-ms.l-s;
   $('#sl').textContent=ms.l;$('#ss').textContent=s;$('#sv').textContent=v;
@@ -136,6 +138,7 @@ $('#ptabs').addEventListener('click',ev=>{const b=ev.target.closest('[data-t]');
 $('#mnext').addEventListener('click',()=>{if(mstep<3){mstep++;drawSteps();scrollTo(0,0)}else $('#mk').click()});
 $('#mk').addEventListener('click',()=>{const sp=[];for(const[id,c]of Object.entries(ms.sp)){const i=SP.findIndex(r=>r.id===id);for(let k=0;k<c;k++)sp.push(i)}
   const a=new Uint32Array(1);crypto.getRandomValues(a);const code=enc(ms.n,ms.l,a[0]%46656,sp);
+  if(SALA.info()?.host){SALA.avvia(code,ms.n).then(ok=>{if(ok&&!SALA.info()?.narr)location.hash='#gioca'});return}
   G=newState(deck(dec(code)).map(r=>r.id),st.get('serataNomi',[]));G.code=code;G.phase='lobby';SER.prepara(G.base);save();draw()});
 
 /* ---------- partita guidata ---------- */
@@ -176,11 +179,12 @@ function board(sel=[],{showRoles=true,deadOk=false,aliveOk=true,dim=[]}={}){
       <span class="av">${showRoles?art(RB[r],'m'):''}</span>${G.names[i]?.trim()?`<span class="pnm">${esc(G.names[i].trim())}</span><b class="nsm">${i+1}</b>`:`<b>${i+1}</b>`}${showRoles?`<span class="pr" style="color:${TC[RB[r].f]}">${RB[r].n}</span>`:''}${G.mayor===i&&G.alive[i]?'<span class="my" title="Sindaco">🎖️</span>':''}<span class="mk">${a?marks(i):'💀'}</span></button>`}).join('')}</div>`}
 
 function drawLobby(){
-  $('#game').innerHTML=`<div class="box"><h2>Codice partita</h2><div class="big">${fmt(G.code)}</div>
+  $('#game').innerHTML=(G.sala?`<div class="box"><h2>Formazione sui telefoni</h2><p class="mut" style="margin-top:0">Tutti i giocatori vedono adesso le carte in gioco. Prendetevi il tempo che serve: quando premi “Inizia” ognuno riceve la sua carta.</p>
+  <p class="mut sm">Al tavolo, in senso orario: ${G.names.map((x,i)=>`${i+1}. ${esc(x)}`).join(' · ')}</p></div><div class="box"><h2>Impostazioni</h2>`:`<div class="box"><h2>Codice partita</h2><div class="big">${fmt(G.code)}</div>
   <div class="qrb"><div id="qr" aria-label="QR code per entrare"></div><p class="mut sm">Inquadratelo con la fotocamera: si apre il sito con il codice già inserito, basta scrivere il proprio numero.</p></div>
   <div class="row"><button type="button" id="cp">Copia codice</button><button type="button" id="sh">Manda il link</button></div>
   <p class="mut">Mandalo nel gruppo o dillo a voce. Assegna i numeri da 1 a ${G.n} <b>in senso orario</b> (conta per l’Appestato e lo Spaccino): ognuno apre “La mia card”, inserisce codice e numero e guarda solo il suo.</p></div>
-  <div class="box"><h2>I nomi dei giocatori</h2><p class="mut" style="margin-top:0">Scrivili in ordine di posto, in senso orario: durante la partita vedi i nomi, non i numeri. Restano salvati per le partite dopo.</p><div class="seats">${G.role.map((r,i)=>`<label>N. ${i+1}<input type="text" data-nm="${i}" value="${esc(G.names[i]||'')}" autocomplete="off"></label>`).join('')}</div>
+  <div class="box"><h2>I nomi dei giocatori</h2><p class="mut" style="margin-top:0">Scrivili in ordine di posto, in senso orario: durante la partita vedi i nomi, non i numeri. Restano salvati per le partite dopo.</p><div class="seats">${G.role.map((r,i)=>`<label>N. ${i+1}<input type="text" data-nm="${i}" value="${esc(G.names[i]||'')}" autocomplete="off"></label>`).join('')}</div>`)+`
   <label class="ck"><input type="checkbox" id="rv" ${G.reveal?'checked':''}> Rivela il ruolo di chi muore</label>
   <label class="ck"><input type="checkbox" id="cd" ${G.callDead?'checked':''}> Chiama anche i ruoli morti (così nessuno capisce chi è uscito)</label>
   <label>Tempo di discussione di giorno</label><div class="chips">${[2,3,4,5,7,10].map(m=>`<button type="button" class="chip" data-tmin="${m}" aria-pressed="${(G.tmin||4)===m}">${m} min</button>`).join('')}</div>
@@ -190,6 +194,7 @@ function drawLobby(){
   <details class="more"><summary class="mut sm">Avanzate: ruolo per ruolo</summary><div class="kn">${allies().map(id=>`<label class="knr"><span>${RB[id].e} ${RB[id].n}</span><select data-know="${id}">${KNOW.map(([k,t])=>`<option value="${k}"${know(id)===k?' selected':''}>${t}</option>`).join('')}</select></label>`).join('')}</div></details>`:''}
   <div class="nav2"><button type="button" id="quit">Annulla</button><button type="button" class="pri" id="go">Inizia: cala la notte</button></div></div>
   <div class="box"><h2>Ordine della notte</h2><p class="mut" style="margin-top:0">Chi viene chiamato e quando, per i ruoli di questa partita. Di default segue la gerarchia qui sotto; puoi spostare un ruolo con le frecce.${G.order?' <button type="button" id="ordreset" class="chip">Ripristina</button>':''}</p>${orderList()}</div>`;
+  if(G.sala)return;
   $('#cp').onclick=()=>navigator.clipboard.writeText(fmt(G.code)).then(()=>$('#cp').textContent='Copiato',()=>$('#cp').textContent='Copia non riuscita');
   $('#sh').onclick=()=>{const u=joinURL(G.code);if(navigator.share)navigator.share({title:'NONè Lupus',text:'Entra nella partita:',url:u}).catch(()=>{});else navigator.clipboard.writeText(u).then(()=>$('#sh').textContent='Link copiato')};
   drawQR(G.code);
@@ -309,9 +314,9 @@ function drawDay(){const V=G.vote||(G.vote={stage:'talk',cand:[],ties:0});
 function drawRosicone(){const sel=G.rosicone!=null?[G.rosicone]:[];
   $('#game').innerHTML=hud(`Giorno ${G.night}`,'Il Rosicone si vendica')+`<div class="box step"><div class="stp"><div class="tok" id="tok" style="--tc:${TC.v}">${art(RB.rosicone)}</div><div><h3>Il Rosicone non ci sta!</h3><div class="mut">${nm(G.rosLinciato)} è il Rosicone: non muore. Chiedigli chi deve morire al posto suo (vale una volta sola). Annuncia solo chi muore.</div></div></div>
   <div class="nav2"><button type="button" id="nores">Non sceglie: muore lui</button><button type="button" class="red" id="res" ${sel.length?'':'disabled'}>Conferma</button></div></div>`+board(sel)+log()}
-function drawEnd(){const w=G.winner;SER.fine(G);
+function drawEnd(){const w=G.winner;SER.fine(G);if(G.sala&&G.salaFine!==G.night){G.salaFine=G.night;SALA.fine(G,SER.referto(G))}
   $('#game').innerHTML=`<div class="box win"><h3>${w.t}</h3><p>${w.s}</p>${w.who.length?`<p class="mut">Vincono: ${w.who.map(nm).join(', ')}</p>`:''}
-  <div class="nav2"><button type="button" id="cont">Continua comunque</button><button type="button" class="pri" id="quit">Nuova partita</button></div>
+  <div class="nav2"><button type="button" id="cont">Continua comunque</button>${G.sala?'<button type="button" class="pri" id="tavolo">Torna al tavolo</button>':'<button type="button" class="pri" id="quit">Nuova partita</button>'}</div>
   <div class="nav2"><button type="button" id="ser">📊 Classifica</button></div></div><div id="serbox"></div>`+board(w.who)+log()}
 function log(){return G.log.length?`<details class="box"><summary><b>Diario</b></summary><ol class="log">${G.log.map(x=>`<li>${x}</li>`).join('')}</ol></details>`:''}
 
@@ -345,7 +350,9 @@ let toastT;function toast(m){let t=$('#toast');if(!t){t=document.createElement('
 $('#game').addEventListener('click',async ev=>{const b=ev.target.closest('button,input');if(!b||!G)return;
   if(fxOn&&['sun','lynch','direct','res','nores','tie'].includes(b.id))return; // doppio tocco durante l'animazione
   if(['sun','res','nores'].includes(b.id)){if(b.dataset.busy)return;b.dataset.busy=1} // un secondo tocco prima del ridisegno non riapplica l'alba o il Rosicone
+  if(b.id==='tavolo'){SALA.allaLobby();G=null;st.set('game',null);draw();location.hash='#gioca';return}
   if(b.id==='quit'){if(G.phase!=='lobby'&&G.phase!=='end'&&!confirmQuit(b))return;G=null;st.set('game',null);return draw()}
+  if(b.id==='go'&&G.sala){SALA.iniziaNotte();G.phase='night';G.night=0;G.step=0;G.act={};return draw()}
   if(b.id==='go'){const miss=G.names.slice(0,G.n).filter(x=>!x?.trim()).length+Math.max(0,G.n-G.names.length);
     if(miss&&!b.dataset.sure){b.dataset.sure=1;b.textContent=miss===1?'Manca 1 nome: tocca ancora per iniziare':`Mancano ${miss} nomi: tocca ancora per iniziare`;return}
     G.phase='night';G.night=0;G.step=0;G.act={};return draw()}
@@ -438,6 +445,13 @@ function route(){let h=location.hash.slice(1);
 addEventListener('hashchange',route);route();drawM();drawR();
 if(G&&(!G.role||!dec(G.code||'')))G=null;draw();
 const mine=st.get('mine',null);if(mine&&dec(mine.code)){$('#code').value=fmt(mine.code);$('#seat').value=mine.seat;renderMine()}
+/* serata condivisa: la carta del giocatore e la partita del narratore arrivano dalla rete */
+SALA.init({esc,toast,SER,VAL,loadQR,route,nomeRuolo:id=>RB[id]?.n||id,
+  setMine(code,seat){if(!code){st.set('mine',null);$('#mine').innerHTML='';return}const m=st.get('mine',null);if(m?.code===clean(code)&&m.seat===seat&&$('#mine').innerHTML)return;st.set('mine',{code:clean(code),seat});$('#code').value=fmt(code);$('#seat').value=seat;mineTab='ruoli';renderMine()},
+  setLock(v){if(mineLock===v)return;mineLock=v;if(!v&&st.get('mine',null))mineTab='mia';if(st.get('mine',null))renderMine()},
+  avviaNarratore(code,names,sala){if(G?.sala&&G.sala.codice===sala.codice&&G.sala.k===sala.k)return;G=newState(deck(dec(code)).map(r=>r.id),names);G.code=code;G.sala=sala;G.phase='lobby';SER.prepara(G.base);save();draw();location.hash='#master'},
+  vaiAlTavolo(){if(G?.sala){G=null;st.set('game',null);draw()}if(location.hash!=='#gioca')location.hash='#gioca'},
+  preparaRuoli(n){ms.n=n;if(ms.l<1)ms.l=1;mstep=0;G=null;st.set('game',null);drawM();draw();location.hash='#master'}});
 window.__nl={get G(){return G},set G(v){G=v;draw()},draw,steps:()=>S()}; // per i test
 
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
