@@ -164,7 +164,7 @@ input[type=text],input[type=number]{width:100%;font-size:18px;background:var(--k
 .rl{display:grid;gap:10px}
 .ri{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;background:var(--bg2);border:3px solid var(--k);box-shadow:3px 3px 0 var(--k);border-radius:14px;padding:12px}
 .ri .em{width:52px;height:52px;font-size:34px;line-height:46px;text-align:center;border-radius:12px;border:3px solid var(--k);background:var(--fc);overflow:hidden}
-.ri .em img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block}
+.ri .em img{width:100%;height:100%;object-fit:cover;object-position:50% 45%;transform:scale(1.8);transform-origin:50% 40%;display:block}
 .ri h3{font-size:26px}
 .ri p{margin:4px 0 0}
 .tag{font-size:13px;font-weight:800}
@@ -259,7 +259,9 @@ function deck(g){const d=[...Array(g.l).fill(R[0]),...g.sp.map(i=>SP[i])];while(
 const fmt=c=>clean(c).match(/.{1,4}/g).join('-');
 
 /* card */
-function art(r){return ART[r.id]?`<img src="${ART[r.id]}" alt="" data-em="${r.e}">`:`<span aria-hidden="true">${r.e}</span>`}
+/* luminosità media misurata sulla parte visibile di ogni illustrazione: fattore per portarle tutte allo stesso livello (vincolo anti-riflesso) */
+const LUM={prostituta:1.2,cavnero:1.19,illusionista:1.14,uncino:1.14,strega:1.12,ammaestratore:1.11,cavbassotto:1.08,spaccino:1.06,matto:1.03,boia:1.03,rosicone:1.03,becchino:1.03,bassotto:1.03,giustiziere:1.02,insinuo:1.02,wendigo:1.02,cavaliere:0.98,ludopatico:0.98,mitomane:0.97,criceto:0.97,investigatore:0.97,massoni:0.96,ape:0.96,pengwin:0.96,piromane:0.95,lupo:0.93,villico:0.93,indemoniato:0.93,playlover:0.9,trainer:0.89,angelo:0.88};
+function art(r){return ART[r.id]?`<img src="${ART[r.id]}" alt="" data-em="${r.e}"${LUM[r.id]?` style="filter:brightness(${LUM[r.id]})"`:''}>`:`<span aria-hidden="true">${r.e}</span>`}
 function card(role,seat,d){
   const mates=role.id==='lupo'||role.id==='massoni'?d.map((r,i)=>r.id===role.id&&i+1!==seat?i+1:0).filter(Boolean):[];
   const f=FZ[role.f];
