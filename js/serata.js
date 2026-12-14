@@ -1,8 +1,8 @@
 // Serata di NONè Lupus: referto di ogni partita, storico e classifica "sopra le attese".
 // Metodo, formule e test: regolamento/STATISTICA.md (§5 classifica, §6 referto). Nessun accesso al DOM all'import:
 // lo usano sia l'app sia gli script in statistica/ (jsc).
-import {playGame,P0,shuffle} from './sim.js?v=48';
-import {mulberry,newState,team,answer,isBlocked} from './motore.js?v=48';
+import {playGame,P0,shuffle} from './sim.js?v=49';
+import {mulberry,newState,team,answer,isBlocked} from './motore.js?v=49';
 
 /* ---------------- punteggio ---------------- */
 export const PESI={esito:1,linciaggio:0.5,ruolo:0.5,scala:10};
@@ -25,7 +25,7 @@ export function misure(g,i){
 }
 /** attese per una formazione: medie per ruolo su partite simulate con giocatori tutti uguali (in memoria e nel telefono) */
 const mem=new Map();
-const chiave=ruoli=>'v6|'+ruoli.slice().sort().join(',');
+const chiave=ruoli=>'v7|'+ruoli.slice().sort().join(',');
 function calcolo(ruoli,runs,p,seed){ // simulazione a pezzi: step(n) avanza di n partite, fine() salva le medie
   const r=mulberry(seed),acc={};let k=0;
   return {step(n){for(const end=Math.min(runs,k+n);k<end;k++){const g=playGame(shuffle(ruoli,r),p,r);

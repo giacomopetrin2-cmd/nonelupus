@@ -3,7 +3,7 @@
 // Ogni partita simulata produce un "referto" con lo stesso schema che l'app dovrebbe salvare (vedi regolamento/STATISTICA.md §6),
 // così classifica e analisi funzionano allo stesso modo su partite simulate e partite vere.
 // Usato dall'app (schermata Serata) e dagli script in statistica/ (jsc -m statistica/<script>.mjs).
-import {AZ,newState,steps,dawn,winCheck,answer,aliveHolders,holders,team,mulberry,eff} from './motore.js?v=48';
+import {AZ,newState,steps,dawn,winCheck,answer,aliveHolders,holders,team,mulberry,eff} from './motore.js?v=49';
 
 /* Parametri del comportamento. Quelli marcati [calibrato] si stimano sulle partite del Cerbero (calibra.mjs);
    gli altri sono ipotesi dichiarate, con analisi di sensibilità. */
@@ -80,7 +80,8 @@ export function playGame(roles,p=P0,r=Math.random){ // p.bias[i]: bravura del gi
     else if(claim!=null&&S.alive[claim]){const K=counter!=null?p.trust/2:p.trust;const last=S.lastSeer;if(last!=null)say(claim,last.j,last.v,K)}
     S.lastSeer=null;
     const L=vote(S,al);
-    if(L==='stallo'){w={id:'lupi',t:'Stallo',who:holders(S,'lupo')};ev.push({t:'G'+night,k:'stallo'});break}
+    if(L==='stallo'){const cr=alive(S).find(i=>S.role[i]==='criceto'); // come app.js (v=48): con il Criceto vivo lo stallo lo vince lui
+      w=cr!=null?{id:'criceto',t:'Stallo',who:[cr]}:{id:'lupi',t:'Stallo',who:S.role.map((x,i)=>team(S,i)==='l'?i:-1).filter(i=>i>=0)};ev.push({t:'G'+night,k:'stallo'});break}
     if(L!=null){S.alive[L]=false;ev.push({t:'G'+night,k:'morte',i:L,c:'linciaggio'});
       if(S.role[L]==='uncino'&&S.link!=null&&S.alive[S.link])S.linkDue=night+1;
       if(S.role[L]==='rosicone'&&!S.rosUsed){S.rosUsed=true;S.alive[L]=true;ev.pop();const t=softPick(alive(S).filter(j=>j!==L),j=>p.beta*z[j],r);if(t!=null){S.alive[t]=false;ev.push({t:'G'+night,k:'morte',i:t,c:'rosicone'})}}
