@@ -1,6 +1,6 @@
 // Motore delle regole di NONè Lupus. Funzioni pure sullo stato S della partita: nessun accesso al DOM.
 // Le interpretazioni dei punti non chiari del regolamento sono elencate in regolamento/DUBBI.md (D1…D17).
-import {R,RB} from './ruoli.js?v=43';
+import {R,RB} from './ruoli.js?v=44';
 
 /* Azioni notturne.
    n: quanti giocatori si indicano · self: può indicare se stesso · dead: indica un morto
@@ -234,7 +234,10 @@ export function winCheck(S,lynched=null){
   const lu=al.find(i=>S.role[i]==='ludopatico');if(lu!=null){const inf=al.filter(i=>S.ludo[i]||i===lu).length;if(inf*2>N)return res('ludopatico','Vince il Ludopatico!','La maggioranza dei vivi è Ludopatica.',[lu])}
   const B=al.filter(i=>team(S,i)==='bassotto').length;if(B&&B>=N-B&&!al.some(i=>S.role[i]==='lupo'))return res('bassotto','Vincono i Bassotti!','I Bassotti sono in maggioranza.',of(i=>team(S,i)==='bassotto'));
   const W=al.filter(i=>WOLFISH.has(S.role[i])).length;
-  if(W===0)return res('villaggio','Vince il Villaggio!','Tutti i Lupi sono stati eliminati.',of(i=>team(S,i)==='v'));
+  // il villaggio vince solo quando non resta più nessuno che può vincere al posto suo (Lupi, Wendigo, Piromane, Ludopatico, Bassotti)
+  const solo=al.filter(i=>['wendigo','piromane','ludopatico'].includes(S.role[i])||team(S,i)==='bassotto');
+  if(W===0&&solo.length)return null;
+  if(W===0)return res('villaggio','Vince il Villaggio!',S.base.some(r=>['wendigo','piromane','ludopatico','bassotto'].includes(r))?'Sono morti i Lupi e anche chi giocava da solo.':'Tutti i Lupi sono stati eliminati.',of(i=>team(S,i)==='v'));
   if(W>=N-W)return res('lupi','Vincono i Lupi!','I Lupi sono tanti quanti gli altri giocatori vivi.',of(i=>team(S,i)==='l'));
   return null;
 }

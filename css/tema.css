@@ -179,3 +179,7 @@ label{font-weight:700;color:var(--mut2)}
 /* tabellone: il nome è il dato principale, il posto è un'etichetta piccola */
 .pp .pnm{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--ui);font-weight:900;font-size:17px;line-height:1.1;color:#fff}
 .pp b.nsm{font-size:12px;line-height:1;opacity:.7;font-weight:800}
+/* giocatore selezionato (pillola osso): nome e posto in nero, non bianco su crema */
+.pp[aria-pressed=true] .pnm,.pp.hov .pnm,.pp[aria-pressed=true] b.nsm,.pp.hov b.nsm{color:var(--nero)}
+.pp.dead{opacity:.55}
+@media (max-width:480px){.stp .tok{width:64px;height:64px}.stp .tok span{font-size:34px}}
