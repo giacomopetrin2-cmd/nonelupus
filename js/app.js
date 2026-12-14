@@ -1,6 +1,6 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
 import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,balance,balanceLabel,advice} from './motore.js';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice} from './motore.js';
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -46,9 +46,9 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-flip],[d
 const ms=st.get('ms',{n:10,l:2,sp:{}});
 function drawPresets(){const ok=PRESETS.map((P,i)=>[P,i]).filter(([P])=>ms.n>=P.min&&ms.n<=P.max);
   $('#presets').innerHTML=`<button type="button" class="chip pri" data-p="s">★ Consigliata per ${ms.n}</button><button type="button" class="chip" data-p="x">Svuota</button>`+
-  `<div class="pres">${ok.map(([P,i])=>{const sp=presetFor(P,ms.n),l=suggest(ms.n).l,b=balanceLabel(balance(ms.n,l,sp));return `<button type="button" class="pre" data-p="${i}"><b>${P.n}</b><span class="mut">${P.d}</span><span class="em">${'🐺'.repeat(l)}${Object.entries(sp).map(([id,c])=>RB[id].e.repeat(c)).join('')}</span><span class="bl ${b[1]}">${b[0]}</span></button>`}).join('')||'<p class="mut">Nessuna partita pronta per questo numero di giocatori.</p>'}</div>`}
+  `<div class="pres">${ok.map(([P,i])=>{const sp=presetFor(P,ms.n),l=presetWolves(P,ms.n),b=balanceLabel(balance(ms.n,l,sp));return `<button type="button" class="pre" data-p="${i}"><b>${P.n}</b><span class="mut">${P.d}</span><span class="em">${'🐺'.repeat(l)}${Object.entries(sp).map(([id,c])=>RB[id].e.repeat(c)).join('')}</span><span class="bl ${b[1]}">${b[0]}</span></button>`}).join('')||'<p class="mut">Nessuna partita pronta per questo numero di giocatori.</p>'}</div>`}
 $('#presets').addEventListener('click',ev=>{const b=ev.target.closest('[data-p]');if(!b)return;const p=b.dataset.p;
-  if(p==='s'){const s=suggest(ms.n);ms.l=s.l;ms.sp={...s.sp}}else if(p==='x')ms.sp={};else{ms.l=suggest(ms.n).l;ms.sp=presetFor(PRESETS[+p],ms.n)}drawM()});
+  if(p==='s'){const s=suggest(ms.n);ms.l=s.l;ms.sp={...s.sp}}else if(p==='x')ms.sp={};else{ms.l=presetWolves(PRESETS[+p],ms.n);ms.sp=presetFor(PRESETS[+p],ms.n)}drawM()});
 const cnt=()=>Object.values(ms.sp).reduce((a,b)=>a+b,0);
 function drawPick(){const g={l:'Con i Lupi',v:'Villaggio',s:'Solitari e variabili'};
   $('#pick').innerHTML=Object.entries(g).map(([k,t])=>`<div class="grp"><h3 class="${k}">${t}</h3><div class="chips">${SP.filter(r=>k==='s'?r.f==='s'||r.f==='x':r.f===k).map(r=>{const c=ms.sp[r.id]||0;return `<button type="button" class="chip" data-r="${r.id}" aria-pressed="${c>0}">${r.e} ${r.id==='massoni'?'Massoni'+(c?' ×'+c:''):r.n}</button>`}).join('')}</div></div>`).join('')}
@@ -57,7 +57,7 @@ function drawM(){ms.n=Math.max(4,Math.min(30,ms.n));ms.l=Math.max(1,Math.min(ms.
   $('#sl').textContent=ms.l;$('#ss').textContent=s;$('#sv').textContent=v;
   const rec=suggest(ms.n).l;$('#lhint').textContent=ms.l===rec?`Per ${ms.n} giocatori: ${rec} lupi, giusto.`:`Per ${ms.n} giocatori di solito ${rec} lupi.`;
   $('#merr').textContent=v<0?`Troppi ruoli: togline ${-v} o aggiungi giocatori.`:'';$('#mk').disabled=v<0;drawPresets();drawPick();drawAdv();st.set('ms',ms)}
-function drawAdv(){const p=balance(ms.n,ms.l,ms.sp),b=balanceLabel(p),A=advice(ms.sp),pos=Math.max(0,Math.min(100,50+p*2.5));
+function drawAdv(){const p=balance(ms.n,ms.l,ms.sp),b=balanceLabel(p),A=advice(ms.sp,ms.n,ms.l),pos=Math.max(0,Math.min(100,50+p*2.5));
   $('#adv').innerHTML=`<div class="bal"><div class="bar"><span style="left:${pos}%"></span></div><div class="bt"><span>Lupi</span><b class="${b[1]}">${b[0]} (${p>0?'+':''}${p})</b><span>Villaggio</span></div></div>
   ${A.warn.map(w=>`<p class="err" style="min-height:0">⚠️ ${w}</p>`).join('')}
   ${A.mix.length?`<p class="mut sm" style="margin-top:10px">Sta bene con…</p><div class="mixl">${A.mix.map(m=>`<button type="button" class="chip" data-r="${m.id}">${RB[m.id].e} ${RB[m.id].n} <span class="mut">— ${m.why}</span></button>`).join('')}</div>`:''}`}

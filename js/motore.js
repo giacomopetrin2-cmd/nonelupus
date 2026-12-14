@@ -234,7 +234,7 @@ export function winCheck(S,lynched=null){
 
 /* --- setup consigliato in base al numero di giocatori --- */
 export function suggest(n){
-  const l=n<=6?1:n<=10?2:n<=14?3:4;
+  const l=n<=7?1:n<=11?2:n<=15?3:4; // UW e Lupus in Tabula: 2 lupi da 8 a 11, poi 3 (o 2 + un ruolo cattivo)
   const base=['veggente','cavaliere'];
   const extra=[['medium'],['indemoniato'],['criceto'],['massoni','massoni'],['strega'],['angelo'],['matto'],['investigatore'],['rosicone'],['prostituta'],['illusionista'],['druido']];
   const sp=[...base];let room=n-l-Math.ceil((n-l)*0.4); // circa il 40% resta Villico semplice
@@ -245,12 +245,14 @@ export function suggest(n){
 
 /* --- partite preimpostate e bilanciamento --- */
 // peso indicativo di ogni ruolo per il Villaggio (positivo) o contro (negativo)
-export const PESO={lupo:-6,villico:1,veggente:7,cavaliere:3,medium:3,massoni:2,giustiziere:3,investigatore:4,angelo:4,appestato:3,prostituta:2,ammaestratore:2,rosicone:2,ape:3,playlover:4,becchino:2,druido:2,
-  indemoniato:-3,strega:-4,insinuo:-3,cavnero:-3,boia:-3,illusionista:-4,uncino:-3,spaccino:-4,vampiro:-5,corriere:-4,
-  criceto:-2,matto:-1,wendigo:-3,ludopatico:-3,piromane:-4,bassotto:-4,cavbassotto:-2,mitomane:0,trainer:0,avvochad:0};
+// valori del sistema a punti di Ultimate Werewolf dove esiste un equivalente (fonti in regolamento/BILANCIAMENTO.md); gli altri sono stime nostre (*)
+export const PESO={lupo:-6,villico:1,veggente:7,cavaliere:3,medium:3/*stima*/,massoni:2,giustiziere:3,investigatore:3,angelo:4,appestato:3,prostituta:2/*stima*/,ammaestratore:2/*stima*/,rosicone:3,ape:3,playlover:6,becchino:2/*stima*/,druido:3,
+  indemoniato:-6,strega:-3,insinuo:-3/*stima*/,cavnero:-3/*stima*/,boia:-3/*stima*/,illusionista:-4/*stima: da noi gioca coi Lupi*/,uncino:-3/*stima*/,spaccino:-4/*stima*/,vampiro:-7,corriere:-4/*stima*/,
+  criceto:-2/*stima*/,matto:-1/*UW in conflitto: -2 o +1*/,wendigo:-3/*stima*/,ludopatico:1,piromane:-4/*stima*/,bassotto:-5,cavbassotto:-2/*stima*/,mitomane:-2,trainer:0/*stima*/,avvochad:0/*stima*/};
 export function balance(n,l,sp){let p=l*PESO.lupo;let k=0;for(const [id,c] of Object.entries(sp)){p+=PESO[id]*c;k+=c}p+=(n-l-k)*PESO.villico;return p}
-export const balanceLabel=p=>p<=-6?['Favorevole ai Lupi','l']:p>=8?['Favorevole al Villaggio','v']:['Equilibrata','ok'];
+export const balanceLabel=p=>p<-5?['Favorevole ai Lupi','l']:p>5?['Favorevole al Villaggio','v']:['Equilibrata','ok']; // UW: vicino a 0; ~+5 per principianti, ~-5 per esperti
 export const PRESETS=[
+  {n:'Lupus in Tabula',min:8,max:16,d:'L’ordine ufficiale: si aggiunge un ruolo per volta.',lit:true},
   {n:'Prima partita',min:6,max:12,d:'Pochi ruoli, facili da spiegare.',r:{veggente:1,cavaliere:1,medium:1},big:{indemoniato:1}},
   {n:'Classica',min:8,max:14,d:'Il Lupus di sempre, con Massoni e Criceto.',r:{veggente:1,cavaliere:1,medium:1,indemoniato:1,massoni:2,criceto:1}},
   {n:'Investigatori',min:9,max:15,d:'Tante informazioni, e qualcuno che le falsa.',r:{veggente:1,investigatore:1,playlover:1,medium:1,strega:1,insinuo:1}},
@@ -259,7 +261,9 @@ export const PRESETS=[
   {n:'Caos',min:10,max:18,d:'Solitari e sorprese ovunque.',r:{veggente:1,cavaliere:1,indemoniato:1,matto:1,strega:1,angelo:1,rosicone:1,piromane:1}},
   {n:'Bassotti',min:11,max:18,d:'Una terza squadra: i Bassotti.',r:{veggente:1,cavaliere:1,medium:1,indemoniato:1,bassotto:1,cavbassotto:1,criceto:1}},
 ];
-export function presetFor(P,n){const r={...P.r};if(P.big&&n>=9)Object.assign(r,P.big);return r}
+export const presetWolves=(P,n)=>P.lit?(n<=15?2:3):suggest(n).l;
+export function presetFor(P,n){if(P.lit){const r={veggente:1};if(n>=9)r.medium=1;if(n>=10)r.indemoniato=1;if(n>=11)r.cavaliere=1;if(n>=13)r.massoni=2;if(n>=15)r.criceto=1;return r}
+  const r={...P.r};if(P.big&&n>=9)Object.assign(r,P.big);return r}
 
 /* --- abbinamenti: cosa serve a un ruolo per avere senso, e con cosa è più divertente --- */
 // NEED: almeno uno di questi deve essere in partita
@@ -286,12 +290,18 @@ export const MIX={
   angelo:[['giustiziere','rimedia a un colpo sbagliato']],
 };
 /** consigli per la selezione corrente: {warn:[testo], mix:[{id,why,from}]} */
-export function advice(sp){
+export function advice(sp,n=10,l=2){
   const has=id=>(sp[id]||0)>0||id==='lupo'||id==='villico';
   const warn=[],mix=[];
   for(const id of Object.keys(sp)){const need=NEED[id];if(need&&!need.some(has))warn.push(`${RB[id].n} ha senso solo con ${need.map(x=>RB[x].n).join(' o ')}.`)}
   if((sp.massoni||0)===1)warn.push('I Massoni devono essere almeno 2.');
+  const prot=['cavaliere','angelo','druido','prostituta'].filter(has);
+  if(has('veggente')&&prot.length>=2)warn.push(`Veggente con ${prot.length} protettori (${prot.map(x=>RB[x].n).join(', ')}): rischia di essere troppo forte. Ultimate Werewolf consiglia al massimo 1 protettore.`);
+  if(has('medium')&&!['indemoniato','strega','insinuo','cavnero','boia','illusionista','uncino','spaccino','vampiro','corriere'].some(has))warn.push('Il Medium rende di più se c’è almeno un cattivo speciale (Indemoniato, Strega…): altrimenti trova solo Villici.');
   const seen=new Set();
   for(const id of ['lupo',...Object.keys(sp)])for(const [m,why] of MIX[id]||[])if(!has(m)&&!seen.has(m)){seen.add(m);mix.push({id:m,why,from:id})}
+  const k=Object.values(sp).reduce((a,b)=>a+b,0),vill=n-l-k;
+  if(n<15&&k>vill+2)warn.push(`Tanti speciali (${k}) e pochi Villici (${vill}): sotto i 15 giocatori si consiglia circa 1 speciale per ogni Villico.`);
+  if(n<9)for(const id of ['wendigo','piromane','bassotto','vampiro','ludopatico'])if(has(id))warn.push(`${RB[id].n} in meno di 9 giocatori può sbilanciare tutta la partita.`);
   return {warn,mix:mix.slice(0,6)};
 }
