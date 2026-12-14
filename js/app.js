@@ -1,7 +1,8 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=40';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=40';
-import * as SER from './serata.js?v=40'; // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=41';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=41';
+import * as SER from './serata.js?v=41';
+import * as VAL from './valutazione.js?v=41'; // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -124,7 +125,7 @@ $('#pick').addEventListener('click',ev=>{const km=ev.target.closest('[data-kmode
   if(ms.sp[id]&&(id==='cavaliere'||id==='cangiante'))delete ms.sp[id==='cavaliere'?'cangiante':'cavaliere'];drawM()});
 $('#mk').addEventListener('click',()=>{const sp=[];for(const[id,c]of Object.entries(ms.sp)){const i=SP.findIndex(r=>r.id===id);for(let k=0;k<c;k++)sp.push(i)}
   const a=new Uint32Array(1);crypto.getRandomValues(a);const code=enc(ms.n,ms.l,a[0]%46656,sp);
-  G=newState(deck(dec(code)).map(r=>r.id),st.get('serataNomi',[]));G.code=code;G.phase='lobby';save();draw()});
+  G=newState(deck(dec(code)).map(r=>r.id),st.get('serataNomi',[]));G.code=code;G.phase='lobby';SER.prepara(G.base);save();draw()});
 
 /* ---------- partita guidata ---------- */
 let G=st.get('game',null);
@@ -295,7 +296,7 @@ function drawRosicone(){const sel=G.rosicone!=null?[G.rosicone]:[];
 function drawEnd(){const w=G.winner;SER.fine(G);
   $('#game').innerHTML=`<div class="box win"><h3>${w.t}</h3><p>${w.s}</p>${w.who.length?`<p class="mut">Vincono: ${w.who.map(nm).join(', ')}</p>`:''}
   <div class="nav2"><button type="button" id="cont">Continua comunque</button><button type="button" class="pri" id="quit">Nuova partita</button></div>
-  <div class="nav2"><button type="button" id="ser">📊 Classifica della serata</button></div></div><div id="serbox"></div>`+board(w.who)+log()}
+  <div class="nav2"><button type="button" id="ser">📊 Classifica</button></div></div><div id="serbox"></div>`+board(w.who)+log()}
 function log(){return G.log.length?`<details class="box"><summary><b>Diario</b></summary><ol class="log">${G.log.map(x=>`<li>${x}</li>`).join('')}</ol></details>`:''}
 
 /* morti con animazione */
@@ -373,7 +374,7 @@ $('#game').addEventListener('click',async ev=>{const b=ev.target.closest('button
   if(b.id==='nores'){const r=G.rosLinciato;G.rosUsed=true;G.phase='day';await kill([{i:r,why:'non ha scelto nessuno'}],`Linciato (giorno ${G.night})`);return endDay(r)}
   if(b.id==='res'&&G.rosicone!=null){const i=G.rosicone;G.rosUsed=true;G.phase='day';await kill([{i,why:'al posto del Rosicone'}],`Linciato (giorno ${G.night})`);
     if(G.role[i]==='uncino'&&G.link!=null&&G.alive[G.link])G.linkDue=G.night+1;return endDay(i)}
-  if(b.id==='ser'){const el=$('#serbox');if(el.innerHTML){el.innerHTML='';return}el.innerHTML=SER.html();SER.attach(el);el.scrollIntoView({behavior:'smooth'});return}
+  if(b.id==='ser'){const el=$('#serbox');if(el.innerHTML){el.innerHTML='';return}el.innerHTML=VAL.html();VAL.attach(el);el.scrollIntoView({behavior:'smooth'});return}
   if(b.id==='cont'){G.winner=null;return nextNight()}
 });
 function confirmQuit(b){if(b.dataset.sure)return true;b.dataset.sure=1;b.textContent='Sicuro? Tocca ancora';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Esci'}},2500);return false}

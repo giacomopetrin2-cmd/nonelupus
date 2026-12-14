@@ -1,14 +1,14 @@
 // Serata di NONè Lupus: referto di ogni partita, storico e classifica "sopra le attese".
 // Metodo, formule e test: regolamento/STATISTICA.md (§5 classifica, §6 referto). Nessun accesso al DOM all'import:
 // lo usano sia l'app sia gli script in statistica/ (jsc).
-import {playGame,P0,shuffle} from './sim.js?v=40';
-import {mulberry,newState,team,answer,isBlocked} from './motore.js?v=40';
+import {playGame,P0,shuffle} from './sim.js?v=41';
+import {mulberry,newState,team,answer,isBlocked} from './motore.js?v=41';
 
 /* ---------------- punteggio ---------------- */
 export const PESI={esito:1,linciaggio:0.5,ruolo:0.5,scala:10};
 export const PESO_RUOLO={veggente:0.5,giustiziere:1,wendigo:0.5,boia:1}; // valore di una giocata riuscita del ruolo
 export const SD_PARTITA=6;   // dev. std. dei punti di una partita (test di equità in statistica/classifica.mjs)
-const RUNS_ATTESE=3000;
+const RUNS_ATTESE=10000; // con 3.000 e un solo seme l'errore Monte Carlo spostava fino a ±0,4 punti (STATISTICA.md §5.3)
 
 const squadra=(ruoli,i)=>team(newState(ruoli),i);
 /** misure individuali di un referto per il giocatore al posto i */
@@ -17,7 +17,7 @@ export function misure(g,i){
   const lin=ev.some(e=>e.k==='morte'&&me(e)&&e.c==='linciaggio')?1:0;
   const vinto=(g.vincenti||[]).includes(i)?1:0;
   let x=null;
-  if(ro==='veggente')x=ev.filter(e=>e.k==='indagine'&&me(e)&&e.vero).length;                     // cattivi veri trovati
+  if(ro==='veggente')x=new Set(ev.filter(e=>e.k==='indagine'&&me(e)&&e.vero).map(e=>e.j)).size; // cattivi veri indagati (il bersaglio vero: l'Insinuo inverte solo la risposta)
   if(ro==='giustiziere')x=ev.filter(e=>e.k==='morte'&&e.c==='giustiziere'&&squadra(g.ruoli,e.i)!=='v').length;
   if(ro==='wendigo')x=ev.filter(e=>e.k==='morte'&&e.c==='wendigo').length;                        // ruoli indovinati
   if(ro==='boia')x=ev.filter(e=>e.k==='morte'&&e.c==='boia').length;                              // tiro riuscito
@@ -25,31 +25,52 @@ export function misure(g,i){
 }
 /** attese per una formazione: medie per ruolo su partite simulate con giocatori tutti uguali (in memoria e nel telefono) */
 const mem=new Map();
-const chiave=ruoli=>'v4|'+ruoli.slice().sort().join(',');
+const chiave=ruoli=>'v5|'+ruoli.slice().sort().join(',');
+function calcolo(ruoli,runs,p,seed){ // simulazione a pezzi: step(n) avanza di n partite, fine() salva le medie
+  const r=mulberry(seed),acc={};let k=0;
+  return {step(n){for(const end=Math.min(runs,k+n);k<end;k++){const g=playGame(shuffle(ruoli,r),p,r);
+      for(let i=0;i<g.n;i++){const ro=g.ruoli[i],m=misure(g,i),a=acc[ro]||(acc[ro]={n:0,vinto:0,lin:0,x:0});a.n++;a.vinto+=m.vinto;a.lin+=m.lin;a.x+=m.x||0}}
+      return k>=runs},
+    fine(key){const out={};for(const [ro,a] of Object.entries(acc))out[ro]={pVince:a.vinto/a.n,pLinciato:a.lin/a.n,x:a.x/a.n};
+      if(key){mem.set(key,out);const cache=leggi('attese',{});cache[key]=out;scrivi('attese',cache)}return out}};
+}
+function dallaCache(key){if(mem.has(key))return mem.get(key);const c=leggi('attese',{})[key];if(c){mem.set(key,c);return c}return null}
 export function attese(ruoli,runs=RUNS_ATTESE,p=P0,seed=4242){
-  const key=chiave(ruoli);if(mem.has(key))return mem.get(key);
-  const cache=leggi('attese',{});if(cache[key]){mem.set(key,cache[key]);return cache[key]}
-  const r=mulberry(seed),acc={};
-  for(let k=0;k<runs;k++){const g=playGame(shuffle(ruoli,r),p,r);
-    for(let i=0;i<g.n;i++){const ro=g.ruoli[i],m=misure(g,i),a=acc[ro]||(acc[ro]={n:0,vinto:0,lin:0,x:0});a.n++;a.vinto+=m.vinto;a.lin+=m.lin;a.x+=m.x||0}}
-  const out={};for(const [ro,a] of Object.entries(acc))out[ro]={pVince:a.vinto/a.n,pLinciato:a.lin/a.n,x:a.x/a.n};
-  mem.set(key,out);cache[key]=out;scrivi('attese',cache);return out;
+  const key=chiave(ruoli),c=dallaCache(key);if(c)return c;
+  const k=calcolo(ruoli,runs,p,seed);k.step(runs);return k.fine(key);
+}
+/** calcola le attese in sottofondo, a pezzi da 200 partite (≈ 10 ms), senza bloccare lo schermo: da chiamare a inizio partita.
+    Non lancia mai errori; se nel frattempo la formazione cambia, il calcolo vecchio si ferma e parte quello nuovo. */
+let lavoro=null;
+const dopo=f=>typeof requestIdleCallback==='function'?requestIdleCallback(f,{timeout:200}):setTimeout(f,0);
+export function prepara(ruoli){
+  try{
+    if(!Array.isArray(ruoli)||!ruoli.length)return;
+    const key=chiave(ruoli);if(dallaCache(key))return;
+    if(lavoro?.key===key)return;            // già in corso per questa formazione
+    const io={key,k:calcolo(ruoli,RUNS_ATTESE,P0,4242)};lavoro=io;
+    const vai=()=>{if(lavoro!==io)return;     // formazione cambiata: questo calcolo si ferma
+      try{if(mem.has(key)||io.k.step(200)){if(!mem.has(key))io.k.fine(key);lavoro=null}else dopo(vai)}
+      catch(e){lavoro=null}};               // in caso di errore niente attese pronte: si calcoleranno all'apertura della classifica
+    dopo(vai);
+  }catch(e){lavoro=null}
 }
 /** punti di ogni giocatore in una partita. Si usano i ruoli di partenza: le attese sono quelle di inizio partita. */
 export function punti(g,A=attese(g.ruoli)){
   return g.ruoli.map((ro,i)=>{const m=misure(g,i),e=A[ro]||{pVince:0,pLinciato:0,x:0};
     const esito=m.vinto-e.pVince,linciaggio=-(m.lin-e.pLinciato),ruolo=m.x==null?0:(PESO_RUOLO[ro]||0)*(m.x-e.x);
-    const tot=PESI.scala*(PESI.esito*esito+PESI.linciaggio*linciaggio+PESI.ruolo*ruolo);
-    return {i,nome:nomeDi(g,i),ruolo:ro,vinto:m.vinto,attesa:+e.pVince.toFixed(3),linciato:m.lin,esito:+esito.toFixed(3),linciaggio:+linciaggio.toFixed(3),ruoloPunti:+ruolo.toFixed(3),tot:+tot.toFixed(2)}});
+    const squadra=PESI.scala*PESI.esito*esito,tu=PESI.scala*(PESI.linciaggio*linciaggio+PESI.ruolo*ruolo); // squadra: quasi tutta fortuna; tu: linciaggio e giocate del ruolo
+    return {i,nome:nomeDi(g,i),ruolo:ro,vinto:m.vinto,attesa:+e.pVince.toFixed(3),linciato:m.lin,esito:+esito.toFixed(3),linciaggio:+linciaggio.toFixed(3),ruoloPunti:+ruolo.toFixed(3),
+      squadra:+squadra.toFixed(2),tu:+tu.toFixed(2),tot:+(squadra+tu).toFixed(2)}});
 }
 const nomeDi=(g,i)=>(g.nomi?.[i]||'').trim()||`n. ${i+1}`;
 /** classifica di più partite: somma dei punti per nome (senza distinzione di maiuscole) */
 export function classifica(referti){
   const T={};
   for(const g of referti)for(const s of punti(g)){const k=(g.nomi?.[s.i]||'').trim()?s.nome.toLowerCase():g.id+'#'+s.i, // senza nome non si somma tra partite
-    t=T[k]||(T[k]={nome:s.nome,partite:0,punti:0,vittorie:0,attese:0,linciato:0});
-    t.partite++;t.punti+=s.tot;t.vittorie+=s.vinto;t.attese+=s.attesa;t.linciato+=s.linciato}
-  return Object.values(T).map(t=>({...t,punti:+t.punti.toFixed(1),attese:+t.attese.toFixed(1),margine:Math.round(SD_PARTITA*Math.sqrt(t.partite))})).sort((a,b)=>b.punti-a.punti);
+    t=T[k]||(T[k]={nome:s.nome,partite:0,punti:0,squadra:0,tu:0,vittorie:0,attese:0,linciato:0});
+    t.partite++;t.punti+=s.tot;t.squadra+=s.squadra;t.tu+=s.tu;t.vittorie+=s.vinto;t.attese+=s.attesa;t.linciato+=s.linciato}
+  return Object.values(T).map(t=>({...t,punti:+t.punti.toFixed(1),squadra:+t.squadra.toFixed(1),tu:+t.tu.toFixed(1),attese:+t.attese.toFixed(1),margine:Math.round(SD_PARTITA*Math.sqrt(t.partite))})).sort((a,b)=>b.punti-a.punti);
 }
 
 /* ---------------- referto: agganci da chiamare in app.js ----------------
@@ -73,7 +94,9 @@ export function causa(why=''){
 export function morte(G,i,cause='',why=''){
   const m=/(\d+)/.exec(cause),n=m?+m[1]:G.night;
   const c=/Rosicone/.test(why)?'rosicone':cause.startsWith('Linciato')?'linciaggio':causa(why); // chi muore al posto del Rosicone non è stato linciato dal villaggio
-  ev(G).push({t:(cause.startsWith('Notte')?'N':'G')+n,k:'morte',i,c});
+  const t=(cause.startsWith('Notte')?'N':'G')+n;
+  if(ev(G).some(e=>e.k==='morte'&&e.i===i&&e.t===t))return; // la stessa morte registrata due volte (doppio tocco)
+  ev(G).push({t,k:'morte',i,c});
 }
 export const ballottaggio=(G,cand)=>ev(G).push({t:'G'+G.night,k:'ballottaggio',cand:cand.slice()});
 export const parita=G=>ev(G).push({t:'G'+G.night,k:'parità'});
@@ -83,7 +106,7 @@ export function referto(G){
     sindaco:G.mayor??null,vincitore:G.winner?.id??null,vincenti:G.winner?.who||[],notti:G.night,eventi:(G.ev||[]).slice(),hist:G.hist||[],gruppo:'nostro'};
 }
 export function fine(G){if(!G?.winner)return;const r=referto(G),s=storico();const k=s.findIndex(x=>x.id===r.id);if(k>=0)s[k]=r;else s.push(r);scrivi('storico',s);
-  setTimeout(()=>{try{attese(r.ruoli)}catch(e){}},50)} // prepara subito le attese, così la classifica si apre all'istante
+  try{prepara(r.ruoli)}catch(e){}} // se non sono già pronte (si preparano a inizio partita), le attese si calcolano ora in sottofondo
 
 /* ---------------- storico e serata ---------------- */
 const LS=typeof localStorage!=='undefined'?localStorage:null;
@@ -93,6 +116,10 @@ export const storico=()=>leggi('storico',[]);
 /** partite della serata in corso: dall'ultimo "Nuova serata", oppure delle ultime 12 ore */
 export function serata(){const da=leggi('serataDa',0)||Date.now()-12*3600e3;return storico().filter(g=>g.id>=da&&g.vincitore&&g.vincitore!=='nessuno')}
 export const nuovaSerata=()=>scrivi('serataDa',Date.now());
+/** unisce allo storico partite esportate da un altro telefono (senza doppioni, per id). Restituisce quante sono nuove. */
+export function unisci(partite){const s=storico(),ids=new Set(s.map(g=>g.id));let nuove=0;
+  for(const g of partite||[])if(g&&g.id!=null&&Array.isArray(g.ruoli)&&Array.isArray(g.eventi)&&!ids.has(g.id)){s.push(g);ids.add(g.id);nuove++}
+  if(nuove){s.sort((a,b)=>a.id-b.id);scrivi('storico',s)}return {nuove,totali:s.length}}
 export const esporta=(tutto=true)=>JSON.stringify({app:'NONè Lupus',versione:1,esportato:new Date().toISOString(),partite:tutto?storico():serata()});
 
 /* ---------------- schermata ---------------- */
