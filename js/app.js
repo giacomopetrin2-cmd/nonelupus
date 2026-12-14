@@ -1,8 +1,8 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=44';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=44';
-import * as SER from './serata.js?v=44';
-import * as VAL from './valutazione.js?v=44'; // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=48';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=48';
+import * as SER from './serata.js?v=48';
+import * as VAL from './valutazione.js?v=48'; // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -173,7 +173,7 @@ function marks(i){const m=[];
 function board(sel=[],{showRoles=true,deadOk=false,aliveOk=true,dim=[]}={}){
   return `<div class="ppl">${G.role.map((r,i)=>{const a=G.alive[i],ok=(a&&aliveOk)||(!a&&deadOk);
     return `<button type="button" class="pp${a?'':' dead'}${ok?'':' off'}${!a&&ok&&deadOk?' tgt':''}${dim.includes(i)?' me':''}" data-pick="${i}" aria-pressed="${sel.includes(i)}">
-      <span class="av">${showRoles?art(RB[r],'m'):''}</span>${G.names[i]?.trim()?`<span class="pnm">${esc(G.names[i].trim())}</span><b class="nsm">${i+1}</b>`:`<b>${i+1}</b>`}${showRoles?`<span class="pr" style="color:${TC[RB[r].f]}">${RB[r].n}</span>`:''}${G.mayor===i?'<span class="my" title="Sindaco">🎖️</span>':''}<span class="mk">${a?marks(i):'💀'}</span></button>`}).join('')}</div>`}
+      <span class="av">${showRoles?art(RB[r],'m'):''}</span>${G.names[i]?.trim()?`<span class="pnm">${esc(G.names[i].trim())}</span><b class="nsm">${i+1}</b>`:`<b>${i+1}</b>`}${showRoles?`<span class="pr" style="color:${TC[RB[r].f]}">${RB[r].n}</span>`:''}${G.mayor===i&&G.alive[i]?'<span class="my" title="Sindaco">🎖️</span>':''}<span class="mk">${a?marks(i):'💀'}</span></button>`}).join('')}</div>`}
 
 function drawLobby(){
   $('#game').innerHTML=`<div class="box"><h2>Codice partita</h2><div class="big">${fmt(G.code)}</div>
@@ -264,7 +264,7 @@ function drawMayor(){const sel=G.mayor!=null?[G.mayor]:[];
 function pick(i){
   const s=cur();if(!s||s.fake)return;const az=AZ[s.id];if(!az||!az.n)return;
   if(az.dead?G.alive[i]:!G.alive[i])return toast(az.dead?'Qui si indica un morto':'È morto');
-  if(aliveHolders(G,s.id).includes(i)&&s.id!=='mitomane'&&!az.self)return toast(s.id==='lupo'?'È un Lupo':'Non può indicare se stesso');
+  if(aliveHolders(G,s.id).includes(i)&&!az.self)return toast(s.id==='lupo'?'È un Lupo':'Non può indicare se stesso');
   if(s.id==='cangiante'&&G.lastProt===i&&!(G.act[s.id]?.t||[]).includes(i))return toast('Ha protetto questa persona la notte scorsa: non può ripetere');
   const a=G.act[s.id]||(G.act[s.id]={});let t=a.t||[];
   if(az.n===1)t=t[0]===i?[]:[i];else t=t.includes(i)?t.filter(x=>x!==i):[...t,i].slice(-2);
@@ -272,7 +272,8 @@ function pick(i){
   if(az.once){if(t.length)G.used[s.id]=G.night;else delete G.used[s.id]}
   if(s.id==='ammaestratore')G.forced=t.length&&G.role[t[0]]!=='lupo'?t[0]:null;
   draw();
-  if(t.length===az.n&&!az.info&&!az.guess&&!az.choice)timer=setTimeout(()=>{if(cur()?.id===s.id){G.step++;draw()}},700);
+  // niente avanzamento automatico se il narratore deve leggere qualcosa (ruolo copiato dal Mitomane, Ammaestratore su un Lupo)
+  if(t.length===az.n&&!az.info&&!az.guess&&!az.choice&&s.id!=='mitomane'&&!(s.id==='ammaestratore'&&G.role[t[0]]==='lupo'))timer=setTimeout(()=>{if(cur()?.id===s.id){G.step++;draw()}},700);
 }
 function toDawn(){const D=dawn(G);G.phase='dawn';G.pending=D.deaths.map(d=>({...d,on:true}));G.notes=D.notes;draw()}
 
@@ -325,8 +326,9 @@ function deathCard(i,lynch){const r=RB[G.role[i]];
   if(G.reveal)return `<div class="dk rv">${art(r)}<span class="dn" style="background:${TC[r.f]}">${r.n}</span></div>`;
   const id=lynch?'linciato':'morte';
   return `<div class="dk"><img src="img/${id}.webp" alt="" decoding="async" onerror="this.remove()"><span class="dn">${lynch?'La forca':'La notte'}</span></div>`}
-function fx(list,cause,done){const el=$('#fx');let k=0;const lynch=cause.startsWith('Linciato');
-  const one=()=>{if(k>=list.length){el.hidden=true;return done()}const i=list[k++];
+let fxOn=false; // animazione della morte aperta: ignora altri tocchi sulle azioni che uccidono
+function fx(list,cause,done){const el=$('#fx');let k=0;fxOn=true;const lynch=cause.startsWith('Linciato');
+  const one=()=>{if(k>=list.length){el.hidden=true;fxOn=false;return done()}const i=list[k++];
     el.querySelector('.dc').innerHTML=`<div class="dstage${lynch?' ly':''}">
       <svg class="splat" viewBox="0 0 200 200" aria-hidden="true"><path d="${SPLAT}"/>${DROPS.map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</svg>
       ${deathCard(i,lynch)}
@@ -341,6 +343,8 @@ async function endDay(lynched){G.winner=winCheck(G,lynched);if(G.winner){G.phase
 let toastT;function toast(m){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';document.body.append(t)}t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,m.length>60?4000:1500)}
 
 $('#game').addEventListener('click',async ev=>{const b=ev.target.closest('button,input');if(!b||!G)return;
+  if(fxOn&&['sun','lynch','direct','res','nores','tie'].includes(b.id))return; // doppio tocco durante l'animazione
+  if(['sun','res','nores'].includes(b.id)){if(b.dataset.busy)return;b.dataset.busy=1} // un secondo tocco prima del ridisegno non riapplica l'alba o il Rosicone
   if(b.id==='quit'){if(G.phase!=='lobby'&&G.phase!=='end'&&!confirmQuit(b))return;G=null;st.set('game',null);return draw()}
   if(b.id==='go'){const miss=G.names.slice(0,G.n).filter(x=>!x?.trim()).length+Math.max(0,G.n-G.names.length);
     if(miss&&!b.dataset.sure){b.dataset.sure=1;b.textContent=miss===1?'Manca 1 nome: tocca ancora per iniziare':`Mancano ${miss} nomi: tocca ancora per iniziare`;return}
@@ -378,7 +382,8 @@ $('#game').addEventListener('click',async ev=>{const b=ev.target.closest('button
   if(b.id==='backnom'){G.vote.stage='nom';G.lynch=null;return draw()}
   if(b.id==='direct'){G.lynch=G.vote.cand[0];b.id='lynch'}
   if(b.id==='tie'){const V=G.vote;V.ties++;SER.parita(G);G.lynch=null;G.log.push(`Giorno ${G.night}: parità al ballottaggio (${V.ties} di 3)`);
-    if(V.ties>=3){G.winner={id:'lupi',t:'Stallo: vincono i Lupi!',s:'Tre parità di fila al ballottaggio: il villaggio non riesce a decidere.',who:G.role.map((r,i)=>team(G,i)==='l'?i:-1).filter(i=>i>=0)};G.phase='end';return draw()}
+    if(V.ties>=3){const cr=G.alive.findIndex((a,i)=>a&&G.role[i]==='criceto');
+      G.winner=cr>=0?{id:'criceto',t:'Vince il Criceto Mannaro!',s:'Stallo: avrebbero vinto i Lupi, ma il Criceto è sopravvissuto e ruba la vittoria.',who:[cr]}:{id:'lupi',t:'Stallo: vincono i Lupi!',s:'Tre parità di fila al ballottaggio: il villaggio non riesce a decidere.',who:G.role.map((r,i)=>team(G,i)==='l'?i:-1).filter(i=>i>=0)};G.phase='end';return draw()}
     clock={left:0,run:false,t:null,end:0,secs:0};return draw()}
   if(b.id==='nolynch'){G.log.push(`Giorno ${G.night}: nessun linciato`);return endDay(null)}
   if(b.id==='lynch'&&G.lynch!=null){const i=G.lynch;G.lynch=null;

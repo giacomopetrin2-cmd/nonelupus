@@ -1,6 +1,6 @@
 // Motore delle regole di NONè Lupus. Funzioni pure sullo stato S della partita: nessun accesso al DOM.
-// Le interpretazioni dei punti non chiari del regolamento sono elencate in regolamento/DUBBI.md (D1…D17).
-import {R,RB} from './ruoli.js?v=44';
+// Le interpretazioni dei punti non chiari del regolamento sono elencate in regolamento/DUBBI.md (D1…D24).
+import {R,RB} from './ruoli.js?v=48';
 
 /* Azioni notturne.
    n: quanti giocatori si indicano · self: può indicare se stesso · dead: indica un morto
@@ -57,6 +57,7 @@ export function team(S,i){
   const id=S.role[i],f=team0(id);
   if(id==='avvochad'){const c=S.client!=null?S.client:S.act?.avvochad?.t?.[0];return c!=null&&c!==i?team(S,c):'x'}
   if(id==='cavbassotto'||id==='bassotto')return 'bassotto';
+  if(id==='trainer')return 'v'; // regola della casa: il regolamento non lo dice
   if(f==='s')return id;
   return f; // l, v, x
 }
@@ -94,7 +95,7 @@ export function steps(S){
     return out;
   }
   for(const id of callOrder(S)){const r=RB[id];
-    if(r.w==='Prima notte'&&n!==1)continue;
+    if(r.w==='Prima notte'&&n!==1&&!(r.id==='avvochad'&&S.client==null))continue;
     if(r.w==='Seconda notte'&&n!==2)continue;
     if(r.w==='Una volta'&&S.used[r.id]!=null&&S.used[r.id]!==n)continue;
     const live=aliveHolders(S,r.id);
@@ -125,7 +126,7 @@ function swapPair(S){const t=T(S,'corriere');if(t.length===2&&aliveHolders(S,'co
 export function eff(S,id,raw){
   if(raw==null)return raw;
   let t=raw;
-  if(id!=='spaccino'&&id!=='corriere'&&corrupted(S,id))t=right(S,t);
+  if(id!=='spaccino'&&id!=='corriere'&&id!=='veggente'&&corrupted(S,id))t=right(S,t); // sul Veggente lo Spaccino non sposta: gli dà la risposta sbagliata (answer)
   const sw=swapPair(S);
   if(sw&&id!=='corriere'&&id!=='illusionista'&&id!=='spaccino'){if(t===sw[0])t=sw[1];else if(t===sw[1])t=sw[0]}
   return t;
@@ -149,8 +150,8 @@ export function answer(S,id){
   if(id==='strega'&&t.length){const x=eff(S,id,t[0]),r=S.role[x];return {txt:`${nm(t[0])}: ${r==='veggente'?'SÌ, è il Veggente':r==='cavaliere'||r==='cangiante'?'SÌ, è il '+RB[r].n:'NO, né Veggente né Cavaliere'}`,sub:`Ruolo vero: ${RB[r].n}`}}
   if(id==='investigatore'&&t.length){const x=eff(S,id,t[0]),r=S.role[x];return {txt:`${nm(t[0])}: ${r==='villico'||r==='lupo'?'👎 NO, nessun ruolo speciale':'👍 SÌ, ha un ruolo speciale'}`,sub:`Ruolo vero: ${RB[r].n}`}}
   if(id==='medium'&&t.length){const r=S.role[t[0]];return {evil:EVIL.has(r),txt:`${nm(t[0])}: ${EVIL.has(r)?'👍 SÌ, era cattivo':'👎 NO, era buono'}`,sub:`Ruolo: ${RB[r].n}`}}
-  if(id==='playlover'&&t.length===2){const x=eff(S,id,t[0]),y=eff(S,id,t[1]);return {txt:team(S,x)===team(S,y)?'👍 SÌ, stessa fazione':'👎 NO, fazioni diverse',sub:`${RB[S.role[x]].n} e ${RB[S.role[y]].n}`}}
-  if(id==='becchino'&&a.g){const h=holders(S,a.g);return {txt:!h.length?`${RB[a.g].n}: non è in gioco`:h.some(i=>S.alive[i])?`${RB[a.g].n}: è VIVO`:`${RB[a.g].n}: è MORTO`}}
+  if(id==='playlover'&&t.length===2){const x=eff(S,id,t[0]),y=eff(S,id,t[1]);const fa=team(S,x),fb=team(S,y);return {txt:fa===fb&&fa!=='x'?'👍 SÌ, stessa fazione':'👎 NO, fazioni diverse',sub:`${RB[S.role[x]].n} e ${RB[S.role[y]].n}`}}
+  if(id==='becchino'&&a.g){const h=[...new Set([...S.base.map((r,i)=>r===a.g?i:-1),...holders(S,a.g)])].filter(i=>i>=0).filter(i=>S.base[i]===a.g||S.role[i]===a.g);const vivo=i=>S.alive[i]&&S.role[i]===a.g;return {txt:!h.length?`${RB[a.g].n}: non è in gioco`:h.some(vivo)?`${RB[a.g].n}: è VIVO`:`${RB[a.g].n}: è MORTO`}}
   if((id==='wendigo'||id==='boia')&&t.length&&a.g){const x=eff(S,id,t[0]),ok=S.role[x]===a.g;
     return {txt:ok?`Ha indovinato: ${nm(x)} è ${RB[a.g].n}`:`Sbagliato: ${nm(x)} non è ${RB[a.g].n}`,sub:id==='boia'?(ok?'Il bersaglio morirà all’alba.':'Il Boia morirà all’alba.'):(ok?'Il bersaglio morirà all’alba.':'Non succede niente.')}}
   if(id==='mitomane'&&t.length){const x=eff(S,id,t[0]);return {txt:`Copia il ruolo di ${nm(x)}: ${RB[S.role[x]].n}`,sub:'Mostragli la sua nuova carta o diglielo all’orecchio.'}}
@@ -171,7 +172,7 @@ export function dawn(S){
   const host=prost!=null&&ok('prostituta')?eff(S,'prostituta',T(S,'prostituta')[0]):null;
   const druido={...S.druido};
   // un attacco: protezioni e vite extra
-  const attack=(i,why,{wolves=false}={})=>{
+  const attack=(i,why,{wolves=false,pierce=false}={})=>{
     if(i==null||!S.alive[i])return;
     if(wolves){
       if(S.role[i]==='wendigo'){notes.push(`I Lupi hanno attaccato ${nm(i)}, ma il Wendigo non può essere sbranato.`);return}
@@ -179,7 +180,7 @@ export function dawn(S){
       if(i===cav&&boost!=='lupo'){notes.push(`Il ${RB[pid].n} ha salvato ${nm(i)} dai Lupi.`);return}
       if(i===prost&&host!=null&&team(S,host)==='v'){notes.push(`I Lupi hanno cercato la Prostituta, ma era al sicuro da ${nm(host)}.`);return}
     }else if(i===cav&&(boost==='cavaliere'||boost==='cangiante')){notes.push(`Il ${RB[pid].n} potenziato ha salvato ${nm(i)} (${why}).`);return}
-    if(S.role[i]==='druido'&&!druido[i]){druido[i]=1;notes.push(`${nm(i)} (Druido) ha perso la prima vita: ${why}.`);ops.push(s=>s.druido[i]=1);return}
+    if(S.role[i]==='druido'&&!druido[i]&&!pierce){druido[i]=1;notes.push(`${nm(i)} (Druido) ha perso la prima vita: ${why}.`);ops.push(s=>s.druido[i]=1);return}
     add(i,why);
   };
   // Ape che muore la notte dopo aver punto
@@ -190,28 +191,29 @@ export function dawn(S){
   for(const id of ['cavnero','cavbassotto'])if(ok(id)&&cav!=null&&eff(S,id,T(S,id)[0])===cav)add(cav,`protetto sia dal Cavaliere sia dal ${RB[id].n}`);
   // Lupi
   if(aliveHolders(S,'lupo').length&&!isBlocked(S,'lupo')){
-    const raw=S.forced!=null?S.forced:T(S,'lupo')[0];
-    if(raw!=null&&!A(S,'lupo').skip)attack(eff(S,'lupo',raw),'sbranato dai Lupi',{wolves:true});
+    const fo=S.forced!=null&&!isBlocked(S,'ammaestratore')?S.forced:null; // l'ordine non vale se l'Illusionista blocca l'Ammaestratore
+    const raw=fo!=null?fo:T(S,'lupo')[0];
+    if(raw!=null&&(fo!=null||!A(S,'lupo').skip))attack(eff(S,'lupo',raw),'sbranato dai Lupi',{wolves:true});
   }
   if(ok('giustiziere')&&S.used.giustiziere===S.night)attack(eff(S,'giustiziere',T(S,'giustiziere')[0]),'colpito dal Giustiziere');
   if(ok('ape')&&S.used.ape===S.night){attack(eff(S,'ape',T(S,'ape')[0]),'punto dall’Ape');const ap=aliveHolders(S,'ape')[0];ops.push(s=>s.apeDie={i:ap,night:S.night+1})}
   if(ok('bassotto')&&S.used.bassotto===S.night){const x=eff(S,'bassotto',T(S,'bassotto')[0]);
-    if(A(S,'bassotto').c==='Converte'){ops.push(s=>{if(s.alive[x]){s.role[x]='bassotto';s.log.push(`${nm(x)} è stato convertito in Bassotto`)}});notes.push(`${nm(x)} viene convertito in Bassotto: diglielo all’orecchio o mostragli la carta.`)}
+    if(A(S,'bassotto').c==='Converte'){if(['wendigo','piromane'].includes(S.role[x]))notes.push(`${nm(x)} non può essere convertito: il potere del Bassotto va a vuoto.`);else if(x===cav)notes.push(`Il ${RB[pid].n} ha protetto ${nm(x)} dalla conversione.`);else{ops.push(s=>{if(s.alive[x]){s.role[x]='bassotto';s.log.push(`${nm(x)} è stato convertito in Bassotto`)}});notes.push(`${nm(x)} viene convertito in Bassotto: diglielo all’orecchio o mostragli la carta.`)}}
     else attack(x,'attaccato dal Bassotto')}
   if(ok('wendigo')&&A(S,'wendigo').g){const x=eff(S,'wendigo',T(S,'wendigo')[0]);if(S.role[x]===A(S,'wendigo').g)attack(x,'indovinato dal Wendigo')}
-  if(ok('boia')&&S.used.boia===S.night&&A(S,'boia').g){const x=eff(S,'boia',T(S,'boia')[0]);if(S.role[x]===A(S,'boia').g)attack(x,'indovinato dal Boia');else add(aliveHolders(S,'boia')[0],'il Boia ha sbagliato ruolo')}
+  if(ok('boia')&&S.used.boia===S.night&&A(S,'boia').g){const x=eff(S,'boia',T(S,'boia')[0]);if(S.role[x]===A(S,'boia').g)attack(x,'indovinato dal Boia',{pierce:true});else add(aliveHolders(S,'boia')[0],'il Boia ha sbagliato ruolo')}
   if(ok('piromane')){const c=A(S,'piromane').c;
-    if(c==='Accende tutti'){for(const k of Object.keys(S.gas))attack(+k,'bruciato dal Piromane');ops.push(s=>s.gas={})}
+    if(c==='Accende tutti'){for(const k of Object.keys(S.gas))attack(+k,'bruciato dal Piromane',{pierce:true});ops.push(s=>s.gas={})}
     else{const x=eff(S,'piromane',T(S,'piromane')[0]);if(x!=null)ops.push(s=>s.gas[x]=1)}}
   if(ok('ludopatico')){const x=eff(S,'ludopatico',T(S,'ludopatico')[0]);if(x!=null)ops.push(s=>s.ludo[x]=1)}
   if(S.night===1&&ok('vampiro')){const x=eff(S,'vampiro',T(S,'vampiro')[0]);if(x!=null){ops.push(s=>s.mate[x]=1);notes.push(`${nm(x)} è ora il compagno del Vampiro: gioca con i Lupi (diglielo all’orecchio).`)}}
   if(ok('uncino')){const x=eff(S,'uncino',T(S,'uncino')[0]);if(x!=null)ops.push(s=>s.link=x)}
-  if(S.night===1&&ok('avvochad')){const x=T(S,'avvochad')[0];if(x!=null)ops.push(s=>s.client=x)}
+  if(S.client==null&&ok('avvochad')){const x=T(S,'avvochad')[0];if(x!=null)ops.push(s=>s.client=x)}
   if(S.night===2&&ok('mitomane')){const x=eff(S,'mitomane',T(S,'mitomane')[0]),m=aliveHolders(S,'mitomane')[0];if(x!=null)ops.push(s=>{s.role[m]=s.role[x];s.log.push(`${nm(m)} (Mitomane) copia il ruolo ${RB[s.role[x]].n}`)})}
   // Prostituta: muore con il padrone di casa o se è un Lupo
-  if(host!=null&&(S.role[host]==='lupo'||deaths.has(host)))add(prost,S.role[host]==='lupo'?'ha passato la notte con un Lupo':'ha passato la notte con la vittima');
+  if(host!=null&&(S.role[host]==='lupo'||S.role[host]==='wendigo'||deaths.has(host)))add(prost,S.role[host]==='lupo'?'ha passato la notte con un Lupo':S.role[host]==='wendigo'?'ha passato la notte con il Wendigo':'ha passato la notte con la vittima');
   // Appestato: muore anche il primo Lupo in senso orario
-  for(const [i] of [...deaths])if(S.role[i]==='appestato'){for(let k=1;k<S.n;k++){const j=(i+k)%S.n;if(S.alive[j]&&S.role[j]==='lupo'&&!deaths.has(j)){add(j,'contagiato dall’Appestato');break}}}
+  for(const [i] of [...deaths])if(S.role[i]==='appestato'){for(let k=1;k<S.n;k++){const j=(i+k)%S.n;if(S.alive[j]&&S.role[j]==='lupo'){add(j,'contagiato dall’Appestato');break}}}
   // Angelo
   let revive=null;
   if(ok('angelo')&&S.used.angelo===S.night){const x=T(S,'angelo')[0];if(x!=null&&!S.alive[x]){revive=x;notes.push(`L’Angelo resuscita ${nm(x)}.`)}}
