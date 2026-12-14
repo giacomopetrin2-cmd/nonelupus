@@ -18,14 +18,11 @@ figcaption{font-weight:800;font-size:18px;margin-top:4px}
 </style>
 </head>
 <body>
-<h1>Confronto: 1 = vecchia, 2 = nuova</h1>
-<p class="n">Dimmi per ogni carta 1 o 2.</p>
-<div id="l"></div>
-<script>
-const C=[['cavnero','Cavaliere Nero'],['uncino','Capitano Uncino'],['insinuo','Insinuo'],['trainer','Personal Trainer'],['vampiro','Vampiro'],['pengwin','Pengwin'],['cavbassotto','Cav. Nero Bassotto'],['avvochad','Avvochad'],['medium','Medium']];
-document.getElementById('l').innerHTML=C.map(([id,n])=>`<div class="r"><h2>${n}</h2><div class="p">
-<figure>${id==='medium'?'<div class="no">nessuna<br>(era un doppione del Mitomane)</div>':`<img src="../img/${id}.webp" alt="">`}<figcaption>1</figcaption></figure>
-<figure><img src="${id}_nuova.webp" alt=""><figcaption>2</figcaption></figure></div></div>`).join('');
-</script>
+<h1>Vampiro cattivo: A o B?</h1>
+<p class="n">Le altre scelte sono già nell'app.</p>
+<div class="r"><h2>Vampiro</h2><div class="p">
+<figure><img src="vampiro_a.webp" alt=""><figcaption>A · aristocratico</figcaption></figure>
+<figure><img src="vampiro_b.webp" alt=""><figcaption>B · predatore</figcaption></figure></div></div>
+
 </body>
 </html>

@@ -234,7 +234,6 @@ const R=[
 ['avvochad','Avvochad','⚖️','x','Sceglie un cliente e lo difende sempre. Vince solo se vince la sua fazione.','Prima notte',9.2,'t'],
 ['druido','Druido','🧙‍♂️','v','Ha due vite: sopravvive al primo attacco notturno. Di giorno muore normalmente.','—',0,'0'],
 ['vampiro','Vampiro','🧛','l','Contagia un giocatore nella prima notte: diventa il suo compagno permanente, ma mantiene il proprio ruolo. Gioca con i Lupi.','Prima notte',19,'t'],
-['pengwin','Pengwin','🎲','s','Indica un giocatore al primo turno. Se resta vivo a fine partita, vince. Gioca da solo.','Prima notte',21.5,'t'],
 ['corriere','Corriere','📦','l','Scambia due giocatori: tutti i poteri (attacchi, indagini…) subiti da uno colpiscono l’altro. Gioca con i Lupi.','Ogni notte',3,'2'],
 ['bassotto','Bassotto Mannaro','🐶','s','Gioca da solo come un Lupo. In una notte a scelta decide se uccidere o convertire: chi viene convertito, se ha un ruolo, lo perde e diventa Bassotto.','Una volta',11,'k'],
 ['cavbassotto','Cav. Nero Bassotto','⚔️','s','Se protegge la stessa persona del Cavaliere, la uccide. Vede il Bassotto la prima notte, ma il Bassotto non vede lui. Il Veggente lo vede buono. Gioca per il Bassotto.','Ogni notte',7,'t']
@@ -263,7 +262,7 @@ const fmt=c=>clean(c).match(/.{1,4}/g).join('-');
 
 /* card */
 /* luminosità media misurata sulla parte visibile di ogni illustrazione: fattore per portarle tutte allo stesso livello (vincolo anti-riflesso) */
-const LUM={prostituta:1.2,cavnero:1.19,illusionista:1.14,uncino:1.14,strega:1.12,ammaestratore:1.11,cavbassotto:1.08,spaccino:1.06,matto:1.03,boia:1.03,rosicone:1.03,becchino:1.03,bassotto:1.03,giustiziere:1.02,insinuo:1.02,wendigo:1.02,cavaliere:0.98,ludopatico:0.98,mitomane:0.97,criceto:0.97,investigatore:0.97,massoni:0.96,ape:0.96,pengwin:0.96,piromane:0.95,lupo:0.93,villico:0.93,indemoniato:0.93,playlover:0.9,trainer:0.89,angelo:0.88};
+const LUM={prostituta:1.2,cavnero:1.05,illusionista:1.14,uncino:1.08,strega:1.12,ammaestratore:1.11,cavbassotto:1.12,spaccino:1.06,matto:1.03,boia:1.03,rosicone:1.03,becchino:1.03,bassotto:1.03,giustiziere:1.02,wendigo:1.02,cavaliere:0.98,ludopatico:0.98,mitomane:0.97,criceto:0.97,investigatore:0.97,massoni:0.96,ape:0.96,piromane:0.95,lupo:0.93,villico:0.93,indemoniato:0.93,playlover:0.9,trainer:0.94,angelo:0.88,medium:1.04};
 function art(r){return ART[r.id]?`<img src="${ART[r.id]}" alt="" data-em="${r.e}"${LUM[r.id]?` style="filter:brightness(${LUM[r.id]})"`:''}>`:`<span aria-hidden="true">${r.e}</span>`}
 function face(role,seat,extra='',inner=''){return `<div class="tc"><div class="art">${art(role)}${seat?`<span class="seat">${seat}</span>`:''}</div><h3>${role.n}</h3><div class="tx"><p class="fz">Fazione: ${FZ[role.f][0]}</p><p class="ds">${role.d}</p><p class="meta">Quando agisce: <b>${role.w}</b>${extra}</p></div>${inner}</div>`}
 function card(role,seat,d){
