@@ -1,7 +1,7 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=31';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=31';
-import * as SER from './serata.js?v=31'; // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=32';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=32';
+import * as SER from './serata.js?v=32'; // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -23,7 +23,7 @@ const fmt=c=>clean(c).match(/.{1,4}/g).join('-');
 /* ---------- card ---------- */
 /* immagini: size 'm' = miniatura 200×300 (img/m), 'hi' = da caricare subito (la propria carta) */
 // versione delle immagini cambiate dopo la pubblicazione, per non vedere quelle vecchie in cache
-const IMGV={cavaliere:3,cangiante:2,rosicone:2,illusionista:2,indemoniato:2,villico:2,ludopatico:2};
+const IMGV={cavaliere:3,cangiante:2,rosicone:2,illusionista:2,indemoniato:2,villico:2,ludopatico:2,boia:2,investigatore:2};
 export function art(r,size){if(!ART[r.id])return `<span aria-hidden="true">${r.e}</span>`;
   const iv=IMGV[r.id]?`?i=${IMGV[r.id]}`:'',src=(size==='m'?`img/m/${r.id}.jpg`:ART[r.id])+iv,load=size==='hi'?'loading="eager" fetchpriority="high"':'loading="lazy"';
   return `<img src="${src}" alt="" ${load} decoding="async" data-em="${r.e}"${LUM[r.id]?` style="filter:brightness(${LUM[r.id]})"`:''}>`}
