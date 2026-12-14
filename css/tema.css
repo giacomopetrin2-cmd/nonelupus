@@ -188,12 +188,12 @@ label{font-weight:700;color:var(--mut2)}
 .sh{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .scod{font-family:var(--ui);font-weight:900;font-size:34px;letter-spacing:.12em;color:#f3e3b3;line-height:1.1}
 .tav{list-style:none;counter-reset:t;margin:8px 0 14px;padding:0;display:flex;flex-direction:column;gap:6px}
-.tav li{counter-increment:t;display:flex;align-items:center;gap:8px;background:#120e1acc;border-radius:14px;padding:8px 10px;min-height:48px}
+.tav li{counter-increment:t;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;background:#120e1acc;border-radius:14px;padding:8px 10px;min-height:48px}
 .tav li::before{content:counter(t);font-family:var(--ui);font-weight:900;min-width:1.6em;text-align:center;opacity:.7}
-.tav .tn{flex:1;font-weight:800;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tav .tn{flex:1 1 7em;min-width:7em;font-weight:800;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tav .tn i{font-weight:500;opacity:.7}
 .tav .tg{font-size:12px;font-weight:800;background:#f3e3b3;color:#141018;border-radius:999px;padding:2px 8px}
-.tav .tb{display:flex;gap:4px}
-.tav .tb button{min-width:40px;min-height:40px;padding:0 6px}
+.tav .tb{display:flex;gap:4px;margin-left:auto}
+.tav .tb button{min-width:38px;min-height:38px;padding:0 6px}
 .tav li.nr{outline:2px solid #f3e3b3}
 .chi{margin:6px 0 0;padding-left:18px;line-height:1.6}

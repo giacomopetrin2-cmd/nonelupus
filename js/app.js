@@ -35,7 +35,8 @@ export function face(role,seat,extra='',inner='',size){const t=DET[role.id]||{b:
   <div class="sd bk"><h4 style="color:${c}">${role.n}</h4>${tag}<div class="dt"><h5>Cosa fai</h5><p>${t.cosa}</p><h5>Come vinci</h5><p>${t.vinci||WIN[role.f]||''}</p>${t.att?`<h5>Attenzione</h5><p>${t.att}</p>`:''}${extra?`<h5 class="cmp">I tuoi compagni</h5><p class="cmp">${extra}</p>`:''}</div></div></div>${inner}</div>`}
 export const cw=(inner,btns='')=>`<div class="cw">${inner}<div class="tcb"><button type="button" data-flip>↻ Gira la carta</button>${btns}</div></div>`;
 export function playerCard(role,seat,mates=[]){
-  const ex=mates.length?`${role.id==='lupo'?'Altri Lupi':'Altri Massoni'}: n. ${mates.join(', ')}`:'';
+  const sl=SALA.info(),nomeDi=n=>{const id=sl?.p?.posti?.[n-1],g=sl?.giocatori?.find(x=>x.id===id);return g?`${esc(g.nome)} (${n})`:`n. ${n}`}; // nella serata: i nomi dei compagni, non solo il posto
+  const ex=mates.length?`${role.id==='lupo'?'Altri Lupi':'Altri Massoni'}: ${mates.map(nomeDi).join(', ')}`:'';
   const eye=`<button type="button" class="eye" data-eye aria-pressed="${!!st.get('priv',false)}" aria-label="Nascondi nome e immagine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="sl" d="M4 4l16 16"/></svg></button>`;
   return cw(face(role,seat,ex,eye+`<button class="cover" type="button"><span class="lg">NONè Lupus</span>Giocatore ${seat}<small>Tocca per scoprire la carta</small></button>`,'hi'),'<button type="button" data-hide>Copri</button>').replace('<div class="tc">',`<div class="tc${st.get('priv',false)?' priv':''}">`)+`<p class="mut" style="text-align:center">Gira la carta per leggere come funziona il tuo ruolo. Poi coprila e metti giù il telefono.</p>`;
 }
