@@ -162,6 +162,8 @@ input[type=text],input[type=number]{width:100%;font-size:18px;background:var(--k
 
 <style>
 .rl{display:grid;gap:10px}
+.rl.deck{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+.rl.deck .tc{margin:0 auto}
 .ri{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;background:var(--bg2);border:3px solid var(--k);box-shadow:3px 3px 0 var(--k);border-radius:14px;padding:12px}
 .ri .em{width:52px;height:52px;font-size:34px;line-height:46px;text-align:center;border-radius:12px;border:3px solid var(--k);background:var(--fc);overflow:hidden}
 .ri .em img{width:100%;height:100%;object-fit:cover;object-position:50% 45%;transform:scale(1.8);transform-origin:50% 40%;display:block}
@@ -187,7 +189,8 @@ input[type=text],input[type=number]{width:100%;font-size:18px;background:var(--k
 <p class="mut" style="margin:0">Dal regolamento “NONè LUPUS” del NONè il Cerbero Podcast. Fazione e ordine notturno di alcuni ruoli sono una nostra proposta.</p>
 </div>
 <input id="q" type="text" placeholder="Cerca un ruolo…" aria-label="Cerca un ruolo">
-<div class="chips" id="ff" style="margin-bottom:12px"></div>
+<div class="chips" id="ff" style="margin-bottom:8px"></div>
+<div class="chips" id="vw" style="margin-bottom:12px"></div>
 <div class="rl" id="rlist"></div>
 </section>
 
@@ -262,10 +265,11 @@ const fmt=c=>clean(c).match(/.{1,4}/g).join('-');
 /* luminosità media misurata sulla parte visibile di ogni illustrazione: fattore per portarle tutte allo stesso livello (vincolo anti-riflesso) */
 const LUM={prostituta:1.2,cavnero:1.19,illusionista:1.14,uncino:1.14,strega:1.12,ammaestratore:1.11,cavbassotto:1.08,spaccino:1.06,matto:1.03,boia:1.03,rosicone:1.03,becchino:1.03,bassotto:1.03,giustiziere:1.02,insinuo:1.02,wendigo:1.02,cavaliere:0.98,ludopatico:0.98,mitomane:0.97,criceto:0.97,investigatore:0.97,massoni:0.96,ape:0.96,pengwin:0.96,piromane:0.95,lupo:0.93,villico:0.93,indemoniato:0.93,playlover:0.9,trainer:0.89,angelo:0.88};
 function art(r){return ART[r.id]?`<img src="${ART[r.id]}" alt="" data-em="${r.e}"${LUM[r.id]?` style="filter:brightness(${LUM[r.id]})"`:''}>`:`<span aria-hidden="true">${r.e}</span>`}
+function face(role,seat,extra='',inner=''){return `<div class="tc"><div class="art">${art(role)}${seat?`<span class="seat">${seat}</span>`:''}</div><h3>${role.n}</h3><div class="tx"><p class="fz">Fazione: ${FZ[role.f][0]}</p><p class="ds">${role.d}</p><p class="meta">Quando agisce: <b>${role.w}</b>${extra}</p></div>${inner}</div>`}
 function card(role,seat,d){
   const mates=role.id==='lupo'||role.id==='massoni'?d.map((r,i)=>r.id===role.id&&i+1!==seat?i+1:0).filter(Boolean):[];
   const f=FZ[role.f];
-  return `<div class="tc"><div class="art">${art(role)}<span class="seat">${seat}</span></div><h3>${role.n}</h3><div class="tx"><p class="fz">Fazione: ${f[0]}</p><p class="ds">${role.d}</p><p class="meta">Quando agisce: <b>${role.w}</b>${mates.length?`<br><b>${role.id==='lupo'?'Gli altri lupi':'Gli altri Massoni'}: n. ${mates.join(', ')}</b>`:''}</p></div><button class="cover" type="button"><span class="lg">NONè Lupus</span>Giocatore ${seat}<small>Tocca per girare la card</small></button></div><p class="mut" style="text-align:center">Tocca la card per coprirla o scoprirla. Poi metti giù il telefono e gioca.</p>`;
+  return face(role,seat,mates.length?`<br><b>${role.id==='lupo'?'Gli altri lupi':'Gli altri Massoni'}: n. ${mates.join(', ')}</b>`:'',`<button class="cover" type="button"><span class="lg">NONè Lupus</span>Giocatore ${seat}<small>Tocca per girare la card</small></button>`)+`<p class="mut" style="text-align:center">Tocca la card per coprirla o scoprirla. Poi metti giù il telefono e gioca.</p>`;
 }
 function showMine(code,seat){const g=dec(code);const e=$('#jerr');e.textContent='';
   if(!g){e.textContent='Codice non valido: ricontrollalo con il narratore.';return}
@@ -423,12 +427,17 @@ let lp;$('#game').addEventListener('pointerdown',ev=>{const b=ev.target.closest(
 for(const e of['pointerup','pointerleave','pointercancel'])$('#game').addEventListener(e,()=>clearTimeout(lp));
 
 /* regole */
-let flt='t';const FF=[['t','Tutti'],['v','Villaggio'],['l','Lupi'],['s','Solitari e variabili']];
+let flt='t',vw='l';const FF=[['t','Tutti'],['v','Villaggio'],['l','Lupi'],['s','Solitari e variabili']];
 function drawR(){$('#ff').innerHTML=FF.map(([k,t])=>`<button type="button" class="chip" data-f="${k}" aria-pressed="${flt===k}">${t}</button>`).join('');
   const q=$('#q').value.trim().toLowerCase();
-  $('#rlist').innerHTML=R.filter(r=>(flt==='t'||(flt==='s'?r.f==='s'||r.f==='x':r.f===flt))&&(r.n+' '+r.d).toLowerCase().includes(q)).map(r=>`<div class="ri" style="--fc:${FZ[r.f][2]}"><div class="em">${art(r)}</div><div><h3>${r.n}</h3><span class="tag ${FZ[r.f][1]}">${FZ[r.f][0]}</span> <span class="tag mut">· ${r.w}</span><p>${r.d}</p></div></div>`).join('')||'<p class="mut">Nessun ruolo trovato.</p>'}
+  $('#vw').innerHTML=[['l','Lista'],['c','Card']].map(([k,t])=>`<button type="button" class="chip" data-v="${k}" aria-pressed="${vw===k}">${t}</button>`).join('');
+  const list=R.filter(r=>(flt==='t'||(flt==='s'?r.f==='s'||r.f==='x':r.f===flt))&&(r.n+' '+r.d).toLowerCase().includes(q));
+  $('#rlist').classList.toggle('deck',vw==='c');
+  if(vw==='c'){$('#rlist').innerHTML=list.map(r=>face(r,'')).join('')||'<p class="mut">Nessun ruolo trovato.</p>';return}
+  $('#rlist').innerHTML=list.map(r=>`<div class="ri" style="--fc:${FZ[r.f][2]}"><div class="em">${art(r)}</div><div><h3>${r.n}</h3><span class="tag ${FZ[r.f][1]}">${FZ[r.f][0]}</span> <span class="tag mut">· ${r.w}</span><p>${r.d}</p></div></div>`).join('')||'<p class="mut">Nessun ruolo trovato.</p>'}
 $('#ff').addEventListener('click',ev=>{const b=ev.target.closest('[data-f]');if(b){flt=b.dataset.f;drawR()}});
 $('#q').addEventListener('input',drawR);
+$('#vw').addEventListener('click',ev=>{const b=ev.target.closest('[data-v]');if(b){vw=b.dataset.v;drawR()}});
 
 /* navigazione */
 function route(){const h=location.hash.slice(1),v=['gioca','master','regole'].includes(h)?h:'gioca';

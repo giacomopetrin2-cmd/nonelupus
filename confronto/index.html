@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Confronto illustrazioni</title>
+<style>
+body{margin:0;background:#1b2a4a;color:#fffaf0;font:15px/1.4 system-ui,sans-serif;padding:12px}
+h1{font-size:20px;margin:0 0 4px}
+p.n{margin:0 0 14px;color:#c5cee2}
+.r{background:#22355c;border:3px solid #0c1424;border-radius:14px;padding:10px;margin-bottom:14px}
+.r h2{margin:0 0 8px;font-size:22px;color:#f3e3b3}
+.p{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+figure{margin:0}
+figure img{width:100%;display:block;border:3px solid #0c1424;border-radius:10px}
+figcaption{font-weight:800;font-size:18px;margin-top:4px}
+.no{aspect-ratio:2/3;display:grid;place-items:center;text-align:center;padding:10px;border:3px dashed #c5cee2;border-radius:10px;color:#c5cee2}
+</style>
+</head>
+<body>
+<h1>Confronto: 1 = vecchia, 2 = nuova</h1>
+<p class="n">Dimmi per ogni carta 1 o 2.</p>
+<div id="l"></div>
+<script>
+const C=[['cavnero','Cavaliere Nero'],['uncino','Capitano Uncino'],['insinuo','Insinuo'],['trainer','Personal Trainer'],['vampiro','Vampiro'],['pengwin','Pengwin'],['cavbassotto','Cav. Nero Bassotto'],['avvochad','Avvochad'],['medium','Medium']];
+document.getElementById('l').innerHTML=C.map(([id,n])=>`<div class="r"><h2>${n}</h2><div class="p">
+<figure>${id==='medium'?'<div class="no">nessuna<br>(era un doppione del Mitomane)</div>':`<img src="../img/${id}.webp" alt="">`}<figcaption>1</figcaption></figure>
+<figure><img src="${id}_nuova.webp" alt=""><figcaption>2</figcaption></figure></div></div>`).join('');
+</script>
+</body>
+</html>
