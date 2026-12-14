@@ -3,7 +3,7 @@
 // Ogni partita simulata produce un "referto" con lo stesso schema che l'app dovrebbe salvare (vedi regolamento/STATISTICA.md §6),
 // così classifica e analisi funzionano allo stesso modo su partite simulate e partite vere.
 // Usato dall'app (schermata Serata) e dagli script in statistica/ (jsc -m statistica/<script>.mjs).
-import {AZ,newState,steps,dawn,winCheck,answer,aliveHolders,holders,team,mulberry} from './motore.js?v=25';
+import {AZ,newState,steps,dawn,winCheck,answer,aliveHolders,holders,team,mulberry,eff} from './motore.js?v=26';
 
 /* Parametri del comportamento. Quelli marcati [calibrato] si stimano sulle partite del Cerbero (calibra.mjs);
    gli altri sono ipotesi dichiarate, con analisi di sensibilità. */
@@ -20,7 +20,13 @@ export const P0={
   deadVote:true, // regola di casa: alla prima votazione votano anche i morti
   deadInformed:false, // i morti sanno i ruoli? (al tavolo di solito sì; il Cerbero li fa votare "a occhi chiusi")
   maxNights:15,
+  regole:'app',  // 'app' = le nostre regole (motore.js); 'cerbero' = regole di casa del Cerbero, solo per calibrare sulle loro partite:
+                 // il Veggente vede "Lupo" anche Wendigo, Boia, Illusionista, Spaccino e Uncino; il Giustiziere ha un colpo in una notte qualsiasi
+  pSparo1:0.3,   // Cerbero: probabilità che il Giustiziere spari la notte 1 (dati: 11 colpi su 40 la notte 1, 16 la 2, 12 la 3)
+  pSparo:0.5,    // ... e in ciascuna notte successiva
+  convergi:2,    // dopo ogni parità al ballottaggio i voti si polarizzano (×(1+convergi·parità)): al Cerbero lo stallo è raro (≈1%)   // Cerbero: probabilità che il Giustiziere usi il colpo in una data notte (al Cerbero: notte 1 in 8 casi su 20, notte 2 in 8, poi 4)
 };
+const VISTI_LUPO_CERBERO=new Set(['wendigo','boia','illusionista','spaccino','uncino']);
 
 const alive=S=>S.alive.map((a,i)=>a?i:-1).filter(i=>i>=0);
 const dead=S=>S.alive.map((a,i)=>a?-1:i).filter(i=>i>=0);
@@ -44,7 +50,7 @@ export function playGame(roles,p=P0,r=Math.random){ // p.bias[i]: bravura del gi
   const seerKnow={};                   // risposte avute dal Veggente
   let claim=null,counter=null;         // Veggente dichiarato, finto Veggente
   const strega={};                     // ruoli scoperti dalla Strega, passati ai Lupi
-  const ev=[];let w=null,night=1,stalls=0;
+  const ev=[];let w=null,night=1,stalls=0,giustUsato=false;
   const mayor=pick(alive(S),r);S.mayor=mayor;
   const wolfSide=i=>S.role[i]==='lupo'||(team(S,i)==='l'&&S.role[i]!=='lupo'); // i Lupi vedono l'alleato (regola Cerbero)
   const say=(i,j,ok,K=p.trust)=>{z[j]+=(ok?1:-1)*K};
@@ -53,6 +59,9 @@ export function playGame(roles,p=P0,r=Math.random){ // p.bias[i]: bravura del gi
     S.night=night;S.act={};S.forced=null;
     for(const st of steps(S)){if(st.fake)continue;act(S,st.id)}
     const D=dawn(S);D.apply(S);
+    if(p.regole==='cerbero'&&!giustUsato){const g=aliveHolders(S,'giustiziere')[0];
+      if(g!=null&&r()<(S.night===1?p.pSparo1:p.pSparo)){giustUsato=true;const t=softPick(alive(S).filter(j=>j!==g&&!D.deaths.some(d=>d.i===j)),j=>p.beta*z[j],r);
+        if(t!=null)D.deaths.push({i:t,why:'colpito dal Giustiziere'})}} // il colpo vale anche sul protetto (C1708)
     for(const d of D.deaths){S.alive[d.i]=false;ev.push({t:'N'+night,k:'morte',i:d.i,c:causa(d.why)})}
     if(D.revive!=null)ev.push({t:'N'+night,k:'resurrezione',i:D.revive});
     w=winCheck(S);if(w)break;
@@ -74,7 +83,7 @@ export function playGame(roles,p=P0,r=Math.random){ // p.bias[i]: bravura del gi
     if(L==='stallo'){w={id:'lupi',t:'Stallo',who:holders(S,'lupo')};ev.push({t:'G'+night,k:'stallo'});break}
     if(L!=null){S.alive[L]=false;ev.push({t:'G'+night,k:'morte',i:L,c:'linciaggio'});
       if(S.role[L]==='uncino'&&S.link!=null&&S.alive[S.link])S.linkDue=night+1;
-      if(S.role[L]==='rosicone'){const t=softPick(alive(S),j=>p.beta*z[j],r);if(t!=null){S.alive[t]=false;ev.push({t:'G'+night,k:'morte',i:t,c:'rosicone'})}}
+      if(S.role[L]==='rosicone'&&!S.rosUsed){S.rosUsed=true;S.alive[L]=true;ev.pop();const t=softPick(alive(S).filter(j=>j!==L),j=>p.beta*z[j],r);if(t!=null){S.alive[t]=false;ev.push({t:'G'+night,k:'morte',i:t,c:'rosicone'})}}
       w=winCheck(S,L)}
   }
   if(!w)w={id:'nessuno',who:[]};
@@ -98,7 +107,7 @@ export function playGame(roles,p=P0,r=Math.random){ // p.bias[i]: bravura del gi
       for(const v of al){const wgt=v===mayor?2:1;let c;
         if(cand.includes(v))c=cand[0]===v?1:0;
         else if(isWolf(S,v)){const a=wolfSide(cand[0]),b=wolfSide(cand[1]);c=a&&!b?1:b&&!a?0:(z[cand[0]]>z[cand[1]]?0:1)}
-        else{const x=p.beta*(z[cand[0]]-z[cand[1]])+priv(v,cand[0],false)-priv(v,cand[1],false);c=r()<1/(1+Math.exp(-x))?0:1}
+        else{const x=(1+p.convergi*k)*(p.beta*(z[cand[0]]-z[cand[1]])+priv(v,cand[0],false)-priv(v,cand[1],false));c=r()<1/(1+Math.exp(-x))?0:1}
         s[c]+=wgt}
       if(s[0]!==s[1])return cand[s[0]>s[1]?0:1];
       ev.push({t:'G'+S.night,k:'parità'})}
@@ -123,13 +132,14 @@ export function playGame(roles,p=P0,r=Math.random){ // p.bias[i]: bravura del gi
         const t=softPick(c,j=>-p.beta*z[j],r);if(t==null){a.skip=true;return}return T(t)}
       case 'veggente':{const c=others.filter(j=>!(j in seerKnow));const pool=c.length?c:others;
         const t=r()<.5?softPick(pool,j=>p.beta*z[j],r):pick(pool,r);T(t);
-        const an=answer(S,'veggente');if(an&&!an.blocked){const v=/LUPO/.test(an.txt);seerKnow[t]=v;S.lastSeer={j:t,v};ev.push({t:'N'+S.night,k:'indagine',i:me,j:t,lupo:v,vero:team(S,t)!=='v'})}
+        const an=answer(S,'veggente');if(an&&!an.blocked){const x=S.role[eff(S,'veggente',t)];const v=/LUPO/.test(an.txt)||(p.regole==='cerbero'&&VISTI_LUPO_CERBERO.has(x)&&!/Spaccino/.test(an.sub||''));seerKnow[t]=v;S.lastSeer={j:t,v};ev.push({t:'N'+S.night,k:'indagine',i:me,j:t,lupo:v,vero:team(S,t)!=='v'})}
         return}
       case 'cavaliere':case 'cangiante':{let c=id==='cangiante'?al.filter(j=>j!==S.lastProt):others;
         if(claim!=null&&S.alive[claim]&&claim!==me&&c.includes(claim)&&r()<p.pProtSeer)return T(claim);
         if(id==='cangiante'&&c.includes(me)&&r()<.3)return T(me);
         return T(softPick(c.filter(j=>j!==me),j=>-p.beta*z[j],r)??pick(c,r))}
-      case 'giustiziere':return T(softPick(others,j=>p.beta*z[j],r));
+      case 'giustiziere':if(p.regole==='cerbero'){a.skip=true;return} // al Cerbero spara quando vuole: gestito dopo l'alba
+        return T(softPick(others,j=>p.beta*z[j],r));
       case 'wendigo':{
         if(claim!=null&&S.alive[claim]&&claim!==me){a.g='veggente';return T(counter!=null&&S.alive[counter]&&r()<.5?counter:claim)}
         if(r()<p.qW){a.g='villico';return T(pick(others,r))}

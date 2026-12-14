@@ -1,6 +1,6 @@
 // Motore delle regole di NONè Lupus. Funzioni pure sullo stato S della partita: nessun accesso al DOM.
 // Le interpretazioni dei punti non chiari del regolamento sono elencate in regolamento/DUBBI.md (D1…D17).
-import {R,RB} from './ruoli.js?v=25';
+import {R,RB} from './ruoli.js?v=26';
 
 /* Azioni notturne.
    n: quanti giocatori si indicano · self: può indicare se stesso · dead: indica un morto
@@ -266,7 +266,7 @@ export const PRESETS=[
   {n:'Notti bloccate',min:9,max:11,l:2,diff:3,d:'Villaggio con Veggente, Cavaliere e Giustiziere. L’alleato dei Lupi blocca ogni notte il potere di un giocatore: protezioni e controlli possono andare a vuoto. Difficile per chi gioca la prima volta.',r:{illusionista:1,veggente:1,cavaliere:1,giustiziere:1}},
   {n:'Protezioni pericolose',min:9,max:11,l:2,diff:2,d:'Villaggio con Veggente, Cavaliere e Giustiziere. L’alleato dei Lupi finge di proteggere: se sceglie la stessa persona del Cavaliere, quella muore. Il Cavaliere deve pensarci due volte.',r:{cavnero:1,veggente:1,cavaliere:1,giustiziere:1}},
   {n:'Traditore silenzioso',min:9,max:11,l:2,diff:1,d:'L’alleato dei Lupi non ha poteri: sembra un Villico e li aiuta solo parlando. Il villaggio ha una Medium che ogni notte scopre se un morto era un Lupo. Partita lenta e ragionata.',r:{indemoniato:1,veggente:1,cavaliere:1,medium:1}},
-  {n:'Più ruoli per tutti',min:10,max:12,l:2,diff:2,d:'Villaggio con Veggente, Cavaliere e Giustiziere, più due ruoli al posto di due Villici: chi passa la notte a casa di altri (rischiando) e chi, se viene linciato, porta qualcuno con sé.',r:{insinuo:1,veggente:1,cavaliere:1,giustiziere:1,prostituta:1,rosicone:1}},
+  {n:'Più ruoli per tutti',min:10,max:12,l:2,diff:2,d:'Villaggio con Veggente, Cavaliere e Giustiziere, più due ruoli al posto di due Villici: chi passa la notte a casa di altri (rischiando) e chi, se viene linciato, fa morire un altro al posto suo.',r:{insinuo:1,veggente:1,cavaliere:1,giustiziere:1,prostituta:1,rosicone:1}},
   {n:'Veggente debole',min:9,max:11,l:2,diff:3,d:'Niente Veggente: l’Investigatore scopre solo se uno ha un ruolo speciale, non se è un Lupo. L’alleato dei Lupi è il Boia. Il villaggio deve ragionare molto di più.',r:{boia:1,investigatore:1,cavaliere:1,giustiziere:1}},
   {n:'Terzo incomodo',min:10,max:12,l:2,diff:2,d:'Oltre ai Lupi c’è il Wendigo, che gioca da solo: ogni notte prova a indovinare il ruolo di qualcuno e, se indovina, lo uccide. Vince se resta l’ultimo. Nessun alleato dei Lupi.',r:{wendigo:1,veggente:1,cavaliere:1,giustiziere:1}},
   {n:'Tre fazioni',min:10,max:12,l:2,diff:3,d:'Lupi con un alleato, più il Wendigo che gioca da solo. Tanti nemici per il villaggio: meglio con un gruppo che ha già giocato.',r:{insinuo:1,wendigo:1,veggente:1,cavaliere:1,giustiziere:1}},
@@ -364,7 +364,7 @@ export function simulate(roles,runs=300,seed=12345){
       w=winCheck(S);if(w)break;
       const i=simLynch(S,known,r);
       if(i!=null){S.alive[i]=false;if(S.role[i]==='uncino'&&S.link!=null&&S.alive[S.link])S.linkDue=night+1;
-        if(S.role[i]==='rosicone'){const al=S.alive.map((x,j)=>x?j:-1).filter(j=>j>=0);const t=pickR(al,r);if(t!=null)S.alive[t]=false}
+        if(S.role[i]==='rosicone'&&!S.rosUsed){S.rosUsed=true;S.alive[i]=true;const al=S.alive.map((x,j)=>x&&j!==i?j:-1).filter(j=>j>=0);const t=pickR(al,r);if(t!=null)S.alive[t]=false}
         w=winCheck(S,i)}}
     out.notti+=Math.min(night,15);
     if(!w)continue;

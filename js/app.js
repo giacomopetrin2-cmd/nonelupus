@@ -1,7 +1,7 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=25';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=25';
-import * as SER from './serata.js?v=25'; // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=26';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=26';
+import * as SER from './serata.js?v=26'; // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -288,8 +288,8 @@ function drawDay(){const V=G.vote||(G.vote={stage:'talk',cand:[],ties:0});
     <div class="nav2"><button type="button" id="tie">Parità ⚖️</button><button type="button" class="red" id="lynch" ${G.lynch!=null?'':'disabled'}>Linciato${G.lynch!=null?' '+nm(G.lynch):''}</button></div><div class="nav2"><button type="button" id="backnom">← Torna alla prima votazione</button></div></div>`+board(G.lynch!=null?[G.lynch]:[],{dim:V.cand});
   $('#game').innerHTML=hud(`Giorno ${G.night}`,V.stage==='talk'?'Discussione':V.stage==='nom'?'Prima votazione':'Ballottaggio')+succBox()+body+log()}
 function drawRosicone(){const sel=G.rosicone!=null?[G.rosicone]:[];
-  $('#game').innerHTML=hud(`Giorno ${G.night}`,'Il Rosicone si vendica')+`<div class="box step"><div class="stp"><div class="tok" id="tok" style="--tc:${TC.v}">${art(RB.rosicone)}</div><div><h3>Il Rosicone trascina con sé…</h3><div class="mut">Chiedigli chi vuole portare con sé.</div></div></div>
-  <div class="nav2"><button type="button" id="nores">Nessuno</button><button type="button" class="red" id="res" ${sel.length?'':'disabled'}>Conferma</button></div></div>`+board(sel)+log()}
+  $('#game').innerHTML=hud(`Giorno ${G.night}`,'Il Rosicone si vendica')+`<div class="box step"><div class="stp"><div class="tok" id="tok" style="--tc:${TC.v}">${art(RB.rosicone)}</div><div><h3>Il Rosicone non ci sta!</h3><div class="mut">${nm(G.rosLinciato)} è il Rosicone: non muore. Chiedigli chi deve morire al posto suo (vale una volta sola). Annuncia solo chi muore.</div></div></div>
+  <div class="nav2"><button type="button" id="nores">Non sceglie: muore lui</button><button type="button" class="red" id="res" ${sel.length?'':'disabled'}>Conferma</button></div></div>`+board(sel)+log()}
 function drawEnd(){const w=G.winner;SER.fine(G);
   $('#game').innerHTML=`<div class="box win"><h3>${w.t}</h3><p>${w.s}</p>${w.who.length?`<p class="mut">Vincono: ${w.who.map(nm).join(', ')}</p>`:''}
   <div class="nav2"><button type="button" id="cont">Continua comunque</button><button type="button" class="pri" id="quit">Nuova partita</button></div>
@@ -340,7 +340,7 @@ $('#game').addEventListener('click',async ev=>{const b=ev.target.closest('button
       if(V.stage==='ball'){if(!V.cand.includes(i))return toast('Non è al ballottaggio');G.lynch=G.lynch===i?null:i;return draw()}
       return}
     if(G.phase==='mayor'){if(!G.alive[i])return;G.mayor=G.mayor===i?null:i;return draw()}
-    if(G.phase==='rosicone'){if(!G.alive[i])return;G.rosicone=G.rosicone===i?null:i;return draw()}
+    if(G.phase==='rosicone'){if(!G.alive[i]||i===G.rosLinciato)return;G.rosicone=G.rosicone===i?null:i;return draw()}
     if(G.phase==='dawn'){if(!G.alive[i])return;const k=G.pending.findIndex(p=>p.i===i);if(k>=0)G.pending.splice(k,1);else G.pending.push({i,why:'aggiunto dal narratore',on:true});return draw()}
     return}
   if(b.dataset.choice){const s=cur(),a=G.act[s.id]||(G.act[s.id]={});a.c=a.c===b.dataset.choice?null:b.dataset.choice;a.skip=false;if(AZ[s.id].once){if(a.c)G.used[s.id]=G.night;else delete G.used[s.id]}if(s.id==='piromane'&&a.c==='Accende tutti')a.t=[];return draw()}
@@ -361,13 +361,16 @@ $('#game').addEventListener('click',async ev=>{const b=ev.target.closest('button
     if(V.ties>=3){G.winner={id:'lupi',t:'Stallo: vincono i Lupi!',s:'Tre parità di fila al ballottaggio: il villaggio non riesce a decidere.',who:G.role.map((r,i)=>team(G,i)==='l'?i:-1).filter(i=>i>=0)};G.phase='end';return draw()}
     clock={left:0,run:false,t:null,end:0,secs:0};return draw()}
   if(b.id==='nolynch'){G.log.push(`Giorno ${G.night}: nessun linciato`);return endDay(null)}
-  if(b.id==='lynch'&&G.lynch!=null){const i=G.lynch;G.lynch=null;await kill([{i}],`Linciato (giorno ${G.night})`);
+  if(b.id==='lynch'&&G.lynch!=null){const i=G.lynch;G.lynch=null;
+    // regola della casa: la prima volta che il Rosicone viene linciato non muore, sceglie chi muore al posto suo
+    if(G.role[i]==='rosicone'&&!G.rosUsed){G.rosLinciato=i;G.phase='rosicone';G.rosicone=null;G.log.push(`Giorno ${G.night}: il villaggio lincia ${nm(i)}, ma è il Rosicone`);return draw()}
+    await kill([{i}],`Linciato (giorno ${G.night})`);
     if(G.role[i]==='uncino'&&G.link!=null&&G.alive[G.link])G.linkDue=G.night+1;
     if(G.role[i]==='matto')return endDay(i);
-    if(G.role[i]==='rosicone'){const w=winCheck(G);if(w){G.winner=w;G.phase='end';return draw()}G.phase='rosicone';G.rosicone=null;return draw()}
     return endDay(i)}
-  if(b.id==='nores'){G.phase='day';return endDay(null)}
-  if(b.id==='res'&&G.rosicone!=null){const i=G.rosicone;await kill([{i,why:'trascinato dal Rosicone'}],`Giorno ${G.night}`);return endDay(null)}
+  if(b.id==='nores'){const r=G.rosLinciato;G.rosUsed=true;G.phase='day';await kill([{i:r,why:'non ha scelto nessuno'}],`Linciato (giorno ${G.night})`);return endDay(r)}
+  if(b.id==='res'&&G.rosicone!=null){const i=G.rosicone;G.rosUsed=true;G.phase='day';await kill([{i,why:'al posto del Rosicone'}],`Linciato (giorno ${G.night})`);
+    if(G.role[i]==='uncino'&&G.link!=null&&G.alive[G.link])G.linkDue=G.night+1;return endDay(i)}
   if(b.id==='ser'){const el=$('#serbox');if(el.innerHTML){el.innerHTML='';return}el.innerHTML=SER.html();SER.attach(el);el.scrollIntoView({behavior:'smooth'});return}
   if(b.id==='cont'){G.winner=null;return nextNight()}
 });
