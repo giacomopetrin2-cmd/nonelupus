@@ -1,6 +1,6 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=19';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice} from './motore.js?v=19';
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=20';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=20';
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -77,25 +77,42 @@ document.addEventListener('click',ev=>{const e=ev.target.closest('[data-eye]');i
 
 /* ---------- preparazione ---------- */
 const ms=st.get('ms',{n:10,l:2,sp:{}});
+/* titolo di una formazione = chi sono i cattivi (Lupi + alleati · solitari); sotto, i buoni */
+export function formTitle(l,sp){const ids=Object.keys(sp),al=ids.filter(id=>RB[id].f==='l'),so=ids.filter(id=>RB[id].f==='s');
+  return `${l} ${l===1?'Lupo':'Lupi'}${al.map(id=>' + '+RB[id].n).join('')}${so.map(id=>' · '+RB[id].n).join('')}`}
 function drawPresets(){const ok=PRESETS.map((P,i)=>[P,i]).filter(([P])=>ms.n>=P.min&&ms.n<=P.max);
   $('#presets').innerHTML=`<button type="button" class="chip pri" data-p="s">★ Consigliata per ${ms.n}</button><button type="button" class="chip" data-p="x">Svuota</button>`+
-  `<div class="pres">${ok.map(([P,i])=>{const sp=presetFor(P,ms.n),l=presetWolves(P,ms.n),b=balanceLabel(balance(ms.n,l,sp));return `<button type="button" class="pre" data-p="${i}"><b>${P.n}</b><span class="tags"><i>${['','Facile','Media','Difficile'][P.diff]}</i><i>${sp.wendigo||sp.bassotto||sp.piromane?'3 fazioni':'2 fazioni'}</i><i>${Object.keys(sp).filter(id=>RB[id].f==='l').length?Object.keys(sp).filter(id=>RB[id].f==='l').map(id=>RB[id].n).join(', '):'nessun traditore'}</i></span><span class="mut">${P.d}</span><span class="st">${P.st||''}</span><span class="ms">${mini('lupo').repeat(l)}${Object.entries(sp).map(([id,c])=>mini(id).repeat(c)).join('')}</span><span class="bl ${b[1]}">${b[0]}</span></button>`}).join('')||'<p class="mut">Nessuna partita pronta per questo numero di giocatori.</p>'}</div>`}
+  `<div class="pres">${ok.map(([P,i])=>{const sp=presetFor(P,ms.n),l=presetWolves(P,ms.n),good=Object.keys(sp).filter(id=>RB[id].f==='v'||RB[id].f==='x');
+    return `<button type="button" class="pre" data-p="${i}"><b>${formTitle(l,sp)}</b><span class="tags"><i>${['','Facile','Media','Difficile'][P.diff]}</i>${good.map(id=>`<i class="g">${RB[id].n}${sp[id]>1?' ×'+sp[id]:''}</i>`).join('')}</span><span class="mut">${P.d}</span><span class="st">${P.st||''}</span></button>`}).join('')||'<p class="mut">Nessuna partita pronta per questo numero di giocatori.</p>'}</div>`}
 $('#presets').addEventListener('click',ev=>{const b=ev.target.closest('[data-p]');if(!b)return;const p=b.dataset.p;
   if(p==='s'){const s=suggest(ms.n);ms.l=s.l;ms.sp={...s.sp}}else if(p==='x')ms.sp={};else{ms.l=presetWolves(PRESETS[+p],ms.n);ms.sp=presetFor(PRESETS[+p],ms.n)}drawM()});
 const cnt=()=>Object.values(ms.sp).reduce((a,b)=>a+b,0);
 function drawPick(){const g={l:'Con i Lupi',v:'Villaggio',s:'Solitari e variabili'};
   const kc=ms.sp.cavaliere||ms.sp.cangiante;
   $('#pick').innerHTML=Object.entries(g).map(([k,t])=>`<div class="grp"><h3 class="${k}">${t}</h3><div class="chips">${SP.filter(r=>r.id!=='cangiante'&&(k==='s'?r.f==='s'||r.f==='x':r.f===k)).map(r=>{const c=r.id==='cavaliere'?kc||0:ms.sp[r.id]||0;return `<button type="button" class="chip" data-r="${r.id}" aria-pressed="${c>0}">${mini(r.id)}${r.id==='massoni'?'Massoni'+(c?' ×'+c:''):r.n}</button>`}).join('')}</div>${k==='v'&&kc?`<div class="kmode"><span>Cavaliere:</span><button type="button" class="chip" data-kmode="cavaliere" aria-pressed="${!!ms.sp.cavaliere}">Normale</button><button type="button" class="chip" data-kmode="cangiante" aria-pressed="${!!ms.sp.cangiante}">Cangiante</button><small class="mut">${ms.sp.cangiante?'Può proteggersi da solo, mai la stessa persona due notti di fila.':'Non può proteggere se stesso.'}</small></div>`:''}</div>`).join('')}
-function drawM(){ms.n=Math.max(4,Math.min(30,ms.n));ms.l=Math.max(1,Math.min(ms.n-1,ms.l));
+function drawM(){ms.n=Math.max(4,Math.min(30,ms.n));if(ms.l<1)toast('Serve almeno un Lupo: è l’unico che uccide ogni notte. Il Vampiro gioca con i Lupi ma non uccide.');ms.l=Math.max(1,Math.min(ms.n-1,ms.l));
   $('#nv').textContent=ms.n;$('#lv').textContent=ms.l;const s=cnt(),v=ms.n-ms.l-s;
   $('#sl').textContent=ms.l;$('#ss').textContent=s;$('#sv').textContent=v;
   const rec=suggest(ms.n).l;$('#lhint').textContent=ms.l===rec?`Per ${ms.n} giocatori: ${rec} lupi, giusto.`:`Per ${ms.n} giocatori di solito ${rec} lupi.`;
   $('#merr').textContent=v<0?`Troppi ruoli: togline ${-v} o aggiungi giocatori.`:'';$('#mk').disabled=v<0;drawPresets();drawPick();drawAdv();st.set('ms',ms)}
-function drawAdv(){const p=balance(ms.n,ms.l,ms.sp),b=balanceLabel(p),A=advice(ms.sp,ms.n,ms.l),pos=Math.max(0,Math.min(100,50+p*2.5));
-  const ids=['lupo',...Object.keys(ms.sp)];if(ms.n-ms.l-cnt()>0)ids.push('villico');
-  $('#adv').innerHTML=`<p class="mut sm" style="margin-top:12px">Le carte di questa partita: tocca per leggere cosa fanno.</p><div class="mixl" data-list="${ids.join(',')}">${ids.map(id=>`<button type="button" class="chip" data-sheet="${id}">${mini(id)}${RB[id].n}</button>`).join('')}</div><div class="bal"><div class="bar"><span style="left:${pos}%"></span></div><div class="bt"><span>Lupi</span><b class="${b[1]}">${b[0]} (${p>0?'+':''}${p})</b><span>Villaggio</span></div></div>
+/* stima con il simulatore (tarato sul Cerbero) + ritocchi consigliati */
+const simCache=new Map();
+function simOf(n,l,sp,runs=600){const k=JSON.stringify([n,l,Object.entries(sp).sort()]);if(!simCache.has(k))simCache.set(k,simulate(rolesOf(n,l,sp),runs));return simCache.get(k)}
+const simLabel=s=>s.villaggio<38?['Pende verso i cattivi','l']:s.villaggio>56?['Pende verso il villaggio','v']:['Equilibrata','ok'];
+let advT;
+function drawAdv(){const A=advice(ms.sp,ms.n,ms.l),hasAl=Object.keys(ms.sp).some(id=>RB[id].f==='l');A.mix=A.mix.filter(m=>!(hasAl&&RB[m.id].f==='l'));const ids=['lupo',...Object.keys(ms.sp)];if(ms.n-ms.l-cnt()>0)ids.push('villico');
+  const ok=ms.n-ms.l-cnt()>=0&&ms.l>=1,s=ok?simOf(ms.n,ms.l,ms.sp):null,b=s?simLabel(s):['',''];
+  const altri=s?Object.entries(s.altri).filter(([k,v])=>v>0&&k!=='nessuno'):[];
+  $('#adv').innerHTML=`<p class="mut sm" style="margin-top:12px">Le carte di questa partita: tocca per leggere cosa fanno.</p><div class="mixl" data-list="${ids.join(',')}">${ids.map(id=>`<button type="button" class="chip" data-sheet="${id}">${mini(id)}${RB[id].n}</button>`).join('')}</div>
+  ${s?`<div class="sim"><div class="simb"><span class="v" style="width:${s.villaggio}%">Villaggio ${s.villaggio}%</span><span class="l" style="width:${s.lupi}%">${s.lupi>=12?'Lupi '+s.lupi+'%':''}</span>${altri.map(([k,v])=>`<span class="s" style="width:${v}%">${v>=12?(RB[k]?.n||k)+' '+v+'%':''}</span>`).join('')}</div>
+  <p class="sm" style="margin:6px 0 0"><b class="${b[1]}">${b[0]}</b> <span class="mut">· stima su 600 partite simulate con le nostre regole, tarata sul Cerbero (lì la Classica dà il 47% al villaggio). Partita media: ${s.notti} notti.</span></p></div>
+  <div id="tw"><p class="mut sm">Cerco ritocchi…</p></div>`:''}
   ${A.warn.map(w=>`<p class="err" style="min-height:0">⚠️ ${w}</p>`).join('')}
-  ${A.mix.length?`<p class="mut sm" style="margin-top:10px">Sta bene con…</p><div class="mixl">${A.mix.map(m=>`<button type="button" class="chip" data-r="${m.id}">${mini(m.id)}${RB[m.id].n} <span class="mut">— ${m.why}</span></button>`).join('')}</div>`:''}`}
+  ${A.mix.length?`<p class="mut sm" style="margin-top:10px">Sta bene con…</p><div class="mixl">${A.mix.map(m=>`<button type="button" class="chip" data-r="${m.id}">${mini(m.id)}${RB[m.id].n} <span class="mut">— ${m.why}</span></button>`).join('')}</div>`:''}`;
+  clearTimeout(advT);if(s&&b[1]==='ok'){$('#tw').innerHTML='<p class="mut sm" style="margin:10px 0 0">Equilibrata: non serve ritoccarla.</p>'}else if(s)advT=setTimeout(()=>{const T=tweaks(ms.n,ms.l,ms.sp,500),el=$('#tw');if(!el)return;
+    el.innerHTML=T.best.length?`<p class="mut sm" style="margin:10px 0 4px">Per avvicinarla al 50/50:</p><div class="mixl">${T.best.map((x,k)=>`<button type="button" class="chip" data-tw="${k}">${x.label} <span class="mut">→ villaggio ${x.s.villaggio}%</span></button>`).join('')}</div>`:`<p class="mut sm" style="margin:10px 0 0">Nessun ritocco semplice la migliora: va bene così.</p>`;
+    el._tw=T.best},250)}
+$('#adv').addEventListener('click',ev=>{const b=ev.target.closest('[data-tw]');if(!b)return;const x=$('#tw')._tw[+b.dataset.tw];ms.l=x.l;ms.sp={...x.sp};drawM()});
 $('#adv').addEventListener('click',ev=>{const b=ev.target.closest('[data-r]');if(!b)return;const id=b.dataset.r;ms.sp[id]=id==='massoni'?2:1;drawM()});
 $('#setup').addEventListener('click',ev=>{const b=ev.target.closest('[data-st]');if(b){ms[b.dataset.st]+= +b.dataset.d;drawM()}});
 $('#pick').addEventListener('click',ev=>{const km=ev.target.closest('[data-kmode]');if(km){delete ms.sp.cavaliere;delete ms.sp.cangiante;ms.sp[km.dataset.kmode]=1;return drawM()}
@@ -203,7 +220,7 @@ const allies=()=>[...new Set(G.role)].filter(id=>RB[id].f==='l'&&id!=='lupo');
 /* modalità: 'cerbero' = i Lupi vedono l'alleato (lui no) · 'tutti' = si vedono a vicenda. Consiglio: Cerbero di norma
    (al Cerbero ha dato partite in pareggio, 23-22); “tutti” se la formazione pende verso il villaggio, perché aiuta i Lupi a coordinarsi. */
 function gameBalance(){const sp={};let l=0;for(const r of G.base){if(r==='lupo')l++;else if(r!=='villico')sp[r]=(sp[r]||0)+1}return balance(G.n,l,sp)}
-function knowTip(){const p=gameBalance();return p>=4?{m:'tutti',why:`la formazione pende verso il villaggio (${p>0?'+':''}${p}): se Lupi e alleato si conoscono, i cattivi si coordinano meglio.`}:{m:'cerbero',why:`la formazione è ${p<-3?'già dura per il villaggio':'equilibrata'} (${p>0?'+':''}${p}): la regola del Cerbero è quella che lì ha dato partite in pareggio (23 a 22).`}}
+function knowTip(){const sp={};let l=0;for(const r of G.base){if(r==='lupo')l++;else if(r!=='villico')sp[r]=(sp[r]||0)+1}const v=simOf(G.n,l,sp).villaggio,p=v;return p>56?{m:'tutti',why:`nella simulazione il villaggio vince il ${p}%: se Lupi e alleato si conoscono, i cattivi si coordinano meglio e la partita si riequilibra.`}:{m:'cerbero',why:`nella simulazione il villaggio vince il ${p}%${p<38?', già dura per il villaggio':''}: la regola del Cerbero è quella che lì ha dato partite in pareggio (23 a 22).`}}
 const knowMode=()=>G.knowMode||knowTip().m;
 const know=id=>(G.know||{})[id]||(knowMode()==='tutti'?'both':'visto');
 function drawIntro(list){const s=list[G.step],r=RB[s.id],who=aliveHolders(G,s.id),grp=s.id==='lupo'||s.id==='massoni';
@@ -299,7 +316,7 @@ function fx(list,cause,done){const el=$('#fx');let k=0;const lynch=cause.startsW
 function nextNight(){G.night++;G.phase='night';G.step=0;G.act={};G.forced=null;G.lynch=null;G.vote=null;clearInterval(clock.t);clock={left:0,run:false,t:null,end:0,secs:0};draw()}
 async function endDay(lynched){G.winner=winCheck(G,lynched);if(G.winner){G.phase='end';return draw()}nextNight()}
 
-let toastT;function toast(m){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';document.body.append(t)}t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,1500)}
+let toastT;function toast(m){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';document.body.append(t)}t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,m.length>60?4000:1500)}
 
 $('#game').addEventListener('click',async ev=>{const b=ev.target.closest('button,input');if(!b||!G)return;
   if(b.id==='quit'){if(G.phase!=='lobby'&&G.phase!=='end'&&!confirmQuit(b))return;G=null;st.set('game',null);return draw()}

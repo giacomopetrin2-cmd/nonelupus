@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NONè Lupus</title>
 <meta name="claude:search" content="App a fumetti per giocare a Lupus (lupi mannari) senza carte: il narratore sceglie i ruoli e crea un codice, ogni giocatore vede la sua card sul telefono. Il narratore viene guidato notte e giorno: chi svegliare, obiettivi, morti proposte con animazione, eliminato del giorno e controllo della vittoria. Include regolamento e tutti i ruoli, simile a Werewolf o Lupus in Tabula.">
-<link rel="modulepreload" href="js/ruoli.js?v=19"><link rel="modulepreload" href="js/motore.js?v=19">
+<link rel="modulepreload" href="js/ruoli.js?v=20"><link rel="modulepreload" href="js/motore.js?v=20">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -351,7 +351,10 @@ details.box summary{cursor:pointer}
 .qrb{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:center;margin:10px 0}
 #qr{background:#fff;border:3px solid var(--k);border-radius:8px;padding:4px;aspect-ratio:1}#qr svg{display:block;width:100%;height:auto}
 .pre .tags{display:flex;flex-wrap:wrap;gap:4px}.pre .tags i{font-style:normal;font-size:12px;font-weight:800;padding:1px 8px;border-radius:999px;background:var(--k);color:var(--moon)}
+.pre .tags i.g{background:#24426e;color:#e9eef8}
 .pre .st{font-size:12px;color:var(--moon);opacity:.85}
+.sim{margin:12px 0 0}.simb{display:flex;height:30px;border:3px solid var(--k);border-radius:8px;overflow:hidden;font-size:12px;font-weight:800}
+.simb span{display:grid;place-items:center;white-space:nowrap;overflow:hidden;color:#fff}.simb .v{background:#24426e}.simb .l{background:#7a2a24}.simb .s{background:#523070}
 .big1{width:100%;margin-top:10px;background:var(--moon);color:var(--k);font-family:Bangers,sans-serif;font-weight:400;font-size:24px;min-height:54px}
 .say.read{font-size:19px;border-left-color:var(--vil)}
 .clock{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--k);border-radius:14px;padding:10px 12px;margin:10px 0}
@@ -372,6 +375,6 @@ select{font:inherit;color:var(--ink);background:var(--card);border:3px solid var
 #presets{flex-wrap:wrap}
 </style>
 
-<script type="module" src="js/app.js?v=19"></script>
+<script type="module" src="js/app.js?v=20"></script>
 </body>
 </html>

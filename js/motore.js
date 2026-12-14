@@ -1,6 +1,6 @@
 // Motore delle regole di NONè Lupus. Funzioni pure sullo stato S della partita: nessun accesso al DOM.
 // Le interpretazioni dei punti non chiari del regolamento sono elencate in regolamento/DUBBI.md (D1…D17).
-import {R,RB} from './ruoli.js?v=19';
+import {R,RB} from './ruoli.js?v=20';
 
 /* Azioni notturne.
    n: quanti giocatori si indicano · self: può indicare se stesso · dead: indica un morto
@@ -317,4 +317,76 @@ export function advice(sp,n=10,l=2){
   if(n<15&&k>vill+2)warn.push(`Tanti speciali (${k}) e pochi Villici (${vill}): sotto i 15 giocatori si consiglia circa 1 speciale per ogni Villico.`);
   if(n<9)for(const id of ['wendigo','piromane','bassotto','vampiro','ludopatico'])if(has(id))warn.push(`${RB[id].n} in meno di 9 giocatori può sbilanciare tutta la partita.`);
   return {warn,mix:mix.slice(0,6)};
+}
+
+/* --- simulatore: tante partite giocate a caso con le regole vere, per stimare chi vince con una formazione ---
+   Giocatori ingenui: di notte scelgono a caso (i poteri “una volta” li usano con probabilità 35% per notte);
+   il Veggente ricorda le risposte; di giorno il villaggio lincia chi il Veggente ha scoperto (55%), altrimenti
+   uno a caso, con i Lupi un po' più sospettati (FIUTO). Numeri indicativi: servono a confrontare formazioni. */
+// FIUTO: quanto il villaggio sospetta i Lupi più degli altri. Tarato sul Cerbero: con 1.2 la “Classica” a 10 dà il 47% al villaggio, come nelle loro 15 partite (7 vinte).
+const FIUTO=1.2;
+export function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const pickR=(arr,r)=>arr.length?arr[Math.floor(r()*arr.length)]:null;
+function simAct(S,id,known,r){
+  const az=AZ[id],h=aliveHolders(S,id);if(!az||!h.length)return;
+  const a={};S.act[id]=a;
+  if(az.once&&S.used[id]!=null&&S.used[id]!==S.night)return;
+  if(az.once&&r()>.35){a.skip=true;return}
+  const alive=S.alive.map((x,i)=>x?i:-1).filter(i=>i>=0),dead=S.alive.map((x,i)=>x?-1:i).filter(i=>i>=0);
+  let pool=(az.dead?dead:alive).filter(i=>!h.includes(i)||az.self);
+  if(id==='lupo')pool=pool.filter(i=>S.role[i]!=='lupo');
+  if(id==='cangiante')pool=pool.filter(i=>i!==S.lastProt);
+  if(id==='veggente'){const un=pool.filter(i=>!(i in known));if(un.length)pool=un}
+  if(az.choice){a.c=id==='piromane'?(Object.keys(S.gas).length>=2&&r()<.4?'Accende tutti':'Cosparge'):(r()<.7?az.choice[0]:az.choice[1])}
+  if(az.guess){const ids=[...new Set(S.base)].filter(x=>!h.some(i=>S.role[i]===x));a.g=pickR(ids,r)}
+  if(az.n&&!(id==='piromane'&&a.c==='Accende tutti')){if(!pool.length){a.skip=true;return}
+    a.t=[pickR(pool,r)];if(az.n===2){const p2=pool.filter(i=>i!==a.t[0]);if(p2.length)a.t.push(pickR(p2,r))}}
+  if(az.once)S.used[id]=S.night;
+  if(id==='ammaestratore'&&a.t)S.forced=S.role[a.t[0]]!=='lupo'?a.t[0]:null;
+  if(id==='veggente'&&a.t){const an=answer(S,'veggente');if(an&&!an.blocked)known[a.t[0]]=/LUPO|è Lupo$/.test(an.txt)}
+}
+function simLynch(S,known,r){
+  const al=S.alive.map((x,i)=>x?i:-1).filter(i=>i>=0);if(r()<.05)return null;
+  const seer=aliveHolders(S,'veggente').length>0,found=al.filter(i=>known[i]);
+  if(seer&&found.length&&r()<.55)return pickR(found,r);
+  const w=al.map(i=>S.role[i]==='lupo'?FIUTO:known[i]===false?.3:S.role[i]==='matto'?1.3:1);
+  let t=r()*w.reduce((a,b)=>a+b,0);for(let k=0;k<al.length;k++){t-=w[k];if(t<=0)return al[k]}return al.at(-1);
+}
+/** roles: array di id (uno per giocatore). Restituisce le percentuali di vittoria {villaggio,lupi,altri:{id:%},notti} */
+export function simulate(roles,runs=300,seed=12345){
+  const r=mulberry(seed),out={villaggio:0,lupi:0,altri:{},notti:0,n:runs};
+  for(let k=0;k<runs;k++){
+    const deckR=roles.slice();for(let i=deckR.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[deckR[i],deckR[j]]=[deckR[j],deckR[i]]}
+    const S=newState(deckR);S.callDead=false;const known={};let w=null,night=1;
+    for(;night<=15&&!w;night++){S.night=night;S.act={};S.forced=null;
+      for(const st of steps(S))if(!st.fake)simAct(S,st.id,known,r);
+      const D=dawn(S);D.apply(S);for(const d of D.deaths)S.alive[d.i]=false;
+      w=winCheck(S);if(w)break;
+      const i=simLynch(S,known,r);
+      if(i!=null){S.alive[i]=false;if(S.role[i]==='uncino'&&S.link!=null&&S.alive[S.link])S.linkDue=night+1;
+        if(S.role[i]==='rosicone'){const al=S.alive.map((x,j)=>x?j:-1).filter(j=>j>=0);const t=pickR(al,r);if(t!=null)S.alive[t]=false}
+        w=winCheck(S,i)}}
+    out.notti+=Math.min(night,15);
+    if(!w)continue;
+    if(w.id==='villaggio')out.villaggio++;else if(w.id==='lupi')out.lupi++;else out.altri[w.id]=(out.altri[w.id]||0)+1;
+  }
+  const pc=x=>Math.round(x*100/runs);
+  const al=Object.fromEntries(Object.entries(out.altri).map(([k,v])=>[k,pc(v)])),vv=pc(out.villaggio);
+  return {villaggio:vv,lupi:Math.max(0,100-vv-Object.values(al).reduce((a,b)=>a+b,0)),altri:al,notti:+(out.notti/runs).toFixed(1)};
+}
+/** dalla scelta della preparazione (n, lupi, speciali) all'elenco dei ruoli */
+export const rolesOf=(n,l,sp)=>{const a=[...Array(l).fill('lupo')];for(const [id,c] of Object.entries(sp))for(let k=0;k<c;k++)a.push(id);while(a.length<n)a.push('villico');return a};
+/** ritocchi consigliati: prova alcune modifiche e tiene quelle che avvicinano la partita al 50/50 tra villaggio e cattivi */
+export function tweaks(n,l,sp,runs=200){
+  const base=simulate(rolesOf(n,l,sp),runs),gap=s=>Math.abs(s.villaggio-50),out=[];
+  const k=Object.values(sp).reduce((a,b)=>a+b,0),vill=n-l-k;
+  // solo ritocchi nella direzione giusta: se il villaggio è sotto il 50% si aiuta il villaggio, altrimenti i cattivi
+  const low=base.villaggio<50,good=id=>RB[id].f==='v';
+  const dirOk=(l2,sp2)=>{const add=Object.keys(sp2).find(id=>!sp[id]),rem=Object.keys(sp).find(id=>!sp2[id]);
+    if(l2!==l)return low?l2<l:l2>l;if(add)return low?good(add):!good(add);if(rem)return low?!good(rem):good(rem);return true};
+  const tryT=(label,l2,sp2)=>{if(!dirOk(l2,sp2))return;if(l2<1||l2+Object.values(sp2).reduce((a,b)=>a+b,0)>n)return;const s=simulate(rolesOf(n,l2,sp2),runs);out.push({label,l:l2,sp:sp2,s,gain:gap(base)-gap(s)})};
+  tryT('Un Lupo in più',l+1,sp);tryT('Un Lupo in meno',l-1,sp);
+  for(const id of ['veggente','cavaliere','giustiziere','insinuo','wendigo','medium','indemoniato'])if(!sp[id]&&!(id==='cavaliere'&&sp.cangiante)&&vill>0)tryT(`Aggiungi ${RB[id].n}`,l,{...sp,[id]:1});
+  for(const id of Object.keys(sp)){const s2={...sp};delete s2[id];tryT(`Togli ${RB[id].n}`,l,s2)}
+  return {base,best:out.filter(t=>t.gain>=6).sort((a,b)=>b.gain-a.gain).slice(0,3)};
 }
