@@ -258,10 +258,23 @@ function log(){return G.log.length?`<details class="box"><summary><b>Diario</b><
 /* morti con animazione */
 function kill(list,cause){for(const {i,why} of list){G.alive[i]=false;G.log.push(`${cause}: ${nm(i)} (${RB[G.role[i]].n})${why?' — '+why:''}`)}
   return new Promise(res=>{if(!list.length)return res();fx(list.map(x=>x.i),cause,res)})}
-function fx(list,cause,done){const el=$('#fx');let k=0;
-  const one=()=>{if(k>=list.length){el.hidden=true;return done()}const i=list[k++],r=RB[G.role[i]];
-    el.querySelector('.dc').innerHTML=`<div class="em">${G.reveal?art(r):'💀'}</div><h3>${nm(i)}</h3>${G.reveal?`<p>era <b>${r.n}</b></p>`:''}<div class="stamp">${cause.startsWith('Linciato')?'LINCIATO':'MORTO'}</div><p>Tocca per continuare</p>`;
-    el.hidden=false;for(const s of el.querySelectorAll('.slash i,.dc,.stamp')){s.style.animation='none';s.offsetWidth;s.style.animation=''}
+/* schermata della morte: macchia di sangue a fumetto, carta in bianco e nero graffiata, gocce, timbro.
+   La carta mostra il ruolo solo se “rivela il ruolo” è attivo; altrimenti la lapide (notte) o la forca (linciaggio). */
+const SPLAT='M100 14C113 38 127 18 137 42C152 26 171 38 162 61C189 60 194 86 172 97C195 111 183 137 161 130C168 155 147 170 130 152C124 180 99 186 91 160C77 182 49 175 56 149C31 158 16 137 36 120C9 110 11 82 39 79C26 56 43 35 66 48C70 23 93 29 100 14Z';
+const DROPS=[[22,30,7],[178,26,6],[186,160,8],[16,168,6],[104,192,5],[60,8,4]];
+function deathCard(i,lynch){const r=RB[G.role[i]];
+  if(G.reveal)return `<div class="dk rv">${art(r)}<span class="dn" style="background:${TC[r.f]}">${r.n}</span></div>`;
+  const id=lynch?'linciato':'morte';
+  return `<div class="dk"><img src="img/${id}.webp" alt="" decoding="async" onerror="this.remove()"><span class="dn">${lynch?'La forca':'La notte'}</span></div>`}
+function fx(list,cause,done){const el=$('#fx');let k=0;const lynch=cause.startsWith('Linciato');
+  const one=()=>{if(k>=list.length){el.hidden=true;return done()}const i=list[k++];
+    el.querySelector('.dc').innerHTML=`<div class="dstage${lynch?' ly':''}">
+      <svg class="splat" viewBox="0 0 200 200" aria-hidden="true"><path d="${SPLAT}"/>${DROPS.map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</svg>
+      ${deathCard(i,lynch)}
+      ${lynch?'':`<svg class="claw" viewBox="0 0 100 160" aria-hidden="true"><g class="ck"><path d="M30 6C42 60 40 110 24 154"/><path d="M52 2C62 58 60 112 46 158"/><path d="M74 8C82 62 80 108 68 150"/></g><g class="cr"><path d="M30 6C42 60 40 110 24 154"/><path d="M52 2C62 58 60 112 46 158"/><path d="M74 8C82 62 80 108 68 150"/></g></svg>`}
+      <i class="drip" style="left:30%"></i><i class="drip" style="left:52%;animation-delay:.95s"></i><i class="drip" style="left:70%;animation-delay:1.15s"></i>
+    </div><h3>${nm(i)}</h3><div class="stamp">${lynch?'LINCIATO':'MORTO'}</div><p>Tocca per continuare</p>`;
+    el.hidden=false;for(const s of el.querySelectorAll('.dc,.dc *')){if(s.style){s.style.animation='none';void s.offsetWidth;s.style.animation=''}}
     el.onclick=one};one()}
 function nextNight(){G.night++;G.phase='night';G.step=0;G.act={};G.forced=null;G.lynch=null;G.vote=null;clearInterval(clock.t);clock={left:0,run:false,t:null,end:0,secs:0};draw()}
 async function endDay(lynched){G.winner=winCheck(G,lynched);if(G.winner){G.phase='end';return draw()}nextNight()}
