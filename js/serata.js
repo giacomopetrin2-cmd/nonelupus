@@ -1,8 +1,8 @@
 // Serata di NONè Lupus: referto di ogni partita, storico e classifica "sopra le attese".
 // Metodo, formule e test: regolamento/STATISTICA.md (§5 classifica, §6 referto). Nessun accesso al DOM all'import:
 // lo usano sia l'app sia gli script in statistica/ (jsc).
-import {playGame,P0,shuffle} from './sim.js?v=26';
-import {mulberry,newState,team,answer,isBlocked} from './motore.js?v=26';
+import {playGame,P0,shuffle} from './sim.js?v=27';
+import {mulberry,newState,team,answer,isBlocked} from './motore.js?v=27';
 
 /* ---------------- punteggio ---------------- */
 export const PESI={esito:1,linciaggio:0.5,ruolo:0.5,scala:10};
@@ -25,7 +25,7 @@ export function misure(g,i){
 }
 /** attese per una formazione: medie per ruolo su partite simulate con giocatori tutti uguali (in memoria e nel telefono) */
 const mem=new Map();
-const chiave=ruoli=>'v1|'+ruoli.slice().sort().join(',');
+const chiave=ruoli=>'v2|'+ruoli.slice().sort().join(',');
 export function attese(ruoli,runs=RUNS_ATTESE,p=P0,seed=4242){
   const key=chiave(ruoli);if(mem.has(key))return mem.get(key);
   const cache=leggi('attese',{});if(cache[key]){mem.set(key,cache[key]);return cache[key]}
@@ -72,7 +72,7 @@ export function causa(why=''){
   for(const [k,c] of W)if(why.includes(k))return c;return 'altro'}
 export function morte(G,i,cause='',why=''){
   const m=/(\d+)/.exec(cause),n=m?+m[1]:G.night;
-  const c=cause.startsWith('Linciato')?'linciaggio':causa(why);
+  const c=/Rosicone/.test(why)?'rosicone':cause.startsWith('Linciato')?'linciaggio':causa(why); // chi muore al posto del Rosicone non è stato linciato dal villaggio
   ev(G).push({t:(cause.startsWith('Notte')?'N':'G')+n,k:'morte',i,c});
 }
 export const ballottaggio=(G,cand)=>ev(G).push({t:'G'+G.night,k:'ballottaggio',cand:cand.slice()});

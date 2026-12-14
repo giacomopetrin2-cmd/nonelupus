@@ -1,6 +1,6 @@
 // Motore delle regole di NONè Lupus. Funzioni pure sullo stato S della partita: nessun accesso al DOM.
 // Le interpretazioni dei punti non chiari del regolamento sono elencate in regolamento/DUBBI.md (D1…D17).
-import {R,RB} from './ruoli.js?v=26';
+import {R,RB} from './ruoli.js?v=27';
 
 /* Azioni notturne.
    n: quanti giocatori si indicano · self: può indicare se stesso · dead: indica un morto
@@ -27,7 +27,7 @@ export const AZ={
   piromane:{n:1,choice:['Cosparge','Accende tutti'],say:'indica chi cospargere di benzina, oppure fammi segno che accendi',verb:''},
   ludopatico:{n:1,say:'indica chi contagiare',verb:'contagia'},
   boia:{n:1,once:true,guess:true,say:'vuoi tentare stanotte? Se sì, indica un giocatore e dimmi il suo ruolo',verb:'tenta di indovinare'},
-  giustiziere:{n:1,say:'indica chi uccidere',verb:'spara a'},
+  giustiziere:{n:1,once:true,say:'vuoi sparare stanotte? Se sì, indica a chi',verb:'spara a'},
   vampiro:{n:1,say:'indica chi trasformare nel tuo compagno',verb:'morde'},
   uncino:{n:1,say:'indica a chi legarti',verb:'si lega a'},
   insinuo:{n:1,say:'indica chi far sembrare Lupo',verb:'insinua su'},
@@ -189,7 +189,7 @@ export function dawn(S){
     const raw=S.forced!=null?S.forced:T(S,'lupo')[0];
     if(raw!=null&&!A(S,'lupo').skip)attack(eff(S,'lupo',raw),'sbranato dai Lupi',{wolves:true});
   }
-  if(S.night===1&&ok('giustiziere'))attack(eff(S,'giustiziere',T(S,'giustiziere')[0]),'colpito dal Giustiziere');
+  if(ok('giustiziere')&&S.used.giustiziere===S.night)attack(eff(S,'giustiziere',T(S,'giustiziere')[0]),'colpito dal Giustiziere');
   if(ok('ape')&&S.used.ape===S.night){attack(eff(S,'ape',T(S,'ape')[0]),'punto dall’Ape');const ap=aliveHolders(S,'ape')[0];ops.push(s=>s.apeDie={i:ap,night:S.night+1})}
   if(ok('bassotto')&&S.used.bassotto===S.night){const x=eff(S,'bassotto',T(S,'bassotto')[0]);
     if(A(S,'bassotto').c==='Converte'){ops.push(s=>{if(s.alive[x]){s.role[x]='bassotto';s.log.push(`${nm(x)} è stato convertito in Bassotto`)}});notes.push(`${nm(x)} viene convertito in Bassotto: diglielo all’orecchio o mostragli la carta.`)}

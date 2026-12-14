@@ -3,26 +3,26 @@
 // Ogni partita simulata produce un "referto" con lo stesso schema che l'app dovrebbe salvare (vedi regolamento/STATISTICA.md §6),
 // così classifica e analisi funzionano allo stesso modo su partite simulate e partite vere.
 // Usato dall'app (schermata Serata) e dagli script in statistica/ (jsc -m statistica/<script>.mjs).
-import {AZ,newState,steps,dawn,winCheck,answer,aliveHolders,holders,team,mulberry,eff} from './motore.js?v=26';
+import {AZ,newState,steps,dawn,winCheck,answer,aliveHolders,holders,team,mulberry,eff} from './motore.js?v=27';
 
 /* Parametri del comportamento. Quelli marcati [calibrato] si stimano sulle partite del Cerbero (calibra.mjs);
    gli altri sono ipotesi dichiarate, con analisi di sensibilità. */
 export const P0={
   d:0.6,         // [calibrato: 0,6, IC 95% 0,3-0,7] "lettura": ogni giorno di discussione chi non è del villaggio lascia un indizio di forza d (d' della teoria del segnale)
   beta:1.0,      // quanto il voto segue i sospetti (temperatura della scelta); fisso: d e beta non sono identificabili insieme
-  pClaim:0.6,    // il Veggente si dichiara il giorno dopo aver trovato un Lupo
-  pClaimRisk:0.8,// il Veggente si dichiara se è tra i 2 più sospettati
+  pClaim:0.9,    // il Veggente si dichiara il giorno dopo aver trovato un Lupo  [tarato sulle dinamiche del Cerbero, §3]
+  pClaimRisk:0.95,// il Veggente si dichiara se è tra i 2 più sospettati  [tarato]
   trust:2.5,     // quanto pesa una dichiarazione del Veggente (log-odds) se nessuno la contesta
-  pCounter:0.5,  // un cattivo fa la contro-dichiarazione da finto Veggente
-  pProtSeer:0.85,// il Cavaliere protegge il Veggente dichiarato
-  pKillSeer:0.9, // i Lupi sbranano il Veggente dichiarato
+  pCounter:0.3,  // un cattivo fa la contro-dichiarazione da finto Veggente  [tarato]
+  pProtSeer:0.5, // il Cavaliere protegge il Veggente dichiarato (i Lupi spesso lo indovinano comunque)  [tarato]
+  pKillSeer:1,   // i Lupi sbranano il Veggente dichiarato  [tarato]
   qW:0.5,        // Wendigo: probabilità di tirare "Villico" a caso (altrimenti "Lupo" sul più sospettato)
   deadVote:true, // regola di casa: alla prima votazione votano anche i morti
   deadInformed:false, // i morti sanno i ruoli? (al tavolo di solito sì; il Cerbero li fa votare "a occhi chiusi")
   maxNights:15,
   regole:'app',  // 'app' = le nostre regole (motore.js); 'cerbero' = regole di casa del Cerbero, solo per calibrare sulle loro partite:
                  // il Veggente vede "Lupo" anche Wendigo, Boia, Illusionista, Spaccino e Uncino; il Giustiziere ha un colpo in una notte qualsiasi
-  pSparo1:0.3,   // Cerbero: probabilità che il Giustiziere spari la notte 1 (dati: 11 colpi su 40 la notte 1, 16 la 2, 12 la 3)
+  pSparo1:0.15,  // Cerbero: probabilità che il Giustiziere spari la notte 1 (dati: 11 colpi su 40 la notte 1, 16 la 2, 12 la 3)
   pSparo:0.5,    // ... e in ciascuna notte successiva
   convergi:2,    // dopo ogni parità al ballottaggio i voti si polarizzano (×(1+convergi·parità)): al Cerbero lo stallo è raro (≈1%)   // Cerbero: probabilità che il Giustiziere usi il colpo in una data notte (al Cerbero: notte 1 in 8 casi su 20, notte 2 in 8, poi 4)
 };
