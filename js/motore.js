@@ -1,6 +1,6 @@
 // Motore delle regole di NONè Lupus. Funzioni pure sullo stato S della partita: nessun accesso al DOM.
 // Le interpretazioni dei punti non chiari del regolamento sono elencate in regolamento/DUBBI.md (D1…D17).
-import {R,RB} from './ruoli.js?v=17';
+import {R,RB} from './ruoli.js?v=18';
 
 /* Azioni notturne.
    n: quanti giocatori si indicano · self: può indicare se stesso · dead: indica un morto
@@ -261,8 +261,14 @@ export const PRESETS=[
   {n:'A · Classica corta',min:7,max:9,l:2,d:'Da 8: un alleato e il Cangiante che aiuta il villaggio.',r:{insinuo:1,veggente:1,cangiante:1,giustiziere:1}},
   {n:'B · Senza aiutante',min:6,max:9,l:2,d:'Da 8: nessun alleato dei Lupi, facile da narrare.',r:{veggente:1,cavaliere:1,angelo:1,druido:1}},
   {n:'C · Classica Cerbero',min:9,max:11,l:2,d:'Da 10: la più giocata. Alla partita dopo cambia l’Insinuo con Boia o Illusionista.',r:{insinuo:1,veggente:1,cavaliere:1,giustiziere:1}},
-  {n:'D · Wendigo, senza aiutante',min:10,max:11,l:2,d:'Da 10: tre fazioni, nessun alleato dei Lupi.',r:{wendigo:1,veggente:1,cavaliere:1,giustiziere:1}},
-  {n:'E · Standard NONè',min:10,max:11,l:2,d:'Da 10: la formazione fissa del NONè, per un gruppo rodato.',r:{insinuo:1,wendigo:1,veggente:1,cavaliere:1,giustiziere:1}},
+  {n:'C2 · Classica col Boia',min:9,max:11,l:2,d:'Da 10: la C con il Boia come alleato (C1779, vince il villaggio).',r:{boia:1,veggente:1,cavaliere:1,giustiziere:1}},
+  {n:'C3 · Classica con Illusionista',min:9,max:11,l:2,d:'Da 10: piace molto, ma è forte contro chi gioca la prima volta.',r:{illusionista:1,veggente:1,cavaliere:1,giustiziere:1}},
+  {n:'C4 · Classica col Cavaliere Nero',min:9,max:11,l:2,d:'Da 10: l’alleato del 2025, che inganna il Cavaliere.',r:{cavnero:1,veggente:1,cavaliere:1,giustiziere:1}},
+  {n:'H · Classica 2021',min:9,max:11,l:2,d:'Da 10: com’era all’inizio, con Indemoniato e Medium.',r:{indemoniato:1,veggente:1,cavaliere:1,medium:1}},
+  {n:'I · Più ruoli buoni',min:10,max:12,l:2,d:'Da 10-11: la C con Prostituta e Rosicone al posto di due villici.',r:{insinuo:1,veggente:1,cavaliere:1,giustiziere:1,prostituta:1,rosicone:1}},
+  {n:'L · Detective',min:9,max:11,l:2,d:'Da 10: Investigatore al posto del Veggente, quando lo si vuole più debole.',r:{boia:1,investigatore:1,cavaliere:1,giustiziere:1}},
+  {n:'D · Wendigo, senza aiutante',min:10,max:12,l:2,d:'Da 10: tre fazioni, nessun alleato dei Lupi.',r:{wendigo:1,veggente:1,cavaliere:1,giustiziere:1}},
+  {n:'E · Standard NONè',min:10,max:12,l:2,d:'Da 10: la formazione fissa del NONè, per un gruppo rodato.',r:{insinuo:1,wendigo:1,veggente:1,cavaliere:1,giustiziere:1}},
   {n:'F · Classica grande',min:12,max:14,l:3,d:'Da 12: tre Lupi e un alleato.',r:{illusionista:1,veggente:1,cavaliere:1,giustiziere:1,medium:1}},
   {n:'G · Wendigo a tavola grande',min:11,max:13,l:2,d:'Da 12: il Wendigo rende di più con tanti giocatori.',r:{insinuo:1,wendigo:1,veggente:1,cavaliere:1,giustiziere:1,prostituta:1}},
 ];
@@ -300,7 +306,7 @@ export function advice(sp,n=10,l=2){
   const warn=[],mix=[];
   for(const id of Object.keys(sp)){const need=NEED[id];if(need&&!need.some(has))warn.push(`${RB[id].n} ha senso solo con ${need.map(x=>RB[x].n).join(' o ')}.`)}
   if((sp.massoni||0)===1)warn.push('I Massoni devono essere almeno 2.');
-  const prot=['cavaliere','cangiante','angelo','druido','prostituta'].filter(has);
+  const prot=['cavaliere','cangiante','angelo'].filter(has);
   if(has('cavaliere')&&has('cangiante'))warn.push('Cavaliere e Cavaliere Cangiante insieme: scegline uno solo.');
   if(has('veggente')&&prot.length>=2)warn.push(`Veggente con ${prot.length} protettori (${prot.map(x=>RB[x].n).join(', ')}): rischia di essere troppo forte. Ultimate Werewolf consiglia al massimo 1 protettore.`);
   if(has('medium')&&!['indemoniato','strega','insinuo','cavnero','boia','illusionista','uncino','spaccino','vampiro','corriere'].some(has))warn.push('Il Medium rende di più se c’è almeno un cattivo speciale (Indemoniato, Strega…): altrimenti trova solo Villici.');
