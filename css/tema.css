@@ -2,7 +2,7 @@
    Due livelli: la SCENA dipinta dietro (una per fase) e l'INTERFACCIA sopra (Rubik, osso e inchiostro).
    Questo file si carica dopo gli stili in index.html e li sovrascrive. Le card dei ruoli (.tc, .mc, .dk, .dn)
    restano identiche: qui si toccano solo i loro dintorni. */
-:root{--nero:#120e1a;--osso:#f3e3b3;--carta:#fffaf0;--sangue:#d7263d;--mut2:#c3c9de;--ui:Rubik,Inter,system-ui,sans-serif;--glass:#120e1ae6}
+:root{--nero:#120e1a;--osso:#f3e3b3;--carta:#fffaf0;--sangue:#d7263d;--mut2:#d6dbea;--ui:Rubik,Inter,system-ui,sans-serif;--glass:#120e1af5}
 
 /* ---------- la scena ---------- */
 html{background:#07070d}
@@ -158,3 +158,20 @@ label{font-weight:700;color:var(--mut2)}
 .cb button{white-space:nowrap}
 .stp>div:not(.tok):not(.say){flex:1 1 0}
 .nav2 .pri,.nav2 .red{font-size:15px;letter-spacing:0}
+
+/* contrasto a luce piena (festa in stanza luminosa): testo sul quadro sempre su un velo scuro, valori principali i più leggibili */
+#scene::after{background:linear-gradient(180deg,#0a0b1a30 0%,#0a0b1ab3 24%,#07070df0 44%,#07070dfa 100%)}
+.ptitle,.hud h2,header h1{text-shadow:0 2px 0 #000,0 4px 24px #000}
+.hud .mut,.hud div{color:var(--carta);text-shadow:0 1px 3px #000}
+.cnt2{background:#0b0912fa;border-color:#f3e3b326}
+.cnt2 label{color:var(--osso)}
+.cnt2 b{color:#fff}.cnt2 b.l{color:#ff9d9d}
+.pm button{background:var(--osso);color:var(--nero)}
+.hint{background:#0b0912fa;color:var(--carta)}
+.steps4 button{background:#0b0912f5;color:#e4e7f1}
+.seg3{background:#0b0912f5}.seg3 button{color:#e4e7f1}
+.rt .nm,.mini+span{color:#fff;text-shadow:0 1px 3px #000}
+.rt .art img{opacity:.55}
+.msum{color:#e4e7f1}
+.box .mut,.pre .mut,.cnt2 .mut{color:#d6dbea}
+.sum div{background:#0b0912fa}
