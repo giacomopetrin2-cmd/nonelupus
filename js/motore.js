@@ -1,6 +1,6 @@
 // Motore delle regole di NONè Lupus. Funzioni pure sullo stato S della partita: nessun accesso al DOM.
 // Le interpretazioni dei punti non chiari del regolamento sono elencate in regolamento/DUBBI.md (D1…D17).
-import {R,RB} from './ruoli.js?v=21';
+import {R,RB} from './ruoli.js?v=22';
 
 /* Azioni notturne.
    n: quanti giocatori si indicano · self: può indicare se stesso · dead: indica un morto
@@ -259,19 +259,19 @@ export const balanceLabel=p=>p<-5?['Favorevole ai Lupi','l']:p>5?['Favorevole al
 // formazioni prese dalle partite vere del Cerbero (regolamento/FORMAZIONI-CERBERO.md, sezione 4)
 // formazioni prese dalle partite vere del Cerbero (regolamento/FORMAZIONI-CERBERO.md). diff: 1 facile · 2 media · 3 difficile. st: com'è andata al Cerbero
 export const PRESETS=[
-  {n:'Piccola e veloce',min:7,max:9,l:2,diff:1,d:'In 8 con un solo traditore. Il Cavaliere Cangiante può salvarsi da solo: il villaggio ha poco margine.',r:{insinuo:1,veggente:1,cangiante:1,giustiziere:1}},
-  {n:'Senza traditori',min:6,max:9,l:2,diff:1,d:'Solo Lupi contro villaggio. Angelo e Druido rendono difficile morire: partite lunghe, ottime per chi impara.',r:{veggente:1,cavaliere:1,angelo:1,druido:1}},
-  {n:'Classica',min:9,max:11,l:2,diff:2,d:'Il Lupus di sempre: due Lupi, l’Insinuo che fa sembrare Lupi gli innocenti, Veggente, Cavaliere e Giustiziere.',r:{insinuo:1,veggente:1,cavaliere:1,giustiziere:1}},
-  {n:'Il Boia tira a indovinare',min:9,max:11,l:2,diff:2,d:'Classica con il Boia: una notte prova a indovinare un ruolo, se sbaglia muore lui.',r:{boia:1,veggente:1,cavaliere:1,giustiziere:1}},
-  {n:'Notti bloccate',min:9,max:11,l:2,diff:3,d:'Classica con l’Illusionista che blocca un potere a notte. Piace molto, ma punisce chi gioca la prima volta.',r:{illusionista:1,veggente:1,cavaliere:1,giustiziere:1}},
-  {n:'Protezioni pericolose',min:9,max:11,l:2,diff:2,d:'Classica con il Cavaliere Nero: se protegge la stessa persona del Cavaliere, quella muore.',r:{cavnero:1,veggente:1,cavaliere:1,giustiziere:1}},
-  {n:'Traditore silenzioso',min:9,max:11,l:2,diff:1,d:'Com’era all’inizio: l’Indemoniato tifa Lupi senza poteri, la Medium interroga i morti. Lenta e ragionata.',r:{indemoniato:1,veggente:1,cavaliere:1,medium:1}},
-  {n:'Più ruoli per tutti',min:10,max:12,l:2,diff:2,d:'Classica con Prostituta e Rosicone al posto di due Villici: più gente con qualcosa da fare.',r:{insinuo:1,veggente:1,cavaliere:1,giustiziere:1,prostituta:1,rosicone:1}},
-  {n:'Veggente debole',min:9,max:11,l:2,diff:3,d:'Al posto del Veggente l’Investigatore, che sa solo se uno ha un ruolo speciale. Il villaggio deve ragionare di più.',r:{boia:1,investigatore:1,cavaliere:1,giustiziere:1}},
-  {n:'Terzo incomodo',min:10,max:12,l:2,diff:2,d:'Due Lupi e il Wendigo che caccia da solo indovinando i ruoli. Tre fazioni, ma nessun traditore.',r:{wendigo:1,veggente:1,cavaliere:1,giustiziere:1}},
-  {n:'Tre fazioni',min:10,max:12,l:2,diff:3,d:'Lo standard del NONè: Insinuo e Wendigo insieme. Molti cattivi, per un gruppo che ha già giocato.',r:{insinuo:1,wendigo:1,veggente:1,cavaliere:1,giustiziere:1}},
-  {n:'Tavolata grande',min:12,max:14,l:3,diff:2,d:'Tre Lupi e l’Illusionista: quattro cattivi contro otto.',r:{illusionista:1,veggente:1,cavaliere:1,giustiziere:1,medium:1}},
-  {n:'Tavolata grande col Wendigo',min:11,max:13,l:2,diff:3,d:'Il Wendigo rende di più quando si è in tanti. Con Insinuo e Prostituta.',r:{insinuo:1,wendigo:1,veggente:1,cavaliere:1,giustiziere:1,prostituta:1}},
+  {n:'Piccola e veloce',min:7,max:9,l:2,diff:1,d:'Per pochi giocatori. I Lupi hanno un alleato che confonde il Veggente; il Cavaliere può proteggere anche se stesso. Si muore in fretta: ogni voto conta.',r:{insinuo:1,veggente:1,cangiante:1,giustiziere:1}},
+  {n:'Senza traditori',min:6,max:9,l:2,diff:1,d:'Solo Lupi contro villaggio, nessun alleato nascosto. Il villaggio ha un Angelo che riporta in vita un morto e un Druido che sopravvive al primo attacco: partite lunghe, ideali per chi impara.',r:{veggente:1,cavaliere:1,angelo:1,druido:1}},
+  {n:'Classica',min:9,max:11,l:2,diff:2,d:'Il villaggio ha chi scopre i Lupi (Veggente), chi protegge (Cavaliere) e chi uccide una volta (Giustiziere). I Lupi hanno un alleato che fa sembrare Lupo un innocente agli occhi del Veggente.',r:{insinuo:1,veggente:1,cavaliere:1,giustiziere:1}},
+  {n:'Il Boia tira a indovinare',min:9,max:11,l:2,diff:2,d:'Villaggio con Veggente, Cavaliere e Giustiziere. L’alleato dei Lupi è il Boia: una notte prova a indovinare il ruolo di qualcuno. Se indovina lo uccide, se sbaglia muore lui.',r:{boia:1,veggente:1,cavaliere:1,giustiziere:1}},
+  {n:'Notti bloccate',min:9,max:11,l:2,diff:3,d:'Villaggio con Veggente, Cavaliere e Giustiziere. L’alleato dei Lupi blocca ogni notte il potere di un giocatore: protezioni e controlli possono andare a vuoto. Difficile per chi gioca la prima volta.',r:{illusionista:1,veggente:1,cavaliere:1,giustiziere:1}},
+  {n:'Protezioni pericolose',min:9,max:11,l:2,diff:2,d:'Villaggio con Veggente, Cavaliere e Giustiziere. L’alleato dei Lupi finge di proteggere: se sceglie la stessa persona del Cavaliere, quella muore. Il Cavaliere deve pensarci due volte.',r:{cavnero:1,veggente:1,cavaliere:1,giustiziere:1}},
+  {n:'Traditore silenzioso',min:9,max:11,l:2,diff:1,d:'L’alleato dei Lupi non ha poteri: sembra un Villico e li aiuta solo parlando. Il villaggio ha una Medium che ogni notte scopre se un morto era un Lupo. Partita lenta e ragionata.',r:{indemoniato:1,veggente:1,cavaliere:1,medium:1}},
+  {n:'Più ruoli per tutti',min:10,max:12,l:2,diff:2,d:'Villaggio con Veggente, Cavaliere e Giustiziere, più due ruoli al posto di due Villici: chi passa la notte a casa di altri (rischiando) e chi, se viene linciato, porta qualcuno con sé.',r:{insinuo:1,veggente:1,cavaliere:1,giustiziere:1,prostituta:1,rosicone:1}},
+  {n:'Veggente debole',min:9,max:11,l:2,diff:3,d:'Niente Veggente: l’Investigatore scopre solo se uno ha un ruolo speciale, non se è un Lupo. L’alleato dei Lupi è il Boia. Il villaggio deve ragionare molto di più.',r:{boia:1,investigatore:1,cavaliere:1,giustiziere:1}},
+  {n:'Terzo incomodo',min:10,max:12,l:2,diff:2,d:'Oltre ai Lupi c’è il Wendigo, che gioca da solo: ogni notte prova a indovinare il ruolo di qualcuno e, se indovina, lo uccide. Vince se resta l’ultimo. Nessun alleato dei Lupi.',r:{wendigo:1,veggente:1,cavaliere:1,giustiziere:1}},
+  {n:'Tre fazioni',min:10,max:12,l:2,diff:3,d:'Lupi con un alleato, più il Wendigo che gioca da solo. Tanti nemici per il villaggio: meglio con un gruppo che ha già giocato.',r:{insinuo:1,wendigo:1,veggente:1,cavaliere:1,giustiziere:1}},
+  {n:'Tavolata grande',min:12,max:14,l:3,diff:2,d:'Per tanti giocatori: tre Lupi più un alleato che blocca ogni notte il potere di qualcuno. Quattro cattivi contro otto.',r:{illusionista:1,veggente:1,cavaliere:1,giustiziere:1,medium:1}},
+  {n:'Tavolata grande col Wendigo',min:11,max:13,l:2,diff:3,d:'Per tanti giocatori: due Lupi con un alleato, il Wendigo che gioca da solo e un villaggio con più ruoli. Partita lunga e caotica.',r:{insinuo:1,wendigo:1,veggente:1,cavaliere:1,giustiziere:1,prostituta:1}},
 ];
 export const presetWolves=(P,n)=>P.l||suggest(n).l;
 export function presetFor(P,n){const r={...P.r};if(P.big&&n>=9)Object.assign(r,P.big);return r}
