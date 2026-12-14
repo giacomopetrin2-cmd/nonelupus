@@ -1,6 +1,6 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=15';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice} from './motore.js?v=15';
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=16';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice} from './motore.js?v=16';
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -64,7 +64,7 @@ let sheetList=[];
 function openSheet(id){let el=$('#sheet');if(!el){el=document.createElement('div');el.id='sheet';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');document.body.append(el)}
   const k=sheetList.indexOf(id),prev=sheetList[(k-1+sheetList.length)%sheetList.length],next=sheetList[(k+1)%sheetList.length];
   el.innerHTML=`<div class="shin">${cw(face(RB[id],''))}<div class="shnav"><button type="button" data-sheet="${prev}" aria-label="Carta precedente">←</button><button type="button" class="pri" data-close>Chiudi</button><button type="button" data-sheet="${next}" aria-label="Carta successiva">→</button></div></div>`;el.hidden=false}
-document.addEventListener('click',ev=>{const b=ev.target.closest('[data-sheet],[data-close]');if(b){if(b.dataset.close!=null){$('#sheet').hidden=true}else openSheet(b.dataset.sheet);return}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-sheet],[data-close]');if(b){const L=b.closest('[data-list]');if(L)sheetList=L.dataset.list.split(',');if(b.dataset.close!=null){$('#sheet').hidden=true}else openSheet(b.dataset.sheet);return}
   if(ev.target.id==='sheet')ev.target.hidden=true});
 addEventListener('keydown',ev=>{const el=$('#sheet');if(el&&!el.hidden&&ev.key==='Escape')el.hidden=true});
 $('#mine').addEventListener('click',ev=>{const b=ev.target.closest('[data-tab]');if(!b)return;mineTab=b.dataset.tab;renderMine();$('#mine').scrollIntoView({block:'start'})});
@@ -92,7 +92,8 @@ function drawM(){ms.n=Math.max(4,Math.min(30,ms.n));ms.l=Math.max(1,Math.min(ms.
   const rec=suggest(ms.n).l;$('#lhint').textContent=ms.l===rec?`Per ${ms.n} giocatori: ${rec} lupi, giusto.`:`Per ${ms.n} giocatori di solito ${rec} lupi.`;
   $('#merr').textContent=v<0?`Troppi ruoli: togline ${-v} o aggiungi giocatori.`:'';$('#mk').disabled=v<0;drawPresets();drawPick();drawAdv();st.set('ms',ms)}
 function drawAdv(){const p=balance(ms.n,ms.l,ms.sp),b=balanceLabel(p),A=advice(ms.sp,ms.n,ms.l),pos=Math.max(0,Math.min(100,50+p*2.5));
-  $('#adv').innerHTML=`<div class="bal"><div class="bar"><span style="left:${pos}%"></span></div><div class="bt"><span>Lupi</span><b class="${b[1]}">${b[0]} (${p>0?'+':''}${p})</b><span>Villaggio</span></div></div>
+  const ids=['lupo',...Object.keys(ms.sp)];if(ms.n-ms.l-cnt()>0)ids.push('villico');
+  $('#adv').innerHTML=`<p class="mut sm" style="margin-top:12px">Le carte di questa partita: tocca per leggere cosa fanno.</p><div class="mixl" data-list="${ids.join(',')}">${ids.map(id=>`<button type="button" class="chip" data-sheet="${id}">${mini(id)}${RB[id].n}</button>`).join('')}</div><div class="bal"><div class="bar"><span style="left:${pos}%"></span></div><div class="bt"><span>Lupi</span><b class="${b[1]}">${b[0]} (${p>0?'+':''}${p})</b><span>Villaggio</span></div></div>
   ${A.warn.map(w=>`<p class="err" style="min-height:0">⚠️ ${w}</p>`).join('')}
   ${A.mix.length?`<p class="mut sm" style="margin-top:10px">Sta bene con…</p><div class="mixl">${A.mix.map(m=>`<button type="button" class="chip" data-r="${m.id}">${mini(m.id)}${RB[m.id].n} <span class="mut">— ${m.why}</span></button>`).join('')}</div>`:''}`}
 $('#adv').addEventListener('click',ev=>{const b=ev.target.closest('[data-r]');if(!b)return;const id=b.dataset.r;ms.sp[id]=id==='massoni'?2:1;drawM()});

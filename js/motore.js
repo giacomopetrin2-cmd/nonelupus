@@ -1,6 +1,6 @@
 // Motore delle regole di NONè Lupus. Funzioni pure sullo stato S della partita: nessun accesso al DOM.
 // Le interpretazioni dei punti non chiari del regolamento sono elencate in regolamento/DUBBI.md (D1…D17).
-import {R,RB} from './ruoli.js?v=15';
+import {R,RB} from './ruoli.js?v=16';
 
 /* Azioni notturne.
    n: quanti giocatori si indicano · self: può indicare se stesso · dead: indica un morto
@@ -258,10 +258,10 @@ export const PRESETS=[
   {n:'Lupus in Tabula',min:8,max:16,d:'L’ordine ufficiale: si aggiunge un ruolo per volta.',lit:true},
   {n:'Prima partita',min:6,max:12,d:'Pochi ruoli, facili da spiegare.',r:{veggente:1,cavaliere:1,medium:1},big:{indemoniato:1}},
   {n:'Classica',min:8,max:14,d:'Il Lupus di sempre, con Massoni e Criceto.',r:{veggente:1,cavaliere:1,medium:1,indemoniato:1,massoni:2,criceto:1}},
-  {n:'Investigatori',min:9,max:15,d:'Tante informazioni, e qualcuno che le falsa.',r:{veggente:1,investigatore:1,playlover:1,medium:1,strega:1,insinuo:1}},
-  {n:'Notte di sangue',min:10,max:16,d:'Si muore tanto e in fretta.',r:{veggente:1,cavaliere:1,giustiziere:1,ape:1,appestato:1,druido:1,wendigo:1}},
-  {n:'Inganni',min:10,max:16,d:'Poteri bloccati, deviati e scambiati.',r:{veggente:1,cavaliere:1,investigatore:1,angelo:1,spaccino:1,illusionista:1,corriere:1}},
-  {n:'Caos',min:10,max:18,d:'Solitari e sorprese ovunque.',r:{veggente:1,cavaliere:1,indemoniato:1,matto:1,strega:1,angelo:1,rosicone:1,piromane:1}},
+  {n:'Investigatori',min:9,max:15,d:'Tante informazioni, e una Strega che le cerca.',r:{veggente:1,investigatore:1,playlover:1,medium:1,strega:1}},
+  {n:'Notte di sangue',min:10,max:16,d:'Si muore tanto e in fretta, con il Wendigo a caccia.',r:{veggente:1,cavaliere:1,giustiziere:1,appestato:1,druido:1,wendigo:1}},
+  {n:'Wendigo',min:9,max:14,d:'Classica con un terzo incomodo: il Wendigo.',r:{veggente:1,cavaliere:1,medium:1,indemoniato:1,wendigo:1}},
+  {n:'Caos',min:10,max:18,d:'Solitari e sorprese, un solo alleato dei Lupi.',r:{veggente:1,cavaliere:1,indemoniato:1,matto:1,angelo:1,rosicone:1,piromane:1}},
   {n:'Bassotti',min:11,max:18,d:'Una terza squadra: i Bassotti.',r:{veggente:1,cavaliere:1,medium:1,indemoniato:1,bassotto:1,cavbassotto:1,criceto:1}},
 ];
 export const presetWolves=(P,n)=>P.lit?(n<=15?2:3):suggest(n).l;
