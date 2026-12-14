@@ -24,11 +24,12 @@ export function art(r){return ART[r.id]?`<img src="${ART[r.id]}" alt="" data-em=
 export function face(role,seat,extra='',inner=''){const t=DET[role.id]||{b:role.d,cosa:role.d,vinci:'',att:''},f=FZ[role.f][0],c=TC[role.f];
   const tag=`<p class="fz" style="color:${c}">${f} · ${role.w==='—'?'Non agisce di notte':role.w}</p>`;
   return `<div class="tc"><div class="in"><div class="sd fr"><div class="art">${art(role)}${seat?`<span class="seat">${seat}</span>`:''}</div><h3 style="--tc:${c}">${role.n}</h3><div class="tx">${tag}<p class="ds">${t.b}</p>${extra?`<p class="mt">${extra}</p>`:''}</div></div>
-  <div class="sd bk"><h4 style="color:${c}">${role.n}</h4>${tag}<div class="dt"><h5>Cosa fai</h5><p>${t.cosa}</p><h5>Come vinci</h5><p>${t.vinci||WIN[role.f]||''}</p>${t.att?`<h5>Attenzione</h5><p>${t.att}</p>`:''}${extra?`<h5>I tuoi compagni</h5><p>${extra}</p>`:''}</div></div></div>${inner}</div>`}
+  <div class="sd bk"><h4 style="color:${c}">${role.n}</h4>${tag}<div class="dt"><h5>Cosa fai</h5><p>${t.cosa}</p><h5>Come vinci</h5><p>${t.vinci||WIN[role.f]||''}</p>${t.att?`<h5>Attenzione</h5><p>${t.att}</p>`:''}${extra?`<h5 class="cmp">I tuoi compagni</h5><p class="cmp">${extra}</p>`:''}</div></div></div>${inner}</div>`}
 export const cw=(inner,btns='')=>`<div class="cw">${inner}<div class="tcb"><button type="button" data-flip>↻ Gira la carta</button>${btns}</div></div>`;
 export function playerCard(role,seat,mates=[]){
   const ex=mates.length?`${role.id==='lupo'?'Altri Lupi':'Altri Massoni'}: n. ${mates.join(', ')}`:'';
-  return cw(face(role,seat,ex,`<button class="cover" type="button"><span class="lg">NONè Lupus</span>Giocatore ${seat}<small>Tocca per scoprire la carta</small></button>`),'<button type="button" data-hide>Copri</button>')+`<p class="mut" style="text-align:center">Gira la carta per leggere come funziona il tuo ruolo. Poi coprila e metti giù il telefono.</p>`;
+  const eye=`<button type="button" class="eye" data-eye aria-pressed="${!!st.get('priv',false)}" aria-label="Nascondi nome e immagine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="sl" d="M4 4l16 16"/></svg></button>`;
+  return cw(face(role,seat,ex,eye+`<button class="cover" type="button"><span class="lg">NONè Lupus</span>Giocatore ${seat}<small>Tocca per scoprire la carta</small></button>`),'<button type="button" data-hide>Copri</button>').replace('<div class="tc">',`<div class="tc${st.get('priv',false)?' priv':''}">`)+`<p class="mut" style="text-align:center">Gira la carta per leggere come funziona il tuo ruolo. Poi coprila e metti giù il telefono.</p>`;
 }
 /* --- schermata del giocatore: ruoli in partita (pre-partita) e la tua carta --- */
 const TCL={l:'#ff9a94',v:'#9cc0f0',s:'#d2b0f5',x:'#e7c66a'}; // colori squadra leggibili su fondo notte
@@ -61,7 +62,8 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-sheet],[
 addEventListener('keydown',ev=>{const el=$('#sheet');if(el&&!el.hidden&&ev.key==='Escape')el.hidden=true});
 $('#mine').addEventListener('click',ev=>{const b=ev.target.closest('[data-tab]');if(!b)return;mineTab=b.dataset.tab;renderMine();$('#mine').scrollIntoView({block:'start'})});
 $('#jf').addEventListener('submit',ev=>{ev.preventDefault();showMine($('#code').value,+$('#seat').value)});
-document.addEventListener('click',ev=>{const b=ev.target.closest('[data-flip],[data-hide],.cover');if(!b)return;const w=b.closest('.cw');if(!w)return;const tc=w.querySelector('.tc'),cv=w.querySelector('.cover');
+document.addEventListener('click',ev=>{const e=ev.target.closest('[data-eye]');if(e){const on=!st.get('priv',false);st.set('priv',on);e.setAttribute('aria-pressed',on);e.closest('.tc').classList.toggle('priv',on);return}
+  const b=ev.target.closest('[data-flip],[data-hide],.cover');if(!b)return;const w=b.closest('.cw');if(!w)return;const tc=w.querySelector('.tc'),cv=w.querySelector('.cover');
   if(b.matches('.cover')){cv.hidden=true;return}
   if(b.matches('[data-hide]')){tc.classList.remove('flip');if(cv)cv.hidden=false;return}
   if(cv&&!cv.hidden)cv.hidden=true;tc.classList.toggle('flip')});

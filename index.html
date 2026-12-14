@@ -299,6 +299,16 @@ details.box summary{cursor:pointer}
 #sheet[hidden]{display:none}
 .shin{width:min(100%,340px)}.shin .cw{margin:0 auto}
 .shnav{display:grid;grid-template-columns:56px 1fr 56px;gap:10px;margin-top:12px}.shnav button{padding:0;font-size:22px}
+.eye{position:absolute;z-index:4;top:10px;right:10px;width:44px;height:44px;min-height:0;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--moon);color:var(--k);box-shadow:2px 2px 0 var(--k)}
+.eye svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.eye .sl{display:none}.eye[aria-pressed=true]{background:var(--k);color:var(--moon)}.eye[aria-pressed=true] .sl{display:inline}
+/* modalità privata: nome, immagine e squadra nascosti, il testo resta */
+.priv .art img,.priv .art>span:not(.seat){visibility:hidden}
+.priv .art{background:radial-gradient(circle at 50% 42%,var(--moon) 0 40px,#f3e3b330 41px 70px,transparent 100px),radial-gradient(#ffffff14 1.4px,transparent 1.6px) 0 0/10px 10px,var(--bg)}
+.priv h3,.priv h4{color:transparent!important;background:var(--bg)!important;position:relative}
+.priv h3::after,.priv h4::after{content:"? ? ?";position:absolute;inset:0;display:grid;place-items:center;color:var(--moon)}
+.priv h4::after{color:var(--k)}
+.priv .fz,.priv .mt{visibility:hidden}.priv .cmp{display:none}
 .big1{width:100%;margin-top:10px;background:var(--moon);color:var(--k);font-family:Bangers,sans-serif;font-weight:400;font-size:24px;min-height:54px}
 .say.read{font-size:19px;border-left-color:var(--vil)}
 .clock{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--k);border-radius:14px;padding:10px 12px;margin:10px 0}
