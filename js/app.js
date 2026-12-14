@@ -1,8 +1,8 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=41';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=41';
-import * as SER from './serata.js?v=41';
-import * as VAL from './valutazione.js?v=41'; // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=42';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=42';
+import * as SER from './serata.js?v=42';
+import * as VAL from './valutazione.js?v=42'; // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -85,20 +85,28 @@ const ms=st.get('ms',{n:10,l:2,sp:{}});
 export function formTitle(l,sp){const ids=Object.keys(sp),al=ids.filter(id=>RB[id].f==='l'),so=ids.filter(id=>RB[id].f==='s');
   return `${l} ${l===1?'Lupo':'Lupi'}${al.map(id=>' + '+RB[id].n).join('')}${so.map(id=>' · '+RB[id].n).join('')}`}
 function drawPresets(){const ok=PRESETS.map((P,i)=>[P,i]).filter(([P])=>ms.n>=P.min&&ms.n<=P.max);
-  $('#presets').innerHTML=`<button type="button" class="chip pri" data-p="s">★ Consigliata per ${ms.n}</button><button type="button" class="chip" data-p="x">Svuota</button>`+
-  `<div class="pres">${ok.map(([P,i])=>{const sp=presetFor(P,ms.n),l=presetWolves(P,ms.n),good=Object.keys(sp).filter(id=>RB[id].f==='v'||RB[id].f==='x');
-    return `<button type="button" class="pre" data-p="${i}"><b>${formTitle(l,sp)}</b><span class="tags"><i>${['','Facile','Media','Difficile'][P.diff]}</i>${good.map(id=>`<i class="g">${RB[id].n}${sp[id]>1?' ×'+sp[id]:''}</i>`).join('')}</span><span class="mut">${P.d}</span></button>`}).join('')||'<p class="mut">Nessuna partita pronta per questo numero di giocatori.</p>'}</div>`}
+  $('#presets').innerHTML=`<div class="rail">${ok.map(([P,i])=>{const sp=presetFor(P,ms.n),l=presetWolves(P,ms.n),ids=Object.keys(sp),good=ids.filter(id=>RB[id].f==='v'||RB[id].f==='x');
+    return `<button type="button" class="pre" data-p="${i}"><span class="row1"><i class="lvd d${P.diff}">${['','Facile','Media','Difficile'][P.diff]}</i><small>${l} lupi + ${Object.values(sp).reduce((a,b)=>a+b,0)} speciali</small></span><b>${formTitle(l,sp)}</b><span class="faces">${['lupo',...ids].slice(0,7).map(id=>`<img src="${ART[id]}" alt="" loading="lazy">`).join('')}</span><span class="tags">${good.map(id=>`<i class="g">${RB[id].n}${sp[id]>1?' ×'+sp[id]:''}</i>`).join('')}</span><span class="mut">${P.d}</span></button>`}).join('')||'<p class="mut">Nessuna partita pronta per questo numero di giocatori.</p>'}</div><div class="alt2"><button type="button" class="chip pri" data-p="s">★ Consigliata per ${ms.n}</button><button type="button" class="chip" data-p="x">Da zero</button></div>`}
 $('#presets').addEventListener('click',ev=>{const b=ev.target.closest('[data-p]');if(!b)return;const p=b.dataset.p;
-  if(p==='s'){const s=suggest(ms.n);ms.l=s.l;ms.sp={...s.sp}}else if(p==='x')ms.sp={};else{ms.l=presetWolves(PRESETS[+p],ms.n);ms.sp=presetFor(PRESETS[+p],ms.n)}drawM()});
+  if(p==='s'){const s=suggest(ms.n);ms.l=s.l;ms.sp={...s.sp}}else if(p==='x')ms.sp={};else{ms.l=presetWolves(PRESETS[+p],ms.n);ms.sp=presetFor(PRESETS[+p],ms.n)}mstep=2;drawM();scrollTo(0,0)});
 const cnt=()=>Object.values(ms.sp).reduce((a,b)=>a+b,0);
-function drawPick(){const g={l:'Con i Lupi',v:'Villaggio',s:'Solitari e variabili'};
-  const kc=ms.sp.cavaliere||ms.sp.cangiante;
-  $('#pick').innerHTML=Object.entries(g).map(([k,t])=>`<div class="grp"><h3 class="${k}">${t}</h3><div class="chips">${SP.filter(r=>r.id!=='cangiante'&&(k==='s'?r.f==='s'||r.f==='x':r.f===k)).map(r=>{const c=r.id==='cavaliere'?kc||0:ms.sp[r.id]||0;return `<button type="button" class="chip" data-r="${r.id}" aria-pressed="${c>0}">${mini(r.id==='cavaliere'&&ms.sp.cangiante?'cangiante':r.id)}${r.id==='massoni'?'Massoni'+(c?' ×'+c:''):r.n}</button>`}).join('')}</div>${k==='v'&&kc?`<div class="kmode"><span>Cavaliere:</span><button type="button" class="chip" data-kmode="cavaliere" aria-pressed="${!!ms.sp.cavaliere}">Normale</button><button type="button" class="chip" data-kmode="cangiante" aria-pressed="${!!ms.sp.cangiante}">Cangiante</button><small class="mut">${ms.sp.cangiante?'Può proteggersi da solo, mai la stessa persona due notti di fila.':'Non può proteggere se stesso.'}</small></div>`:''}</div>`).join('')}
+let ptab='l';
+const PT={l:'Con i Lupi',v:'Villaggio',s:'Solitari'},inT=(r,k)=>r.id!=='cangiante'&&(k==='s'?r.f==='s'||r.f==='x':r.f===k);
+function drawPick(){const kc=ms.sp.cavaliere||ms.sp.cangiante,k=ptab;
+  $('#ptabs').innerHTML=Object.entries(PT).map(([t,n])=>{const c=SP.filter(r=>inT(r,t)&&(r.id==='cavaliere'?kc:ms.sp[r.id])).length;return `<button type="button" role="tab" data-t="${t}" aria-selected="${t===k}">${n}${c?`<b>${c}</b>`:''}</button>`}).join('');
+  $('#pick').innerHTML=`<div class="rgrid">${SP.filter(r=>inT(r,k)).map(r=>{const c=r.id==='cavaliere'?kc||0:ms.sp[r.id]||0,id=r.id==='cavaliere'&&ms.sp.cangiante?'cangiante':r.id;return `<button type="button" class="rt" data-r="${r.id}" aria-pressed="${c>0}"><span class="art"><img src="${ART[id]}" alt="" loading="lazy" style="filter:brightness(${LUM[id]||1})"><span class="inf" data-sheet="${id}" aria-label="Cosa fa ${RB[id].n}">i</span><span class="rck">${r.id==='massoni'&&c?'×'+c:'✓'}</span></span><span class="nm">${r.id==='massoni'?'Massoni':RB[id].n}</span></button>`}).join('')}</div>${k==='v'&&kc?`<div class="kmode"><span>Cavaliere:</span><button type="button" class="chip" data-kmode="cavaliere" aria-pressed="${!!ms.sp.cavaliere}">Normale</button><button type="button" class="chip" data-kmode="cangiante" aria-pressed="${!!ms.sp.cangiante}">Cangiante</button><small class="mut">${ms.sp.cangiante?'Può proteggersi da solo, mai la stessa persona due notti di fila.':'Non può proteggere se stesso.'}</small></div>`:''}`}
+/* preparazione in 4 passi: giocatori, partita pronta, ruoli, controllo. Barra fissa in basso con il riepilogo */
+let mstep=0;const MST=['Giocatori','Partita','Ruoli','Controllo'];
+function drawSteps(){const s=cnt(),v=ms.n-ms.l-s,ok=v>=0&&ms.l>=1,sm=ok?simOf(ms.n,ms.l,ms.sp):null;
+  $('#mst').innerHTML=MST.map((t,i)=>`<li><button type="button" data-s="${i}" class="${i<mstep?'done':''}"${i===mstep?' aria-current="step"':''}><i>${i+1}</i>${t}</button></li>`).join('');
+  for(const p of document.querySelectorAll('#setup .pane'))p.classList.toggle('on',+p.dataset.p===mstep);
+  $('#msum').innerHTML=`<span><b>${ms.l}</b> lupi · <b>${s}</b> speciali · <b>${Math.max(0,v)}</b> villici</span>${sm?`<span class="mb"><i style="--p:${sm.villaggio}%"></i>villaggio ${sm.villaggio}%</span>`:''}`;
+  const nx=$('#mnext');nx.textContent=mstep<3?`Avanti · ${MST[mstep+1]}`:'Crea partita';nx.disabled=mstep===3&&$('#mk').disabled}
 function drawM(){ms.n=Math.max(4,Math.min(30,ms.n));if(ms.l<1)toast('Serve almeno un Lupo: è l’unico che uccide ogni notte. Il Vampiro gioca con i Lupi ma non uccide.');ms.l=Math.max(1,Math.min(ms.n-1,ms.l));
   $('#nv').textContent=ms.n;$('#lv').textContent=ms.l;const s=cnt(),v=ms.n-ms.l-s;
   $('#sl').textContent=ms.l;$('#ss').textContent=s;$('#sv').textContent=v;
   const rec=suggest(ms.n).l;$('#lhint').textContent=ms.l===rec?`Per ${ms.n} giocatori: ${rec} lupi, giusto.`:`Per ${ms.n} giocatori di solito ${rec} lupi.`;
-  $('#merr').textContent=v<0?`Troppi ruoli: togline ${-v} o aggiungi giocatori.`:'';$('#mk').disabled=v<0;drawPresets();drawPick();drawAdv();st.set('ms',ms)}
+  $('#merr').textContent=v<0?`Troppi ruoli: togline ${-v} o aggiungi giocatori.`:'';$('#mk').disabled=v<0;drawPresets();drawPick();drawAdv();drawSteps();st.set('ms',ms)}
 /* stima con il simulatore (tarato sul Cerbero) + ritocchi consigliati */
 const simCache=new Map();
 function simOf(n,l,sp,runs=600){const k=JSON.stringify([n,l,Object.entries(sp).sort()]);if(!simCache.has(k))simCache.set(k,simulate(rolesOf(n,l,sp),runs));return simCache.get(k)}
@@ -119,10 +127,13 @@ function drawAdv(){const A=advice(ms.sp,ms.n,ms.l),hasAl=Object.keys(ms.sp).some
 $('#adv').addEventListener('click',ev=>{const b=ev.target.closest('[data-tw]');if(!b)return;const x=$('#tw')._tw[+b.dataset.tw];ms.l=x.l;ms.sp={...x.sp};drawM()});
 $('#adv').addEventListener('click',ev=>{const b=ev.target.closest('[data-r]');if(!b)return;const id=b.dataset.r;ms.sp[id]=id==='massoni'?2:1;drawM()});
 $('#setup').addEventListener('click',ev=>{const b=ev.target.closest('[data-st]');if(b){ms[b.dataset.st]+= +b.dataset.d;drawM()}});
-$('#pick').addEventListener('click',ev=>{const km=ev.target.closest('[data-kmode]');if(km){delete ms.sp.cavaliere;delete ms.sp.cangiante;ms.sp[km.dataset.kmode]=1;return drawM()}
+$('#pick').addEventListener('click',ev=>{if(ev.target.closest('[data-sheet]'))return;const km=ev.target.closest('[data-kmode]');if(km){delete ms.sp.cavaliere;delete ms.sp.cangiante;ms.sp[km.dataset.kmode]=1;return drawM()}
   const b=ev.target.closest('[data-r]');if(!b)return;const id=b.dataset.r;if(id==='cavaliere'&&ms.sp.cangiante){delete ms.sp.cangiante;return drawM()}const c=ms.sp[id]||0;
   if(id==='massoni')ms.sp[id]=c===0?2:c===2?3:0;else ms.sp[id]=c?0:1;if(!ms.sp[id])delete ms.sp[id];
   if(ms.sp[id]&&(id==='cavaliere'||id==='cangiante'))delete ms.sp[id==='cavaliere'?'cangiante':'cavaliere'];drawM()});
+$('#mst').addEventListener('click',ev=>{const b=ev.target.closest('[data-s]');if(!b)return;mstep=+b.dataset.s;drawSteps();scrollTo(0,0)});
+$('#ptabs').addEventListener('click',ev=>{const b=ev.target.closest('[data-t]');if(!b)return;ptab=b.dataset.t;drawPick()});
+$('#mnext').addEventListener('click',()=>{if(mstep<3){mstep++;drawSteps();scrollTo(0,0)}else $('#mk').click()});
 $('#mk').addEventListener('click',()=>{const sp=[];for(const[id,c]of Object.entries(ms.sp)){const i=SP.findIndex(r=>r.id===id);for(let k=0;k<c;k++)sp.push(i)}
   const a=new Uint32Array(1);crypto.getRandomValues(a);const code=enc(ms.n,ms.l,a[0]%46656,sp);
   G=newState(deck(dec(code)).map(r=>r.id),st.get('serataNomi',[]));G.code=code;G.phase='lobby';SER.prepara(G.base);save();draw()});
@@ -146,7 +157,11 @@ function draw(){
   clearTimeout(timer);
   if(!G){$('#setup').hidden=false;$('#game').innerHTML='';return}
   $('#setup').hidden=true;
-  ({lobby:drawLobby,night:drawNight,mayor:drawMayor,dawn:drawDawn,day:drawDay,rosicone:drawRosicone,end:drawEnd})[G.phase]();save()}
+  ({lobby:drawLobby,night:drawNight,mayor:drawMayor,dawn:drawDawn,day:drawDay,rosicone:drawRosicone,end:drawEnd})[G.phase]();save();sceneNow()}
+// scena dipinta dietro l'interfaccia (css/tema.css): una per fase, caricata solo quando serve
+const SCN={lobby:'notte',night:'notte',mayor:'giorno',dawn:'alba',day:'giorno',rosicone:'forca',end:'giorno'};
+function scene(k){const s=document.getElementById('scene');if(!s||s.dataset.k===k)return;s.dataset.k=k;for(const b of s.querySelectorAll('.bg')){if(b.dataset.k===k&&!b.style.backgroundImage)b.style.backgroundImage=`url(img/sfondi/${k}.webp)`;b.classList.toggle('on',b.dataset.k===k)}}
+function sceneNow(){let k='notte';if(location.hash.slice(1)==='master'&&G){k=SCN[G.phase]||'notte';if(G.phase==='day'&&G.vote&&G.vote.stage&&G.vote.stage!=='talk')k='forca'}scene(k)}
 const succBox=()=>''; // se il sindaco muore non c'è successore: da quel momento tutti i voti valgono 1
 const hud=(t,s)=>`<div class="hud"><div><h2>${t}</h2><div class="mut">${s}</div></div><button type="button" id="quit">Esci</button></div>`;
 
@@ -412,7 +427,7 @@ function route(){let h=location.hash.slice(1);
   if(h.startsWith('entra=')){const c=h.slice(6);if(dec(c)){$('#code').value=fmt(c);$('#seat').value='';$('#mine').innerHTML='';$('#jerr').textContent='';setTimeout(()=>{$('#seat').focus();$('#jhint').hidden=false},150)}history.replaceState(null,'','#gioca');h='gioca'}
   const v=['gioca','master','regole'].includes(h)?h:'gioca';
   for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==v;
-  for(const a of document.querySelectorAll('nav a')){if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}}
+  for(const a of document.querySelectorAll('nav a')){if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')};sceneNow()}
 addEventListener('hashchange',route);route();drawM();drawR();
 if(G&&(!G.role||!dec(G.code||'')))G=null;draw();
 const mine=st.get('mine',null);if(mine&&dec(mine.code)){$('#code').value=fmt(mine.code);$('#seat').value=mine.seat;renderMine()}

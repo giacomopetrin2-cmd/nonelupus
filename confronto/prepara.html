@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NONè Lupus · Prepara la partita (v3)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   DUE LIVELLI
+   1) SCENA: un quadro dipinto per fase (notte, alba, giorno, forca, cimitero) che riempie lo schermo.
+      Vive: zoom lentissimo, nebbia che scorre, occhi che sbattono, luna che pulsa.
+   2) INTERFACCIA: inchiostro e ossa con il titolo che cola. Sta nella metà bassa, scura.
+   ========================================================= */
+:root{--ink:#120e1a;--ink2:#1d1628;--sangue:#d7263d;--osso:#f3e3b3;--carta:#fffaf0;--rosa:#ec5f8b;--mut:#c3c9de;
+ --disp:'Rubik Wet Paint',system-ui;--ui:'Rubik',system-ui,sans-serif;
+ --drip:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40'%3E%3Cpath d='M0 0H200V12C192 12 190 16 189 22C188 30 186 34 182 34S176 30 175 22C174 16 172 12 166 12H140C134 12 132 15 131 19S128 26 125 26S120 24 119 19S116 12 110 12H84C78 12 76 17 75 26S72 40 68 40S62 36 61 26S58 12 52 12H30C26 12 24 14 23 17S21 21 19 21S16 20 15 17S12 12 8 12H0Z'/%3E%3C/svg%3E")}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:#07070d}
+body{color:var(--carta);font:16px/1.5 var(--ui);display:flex;justify-content:center}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{position:relative;width:100%;max-width:430px;min-height:100vh;overflow:hidden;isolation:isolate}
+
+/* ---------- 1 · LA SCENA ---------- */
+.scene{position:fixed;top:0;width:100%;max-width:430px;height:100vh;z-index:-1;overflow:hidden;background:#0d1026}
+.scene .bg{position:absolute;inset:0;background:center top/cover no-repeat;opacity:0;transform:scale(1.08);transition:opacity 1.4s ease,transform 1.4s ease}
+.scene .bg.on{opacity:1;transform:scale(1);animation:kb 40s ease-in-out infinite alternate}
+@keyframes kb{to{transform:scale(1.07) translateY(-1.5%)}}
+.scene::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 30%,#0a0b1acc 62%,#07070df2 100%);pointer-events:none}
+/* nebbia che scorre */
+.fog{position:absolute;left:-50%;right:-50%;bottom:22%;height:26%;background:radial-gradient(40% 60% at 30% 60%,#b9c8ff22,transparent 70%),radial-gradient(35% 50% at 70% 40%,#b9c8ff1a,transparent 70%);filter:blur(6px);animation:fog 26s linear infinite;pointer-events:none}
+.fog.b{bottom:30%;opacity:.7;animation-duration:38s;animation-direction:reverse}
+@keyframes fog{to{transform:translateX(25%)}}
+/* occhi che sbattono: palpebre scure sopra gli occhi dipinti (solo nella notte) */
+.lid{position:absolute;width:5.4%;height:1.7%;margin:-.85% 0 0 -2.7%;background:#14172e;border-radius:50%;transform:scaleY(0);animation:blink 6s infinite;opacity:0;transition:opacity .8s}
+.night .lid{opacity:1}
+@keyframes blink{0%,90%,100%{transform:scaleY(0)}93%,96%{transform:scaleY(1)}}
+.glow{position:absolute;left:62.9%;top:12.1%;width:34%;aspect-ratio:1;margin:-17% 0 0 -17%;border-radius:50%;background:radial-gradient(circle,#e9f2ff33,transparent 65%);animation:pulse 5s ease-in-out infinite;opacity:0;transition:opacity 1s}
+.night .glow{opacity:1}
+@keyframes pulse{50%{transform:scale(1.15);opacity:.6}}
+/* braci delle torce (scena forca) */
+.ember{position:absolute;bottom:52%;width:4px;height:4px;border-radius:50%;background:#ffb347;box-shadow:0 0 6px #ff8a2a;opacity:0;animation:rise 3.5s linear infinite}
+.forca .ember{opacity:1}
+@keyframes rise{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-120px) translateX(10px);opacity:0}}
+
+/* ---------- 2 · L'INTERFACCIA: il linguaggio di "La mia carta" ovunque ----------
+   Rubik pieno, niente scritte che colano, colori: osso e inchiostro. Il rosso solo per morte e forca. */
+.tabs{position:sticky;top:0;z-index:50;display:flex;gap:4px;padding:6px;background:#000c;overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:none;padding:6px 11px;border-radius:99px;border:0;background:#fff1;color:#fff;font:600 13px var(--ui)}
+.tabs button[aria-current=true]{background:var(--osso);color:var(--ink)}
+.scr{display:none;padding:0 18px 110px;min-height:calc(100vh - 44px)}
+.scr.on{display:block;animation:up .6s cubic-bezier(.2,.9,.3,1) both}
+@keyframes up{from{opacity:0;transform:translateY(24px)}}
+.ey{margin:0 0 6px;font:800 12px var(--ui);letter-spacing:.16em;text-transform:uppercase;color:var(--mut);text-shadow:0 1px 4px #000}
+.h{margin:0 0 6px;font:900 40px/1.02 var(--ui);letter-spacing:-.01em;color:var(--carta);text-shadow:0 2px 12px #0008}
+.h.xl{font-size:52px}
+.mut{color:var(--mut)}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:99px;background:#120e1ad9;color:var(--osso);font:800 14px var(--ui)}
+.pill.bone{background:var(--osso);color:var(--ink)}
+.pill.red{background:var(--sangue);color:var(--carta)}
+.panel{background:#120e1ae6;border:1px solid #ffffff12;border-radius:26px;padding:20px;margin:0 0 16px}
+.panel p{margin:0}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;padding:0 22px;border:0;border-radius:99px;background:var(--osso);color:var(--ink);font:900 17px var(--ui);letter-spacing:.03em;text-transform:uppercase;box-shadow:0 6px 20px #0007;transition:transform .12s cubic-bezier(.3,1.6,.5,1)}
+.btn:active{transform:scale(.96)}
+.btn.ink{background:#120e1ae6;color:var(--osso);box-shadow:inset 0 0 0 2px #f3e3b333}
+.btn.red{background:var(--sangue);color:var(--carta)}
+.btn+.btn{margin-top:12px}
+.btn:focus-visible,.num:focus-visible,.vb:focus-visible{outline:3px solid var(--carta);outline-offset:3px}
+
+/* logo pulito: Rubik pieno, il teschio fa la O */
+.logo{text-align:center;margin:0 0 30px}
+.logo .l1{display:flex;align-items:center;justify-content:center;font:900 64px/1 var(--ui);color:var(--osso);text-shadow:0 4px 20px #000a}
+.logo .l1 svg{width:54px;height:60px;margin:0 2px;animation:wob 3s ease-in-out infinite}
+.logo .l1 .e{color:var(--sangue)}
+.logo .l2{font:900 84px/.9 var(--ui);letter-spacing:-.02em;color:var(--carta);text-shadow:0 4px 24px #000c}
+.logo p{margin:10px 0 0;font:600 15px var(--ui);color:var(--mut)}
+@keyframes wob{50%{transform:rotate(-8deg) translateY(-2px)}}
+
+/* narratore */
+.nar{display:flex;align-items:flex-end;gap:10px;margin:0 0 14px}
+.nar svg{flex:none;width:46px;height:51px}
+.bubble{position:relative;flex:1;background:var(--osso);color:var(--ink);border-radius:20px 20px 20px 6px;padding:11px 15px;font:600 15px/1.35 var(--ui)}
+.bubble::before{content:"";position:absolute;left:-8px;bottom:10px;border:9px solid transparent;border-right-color:var(--osso);border-left:0}
+.steps{display:flex;gap:6px;list-style:none;padding:0;margin:0 0 14px}
+.steps li{flex:1;text-align:center;padding:6px 0;border-radius:99px;background:#120e1ab3;font:700 12px var(--ui);color:var(--mut)}
+.steps .done{color:var(--carta)}.steps .now{background:var(--osso);color:var(--ink)}
+.nums{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:16px 0 18px}
+.num{aspect-ratio:1;border:0;border-radius:50%;background:#ffffff12;color:var(--osso);font:900 20px var(--ui);transition:transform .15s cubic-bezier(.3,1.6,.5,1)}
+.num.on{background:var(--osso);color:var(--ink);transform:scale(1.1)}
+
+/* voto: lista, niente facce */
+.votes{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:8px}
+.votes li{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;padding:8px 8px 8px 8px;border-radius:99px;background:#120e1ae0;transition:background .3s}
+.votes .n{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#ffffff14;color:var(--osso);font:900 16px var(--ui)}
+.votes b{font:800 17px var(--ui)}
+.votes .ct{display:flex;align-items:center;gap:6px}
+.vb{width:40px;height:40px;border:0;border-radius:50%;background:#ffffff14;color:var(--osso);font:900 20px var(--ui)}
+.votes .k{min-width:26px;text-align:center;font:900 20px var(--ui)}
+.votes li.top{background:var(--osso);color:var(--ink)}
+.votes li.top .n,.votes li.top .vb{background:#120e1a1c;color:var(--ink)}
+.votes li .bar{grid-column:2;height:4px;border-radius:9px;background:#ffffff14;overflow:hidden;margin-top:4px}
+.votes li .bar i{display:block;height:100%;background:var(--osso);width:var(--w);transition:width .4s}
+.votes li.top .bar{background:#120e1a1a}.votes li.top .bar i{background:var(--sangue)}
+
+/* la mia carta: coperta → girata → cosa fa */
+.lineup{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:none}
+.mini{flex:none;width:62px;text-align:center;font:700 11px var(--ui);text-shadow:0 1px 3px #000}
+.mini img{display:block;width:62px;height:93px;object-fit:cover;border-radius:10px;margin-bottom:4px;box-shadow:0 3px 10px #000a}
+.card{position:relative;width:min(70%,260px);aspect-ratio:2/3;margin:6px auto 16px;perspective:1200px}
+.card .in{position:relative;width:100%;height:100%;transition:transform .8s cubic-bezier(.3,1.2,.4,1);transform-style:preserve-3d}
+.card.info .in{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:22px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 14px 34px #000c}
+.front img{width:100%;height:100%;object-fit:cover}
+.txt{transform:rotateY(180deg);background:var(--osso);color:var(--ink);padding:18px 16px;overflow:auto}
+.txt h4{margin:0 0 2px;font:900 24px var(--ui)}
+.txt h5{margin:12px 0 2px;font:800 11px var(--ui);letter-spacing:.14em;text-transform:uppercase;color:#6b5d3b}
+.txt p{margin:0;font:400 14px/1.42 var(--ui)}
+.cover{position:absolute;inset:0;z-index:3;border-radius:22px;background:var(--ink);display:grid;place-items:center;align-content:center;gap:8px;color:var(--osso);box-shadow:0 14px 34px #000c;transform-origin:50% 50%;transition:transform .45s ease-in,opacity .01s .45s}
+.cover svg{width:80px}.cover b{font:900 24px var(--ui)}.cover small{font:600 13px var(--ui);color:var(--mut)}
+.card.open .cover{transform:rotateY(90deg);opacity:0;pointer-events:none}
+.card .in{transform:rotateY(-90deg)}
+.card.open .in{transform:rotateY(0);transition-delay:.45s}
+.card.open.info .in{transform:rotateY(180deg);transition-delay:0s}
+.note{font:600 13px var(--ui);color:var(--mut);text-align:center;margin:0;text-shadow:0 1px 4px #000}
+
+.res{list-style:none;padding:0;margin:0 0 20px;display:grid;gap:8px}
+.res li{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;padding:7px 14px 7px 7px;border-radius:99px;background:#120e1ae0}
+.res li img{width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:50% 25%}
+.res li b{font-weight:800}.res li span{font:600 13px var(--ui);opacity:.8}
+.res li.w{background:var(--osso);color:var(--ink)}
+
+.curtain{position:fixed;top:0;width:100%;max-width:430px;height:100vh;z-index:45;pointer-events:none;background:#07070d;opacity:0}
+.curtain.go{animation:dim .9s ease both}
+@keyframes dim{40%,60%{opacity:1}}
+.demo{position:fixed;right:max(12px,calc(50% - 203px));bottom:16px;z-index:60;padding:10px 14px;border-radius:99px;border:0;background:#000c;color:#fff;font:700 13px var(--ui)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ---------- PREPARA LA PARTITA: quattro passi, un pannello per passo, barra fissa in basso ---------- */
+.scene::after{background:linear-gradient(180deg,#0a0b1a40 0%,#0a0b1ad9 30%,#07070df5 60%)}
+.wrap{padding:0 16px 150px}
+.top{position:sticky;top:44px;z-index:30;padding:14px 0 10px;background:linear-gradient(#07070d00,#07070d 0)}
+.steps4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0;padding:0}
+.steps4 button{width:100%;border:0;border-radius:99px;padding:8px 0;white-space:nowrap;letter-spacing:-.01em;background:#120e1ad9;color:var(--mut);font:800 12px var(--ui)}
+.steps4 button i{font-style:normal;opacity:.6;margin-right:3px}
+@media (max-width:380px){.steps4 button{font-size:11px}}
+.steps4 button.done{color:var(--carta)}
+.steps4 button[aria-current=step]{background:var(--osso);color:var(--ink)}
+.pane{display:none}.pane.on{display:block;animation:up .45s cubic-bezier(.2,.9,.3,1) both}
+
+/* passo 1 */
+.big2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 12px}
+.cnt{background:#120e1ae6;border:1px solid #ffffff12;border-radius:26px;padding:16px 12px;text-align:center}
+.cnt .v{font:900 64px/1 var(--ui);color:var(--carta);margin:6px 0 10px}
+.cnt .v.l{color:#ff8f8f}
+.cnt .pm{display:flex;justify-content:center;gap:10px}
+.cnt .pm button{width:48px;height:48px;border:0;border-radius:50%;background:#ffffff14;color:var(--osso);font:900 24px var(--ui)}
+.hint{display:flex;gap:10px;align-items:center;background:#120e1ab3;border-radius:18px;padding:10px 14px;font:600 14px var(--ui);color:var(--mut)}
+.hint b{color:var(--carta)}
+
+/* passo 2: partite pronte, scorrono di lato */
+.rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:4px 16px 14px;scrollbar-width:none}
+.pre{flex:none;width:78%;scroll-snap-align:center;background:#120e1ae6;border:2px solid transparent;border-radius:26px;padding:16px;text-align:left;color:var(--carta);display:flex;flex-direction:column;gap:8px;transition:border-color .2s,transform .2s}
+.pre.on{border-color:var(--osso);transform:translateY(-3px)}
+.pre h3{margin:0;font:900 22px/1.1 var(--ui)}
+.pre p{margin:0;font:400 14px/1.4 var(--ui);color:var(--mut);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.faces{display:flex}
+.faces img{width:38px;height:38px;border-radius:50%;object-fit:cover;object-position:50% 22%;border:2px solid #120e1a;margin-right:-10px;background:#1b2a4a}
+.faces span{margin-left:16px;align-self:center;font:800 13px var(--ui);color:var(--mut)}
+.lv{display:inline-block;padding:3px 10px;border-radius:99px;font:800 12px var(--ui);background:#ffffff14}
+.lv.d1{background:#58b6a4;color:var(--ink)}.lv.d2{background:var(--osso);color:var(--ink)}.lv.d3{background:#e0524f;color:var(--carta)}
+.alt{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.alt .btn{min-height:48px;font-size:14px}
+
+/* passo 3: ruoli */
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#120e1ad9;border-radius:99px;padding:4px;margin:0 0 12px}
+.seg button{border:0;border-radius:99px;padding:9px 0;background:none;color:var(--mut);font:800 13px var(--ui)}
+.seg button[aria-selected=true]{background:var(--osso);color:var(--ink)}
+.seg button b{display:inline-block;min-width:18px;margin-left:4px;border-radius:99px;background:#120e1a22;font-size:11px;padding:1px 5px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 10px}
+.role{position:relative;border:0;background:none;padding:0;color:var(--carta);text-align:center;font:700 12px/1.2 var(--ui)}
+.role .art{position:relative;display:block;aspect-ratio:2/3;border-radius:16px;overflow:hidden;margin-bottom:6px;box-shadow:0 4px 14px #0009;transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
+.role .art img{width:100%;height:100%;object-fit:cover;filter:saturate(.75) brightness(.8);transition:filter .2s}
+.role.on .art{outline:3px solid var(--osso);outline-offset:2px;transform:scale(1.02)}
+.role.on .art img{filter:none}
+.role .ck{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:var(--osso);color:var(--ink);display:none;place-items:center;font:900 14px var(--ui)}
+.role.on .ck{display:grid}
+.role .inf{position:absolute;top:6px;left:6px;width:26px;height:26px;border-radius:50%;background:#120e1acc;color:var(--osso);display:grid;place-items:center;font:900 13px var(--ui)}
+.role .fd{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:1px}
+
+/* passo 4: controllo */
+.deck{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.deck .c{position:relative;width:calc((100% - 32px)/5)}
+.deck .c img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;box-shadow:0 3px 10px #0009}
+.deck .c b{position:absolute;right:-4px;top:-6px;min-width:22px;height:22px;border-radius:99px;background:var(--osso);color:var(--ink);font:900 12px/22px var(--ui);text-align:center;padding:0 5px}
+.deck .c small{display:block;text-align:center;font:700 10px var(--ui);margin-top:3px;color:var(--mut)}
+.meter{margin:4px 0 6px}
+.meter .bar{display:flex;height:16px;border-radius:99px;overflow:hidden;background:#ffffff14}
+.meter .bar i{display:block;background:#58b6a4;transition:width .6s cubic-bezier(.3,1,.3,1)}
+.meter .bar i+i{background:#e0524f}
+.meter .lab{display:flex;justify-content:space-between;font:800 14px var(--ui);margin-top:6px}
+.meter .lab span:first-child{color:#8fe0cf}.meter .lab span:last-child{color:#ff9d9d}
+.verd{font:900 24px var(--ui);margin:10px 0 4px}
+.tw{display:grid;gap:8px;margin:10px 0 0}
+.tw button{display:flex;justify-content:space-between;align-items:center;gap:10px;border:0;border-radius:16px;padding:12px 14px;background:#ffffff10;color:var(--carta);font:700 14px var(--ui);text-align:left}
+.tw button em{font-style:normal;font-weight:900;color:var(--osso)}
+.warn{margin:10px 0 0;padding:10px 14px;border-radius:16px;background:#e0524f22;color:#ffc2c2;font:600 13px var(--ui)}
+.mix{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.mix button{flex:none;display:flex;gap:8px;align-items:center;border:0;border-radius:99px;padding:5px 12px 5px 5px;background:#ffffff10;color:var(--carta);font:700 13px var(--ui)}
+.mix img{width:30px;height:30px;border-radius:50%;object-fit:cover;object-position:50% 22%}
+
+/* barra fissa in basso */
+.dock{position:fixed;bottom:0;width:100%;max-width:430px;z-index:40;padding:10px 14px calc(12px + env(safe-area-inset-bottom));background:#0b0912f2;border-radius:24px 24px 0 0;box-shadow:0 -10px 30px #000a}
+.dock .sum{display:flex;justify-content:space-between;align-items:center;font:800 13px var(--ui);color:var(--mut);margin:0 2px 8px}
+.dock .sum b{color:var(--carta)}
+.dock .mb{display:flex;align-items:center;gap:8px}
+.dock .mb i{display:block;width:70px;height:8px;border-radius:99px;background:linear-gradient(90deg,#58b6a4 var(--p),#e0524f var(--p))}
+.dock .btn{min-height:52px}
+
+/* scheda informativa del ruolo */
+.sheet{position:fixed;inset:0;z-index:70;display:none;align-items:flex-end;justify-content:center;background:#000a}
+.sheet.on{display:flex;animation:fade .2s both}
+@keyframes fade{from{opacity:0}}
+.sheet .box{width:100%;max-width:430px;max-height:82vh;overflow:auto;background:var(--osso);color:var(--ink);border-radius:28px 28px 0 0;padding:18px 18px 26px;animation:sl .35s cubic-bezier(.2,.9,.3,1) both}
+@keyframes sl{from{transform:translateY(100%)}}
+.sheet .hd{display:flex;gap:14px;align-items:center}
+.sheet .hd img{width:84px;aspect-ratio:2/3;object-fit:cover;border-radius:12px}
+.sheet h4{margin:0;font:900 26px var(--ui)}
+.sheet h5{margin:14px 0 2px;font:800 11px var(--ui);letter-spacing:.14em;text-transform:uppercase;color:#6b5d3b}
+.sheet p{margin:0;font:400 15px/1.45 var(--ui)}
+.sheet .btn{margin-top:16px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <filter id="wob"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter>
+ <symbol id="skull" viewBox="0 0 60 66"><path d="M30 3C14 3 4 14 4 29c0 9 4 15 9 19v9c0 3 2 5 5 5h24c3 0 5-2 5-5v-9c5-4 9-10 9-19C56 14 46 3 30 3z" fill="#ec5f8b" stroke="#120e1a" stroke-width="3.5"/><path d="M12 22c3-8 10-12 16-12" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/><ellipse cx="19" cy="31" rx="7" ry="8" fill="#120e1a"/><ellipse cx="41" cy="31" rx="7" ry="8" fill="#120e1a"/><path d="M30 38l-4 7h8z" fill="#120e1a"/><path d="M22 52v8M30 52v8M38 52v8" stroke="#120e1a" stroke-width="3" stroke-linecap="round"/></symbol>
+ <symbol id="moon" viewBox="0 0 60 60"><circle cx="30" cy="30" r="25" fill="#f3e3b3" stroke="#120e1a" stroke-width="3.5"/><circle cx="22" cy="24" r="5" fill="#d9c58e"/><circle cx="38" cy="38" r="3.5" fill="#d9c58e"/></symbol>
+ <symbol id="noose" viewBox="0 0 60 60"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="M8 56V6h40M8 16l10-10M40 6v12"/></g><ellipse cx="40" cy="30" rx="8" ry="11" fill="none" stroke="#d7263d" stroke-width="5"/></symbol>
+</svg>
+
+<div class="app">
+<div class="scene night" id="scene" aria-hidden="true">
+ <div class="bg" data-k="notte" style="background-image:url(../img/sfondi/notte.webp)"></div>
+ <div class="bg" data-k="alba"></div><div class="bg" data-k="giorno"></div><div class="bg" data-k="forca"></div><div class="bg" data-k="cimitero"></div>
+ <div class="glow"></div>
+ <i class="lid" style="left:17.1%;top:35.2%"></i><i class="lid" style="left:41.4%;top:36.1%;animation-delay:2.1s"></i><i class="lid" style="left:67.6%;top:42.7%;animation-delay:3.7s"></i><i class="lid" style="left:84%;top:43.4%;animation-delay:1.2s"></i>
+ <i class="ember" style="left:22%"></i><i class="ember" style="left:30%;animation-delay:1.2s"></i><i class="ember" style="left:70%;animation-delay:.6s"></i><i class="ember" style="left:78%;animation-delay:2s"></i>
+ <div class="fog"></div><div class="fog b"></div>
+</div>
+
+<nav class="tabs" aria-label="Mockup"><button aria-current="true">Prepara la partita</button><a href="spooky3.html" style="flex:none;padding:6px 11px;border-radius:99px;background:#fff1;color:#fff;font:600 13px Rubik;text-decoration:none">← altre schermate</a></nav>
+<div class="wrap">
+ <div style="height:13vh"></div>
+ <p class="ey">narratore</p>
+ <p class="h" style="margin-bottom:4px">Prepara la partita</p>
+ <div class="top"><ol class="steps4" id="st"></ol></div>
+
+ <section class="pane" id="p0">
+  <div class="big2">
+   <div class="cnt"><p class="ey">giocatori</p><p class="v" id="vn">10</p><div class="pm"><button data-a="n-" aria-label="un giocatore in meno">−</button><button data-a="n+" aria-label="un giocatore in più">+</button></div></div>
+   <div class="cnt"><p class="ey">lupi</p><p class="v l" id="vl">2</p><div class="pm"><button data-a="l-" aria-label="un lupo in meno">−</button><button data-a="l+" aria-label="un lupo in più">+</button></div></div>
+  </div>
+  <p class="hint" id="h0"></p>
+ </section>
+
+ <section class="pane" id="p1">
+  <p class="mut" style="margin:0 0 10px">Formazioni giocate davvero al Cerbero. Scorri e tocca.</p>
+  <div class="rail" id="rail"></div>
+  <div class="alt"><button class="btn ink" data-a="sugg">★ Consigliata</button><button class="btn ink" data-a="zero">Da zero</button></div>
+ </section>
+
+ <section class="pane" id="p2">
+  <div class="seg" role="tablist" id="seg"></div>
+  <div class="grid" id="grid"></div>
+ </section>
+
+ <section class="pane" id="p3">
+  <p class="ey">le carte di questa partita</p>
+  <div class="deck" id="deck"></div>
+  <div class="panel">
+   <p class="ey">chi vince più spesso</p>
+   <p class="verd" id="verd">…</p>
+   <div class="meter"><div class="bar"><i id="mv" style="width:50%"></i><i id="ml" style="width:50%"></i></div><div class="lab"><span id="tv">Villaggio</span><span id="tl">Lupi</span></div></div>
+   <p class="mut" style="font-size:12px" id="nt">stima su 600 partite simulate</p>
+   <div class="tw" id="tw"></div>
+   <div id="wr"></div>
+  </div>
+  <p class="ey">sta bene con</p>
+  <div class="mix" id="mix"></div>
+ </section>
+</div>
+
+<div class="dock">
+ <div class="sum"><span id="sm"></span><span class="mb"><i id="mbi" style="--p:50%"></i><b id="mbt">50%</b></span></div>
+ <button class="btn" id="next">Avanti</button>
+</div>
+
+<div class="sheet" id="sheet"><div class="box" id="sbox"></div></div>
+</div>
+
+<script type="module">
+import {R,RB,SP,DET} from '../js/ruoli.js?v=41';
+import {PRESETS,presetFor,presetWolves,suggest,simulate,rolesOf,tweaks,advice} from '../js/motore.js?v=41';
+const $=s=>document.querySelector(s);
+document.querySelector('.scene .bg[data-k=notte]').classList.add('on');
+const M={n:10,l:2,sp:{},step:0,pre:-1,tab:'l'};
+{const s=suggest(10);M.l=s.l;M.sp={...s.sp}}
+const STEPS=['Giocatori','Partita','Ruoli','Controllo'];
+const G=[['l','Con i Lupi',r=>r.f==='l'],['v','Villaggio',r=>r.f==='v'],['s','Solitari',r=>r.f==='s'||r.f==='x']];
+const fc={l:'#e0524f',v:'#58b6a4',s:'#c59bf2',x:'#c59bf2'};
+const nsp=()=>Object.values(M.sp).reduce((a,b)=>a+b,0);
+const img=id=>`../img/${id}.webp`;
+let simT,last=null;
+function sim(){clearTimeout(simT);simT=setTimeout(()=>{last=simulate(rolesOf(M.n,M.l,M.sp),600);dock();if(M.step==3)draw3()},60)}
+function dock(){const v=M.n-M.l-nsp();$('#sm').innerHTML=`<b>${M.l}</b> lupi · <b>${nsp()}</b> speciali · <b>${Math.max(0,v)}</b> villici`;
+ const p=last?Math.round(last.villaggio):50;$('#mbi').style.setProperty('--p',p+'%');$('#mbt').textContent=`villaggio ${p}%`;
+ $('#next').textContent=M.step<3?`Avanti · ${STEPS[M.step+1]}`:'Crea partita'}
+function steps(){$('#st').innerHTML=STEPS.map((s,i)=>`<li><button data-s="${i}" class="${i<M.step?'done':''}" ${i==M.step?'aria-current="step"':''}><i>${i+1}</i>${s}</button></li>`).join('');
+ document.querySelectorAll('.pane').forEach((p,i)=>p.classList.toggle('on',i==M.step))}
+function draw0(){$('#vn').textContent=M.n;$('#vl').textContent=M.l;const s=suggest(M.n);$('#h0').innerHTML=s.l==M.l?`✓ <span>Per <b>${M.n}</b> giocatori <b>${M.l} lupi</b> va bene. Il narratore non gioca.</span>`:`<span>Per <b>${M.n}</b> giocatori si consigliano <b>${s.l} lupi</b>.</span>`}
+function draw1(){const ok=PRESETS.map((P,i)=>[P,i]).filter(([P])=>M.n>=P.min&&M.n<=P.max);
+ $('#rail').innerHTML=ok.map(([P,i])=>{const sp=presetFor(P,M.n),ids=Object.keys(sp),l=presetWolves(P,M.n);
+  return `<button class="pre${M.pre==i?' on':''}" data-p="${i}"><div class="row"><span class="lv d${P.diff}">${['','Facile','Media','Difficile'][P.diff]}</span><span class="mut" style="font:700 12px Rubik">${l} lupi + ${ids.length} speciali</span></div><h3>${P.n}</h3><div class="faces">${['lupo',...ids].slice(0,6).map(id=>`<img src="${img(id)}" alt="" loading="lazy">`).join('')}</div><p>${P.d}</p></button>`}).join('')||'<p class="mut">Nessuna formazione pronta per questo numero.</p>'}
+function draw2(){$('#seg').innerHTML=G.map(([k,n,f])=>{const c=SP.filter(f).filter(r=>M.sp[r.id]).length;return `<button role="tab" aria-selected="${M.tab==k}" data-t="${k}">${n}${c?`<b>${c}</b>`:''}</button>`}).join('');
+ const f=G.find(g=>g[0]==M.tab)[2];
+ $('#grid').innerHTML=SP.filter(f).map(r=>`<button class="role${M.sp[r.id]?' on':''}" data-r="${r.id}"><span class="art"><img src="${img(r.id)}" alt="" loading="lazy"><span class="inf" data-i="${r.id}" aria-label="cosa fa ${r.n}">i</span><span class="ck">${M.sp[r.id]>1?M.sp[r.id]:'✓'}</span></span><span class="fd" style="background:${fc[r.f]}"></span>${r.n}</button>`).join('')}
+function draw3(){const v=Math.max(0,M.n-M.l-nsp());
+ $('#deck').innerHTML=[['lupo',M.l],...Object.entries(M.sp),['villico',v]].filter(x=>x[1]).map(([id,c])=>`<div class="c"><img src="${img(id)}" alt="" loading="lazy">${c>1?`<b>×${c}</b>`:''}<small>${RB[id].n}</small></div>`).join('');
+ if(last){const p=Math.round(last.villaggio),q=Math.round(last.lupi);$('#mv').style.width=p+'%';$('#ml').style.width=(100-p)+'%';$('#tv').textContent=`Villaggio ${p}%`;$('#tl').textContent=`Lupi e altri ${100-p}%`;
+  $('#verd').textContent=Math.abs(p-50)<=6?'Equilibrata':p<50?'Pende verso i cattivi':'Pende verso il villaggio';$('#nt').textContent=`stima su 600 partite simulate · partita media ${last.notti} notti`}
+ const T=tweaks(M.n,M.l,M.sp,300);$('#tw').innerHTML=T.best.length?`<p class="ey" style="margin:8px 0 0">per avvicinarla al 50/50</p>`+T.best.map((t,i)=>`<button data-tw="${i}">${t.label}<em>villaggio ${Math.round(t.s.villaggio)}%</em></button>`).join(''):'';
+ $('#tw').onclick=e=>{const b=e.target.closest('[data-tw]');if(!b)return;const t=T.best[+b.dataset.tw];M.l=t.l;M.sp={...t.sp};sim()};
+ const A=advice(M.sp,M.n,M.l);$('#wr').innerHTML=A.warn.map(w=>`<p class="warn">${w}</p>`).join('');
+ $('#mix').innerHTML=A.mix.map(m=>`<button data-r="${m.id}"><img src="${img(m.id)}" alt="">${RB[m.id].n} · <span class="mut" style="font-weight:600">${m.why}</span></button>`).join('')}
+function info(id){const r=RB[id],d=DET[id]||{};$('#sbox').innerHTML=`<div class="hd"><img src="${img(id)}" alt=""><div><h4>${r.n}</h4><p><b>${d.b||r.d}</b></p></div></div>${d.cosa?`<h5>Cosa fa</h5><p>${d.cosa}</p>`:''}${d.vinci?`<h5>Come vince</h5><p>${d.vinci}</p>`:''}${d.att?`<h5>Attenzione</h5><p>${d.att}</p>`:''}<button class="btn" data-x>${M.sp[id]?'Togli dalla partita':'Metti in partita'}</button>`;$('#sheet').dataset.r=id;$('#sheet').classList.add('on')}
+function all(){steps();[draw0,draw1,draw2,draw3][M.step]();dock()}
+document.addEventListener('click',e=>{const t=e.target;
+ const a=t.closest('[data-a]')?.dataset.a;
+ if(a=='n-'||a=='n+'){M.n=Math.min(35,Math.max(5,M.n+(a=='n+'?1:-1)));const s=suggest(M.n);M.l=s.l;sim();all();return}
+ if(a=='l-'||a=='l+'){M.l=Math.min(M.n-2,Math.max(1,M.l+(a=='l+'?1:-1)));sim();all();return}
+ if(a=='sugg'){const s=suggest(M.n);M.l=s.l;M.sp={...s.sp};M.pre=-1;sim();M.step=2;all();return}
+ if(a=='zero'){M.sp={};M.pre=-1;sim();M.step=2;all();return}
+ const s=t.closest('[data-s]');if(s){M.step=+s.dataset.s;all();scrollTo(0,0);return}
+ const p=t.closest('[data-p]');if(p){const P=PRESETS[+p.dataset.p];M.pre=+p.dataset.p;M.l=presetWolves(P,M.n);M.sp=presetFor(P,M.n);sim();all();return}
+ const tb=t.closest('[data-t]');if(tb){M.tab=tb.dataset.t;draw2();return}
+ const i=t.closest('[data-i]');if(i){info(i.dataset.i);return}
+ if(t.closest('[data-x]')){const id=$('#sheet').dataset.r;if(M.sp[id])delete M.sp[id];else M.sp[id]=id=='massoni'?2:1;$('#sheet').classList.remove('on');sim();all();return}
+ if(t.id=='sheet'){t.classList.remove('on');return}
+ const r=t.closest('.role[data-r]');if(r){const id=r.dataset.r;if(M.sp[id])delete M.sp[id];else M.sp[id]=id=='massoni'?2:1;M.pre=-1;sim();draw2();dock();return}
+ const mx=t.closest('.mix [data-r]');if(mx){info(mx.dataset.r);return}
+ if(t.id=='next'){if(M.step<3){M.step++;all();scrollTo(0,0)}else{t.textContent='✓ Partita creata (mockup)'}}
+});
+sim();all();
+</script>
+</body>
+</html>

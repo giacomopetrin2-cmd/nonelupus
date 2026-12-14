@@ -1,0 +1,160 @@
+/* NONè Lupus · tema "v3" (approvato da Giacomo il 14/12: app/confronto/spooky3.html e prepara.html)
+   Due livelli: la SCENA dipinta dietro (una per fase) e l'INTERFACCIA sopra (Rubik, osso e inchiostro).
+   Questo file si carica dopo gli stili in index.html e li sovrascrive. Le card dei ruoli (.tc, .mc, .dk, .dn)
+   restano identiche: qui si toccano solo i loro dintorni. */
+:root{--nero:#120e1a;--osso:#f3e3b3;--carta:#fffaf0;--sangue:#d7263d;--mut2:#c3c9de;--ui:Rubik,Inter,system-ui,sans-serif;--glass:#120e1ae6}
+
+/* ---------- la scena ---------- */
+html{background:#07070d}
+body{background:transparent;font-family:var(--ui)}
+#scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:#0d1026;pointer-events:none}
+#scene .bg{position:absolute;inset:0;background:center top/100% 100% no-repeat;opacity:0;transform:scale(1.06);transition:opacity 1.4s ease,transform 1.4s ease}
+#scene .bg.on{opacity:1;transform:scale(1);animation:kb 40s ease-in-out infinite alternate}
+@keyframes kb{to{transform:scale(1.07) translateY(-1.5%)}}
+#scene::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0a0b1a10 0%,#0a0b1a99 28%,#07070de6 52%,#07070df7 100%)}
+#scene .fog{position:absolute;left:-50%;right:-50%;bottom:30%;height:24%;background:radial-gradient(40% 60% at 30% 60%,#b9c8ff22,transparent 70%),radial-gradient(35% 50% at 70% 40%,#b9c8ff1a,transparent 70%);filter:blur(6px);animation:fog 26s linear infinite}
+@keyframes fog{to{transform:translateX(25%)}}
+#scene .lid{position:absolute;width:5.4%;height:1.7%;margin:-.85% 0 0 -2.7%;background:#14172e;border-radius:50%;transform:scaleY(0);opacity:0;transition:opacity .8s;animation:blink 6s infinite}
+#scene[data-k=notte] .lid{opacity:1}
+@keyframes blink{0%,90%,100%{transform:scaleY(0)}93%,96%{transform:scaleY(1)}}
+#scene .ember{position:absolute;bottom:58%;width:4px;height:4px;border-radius:50%;background:#ffb347;box-shadow:0 0 6px #ff8a2a;opacity:0;animation:rise 3.5s linear infinite}
+#scene[data-k=forca] .ember{opacity:1}
+@keyframes rise{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-120px) translateX(10px);opacity:0}}
+/* il quadro è 9:16: .fit lo copre tutto come background-size:cover, così occhi e braci restano sui punti giusti */
+#scene .fit{position:absolute;left:50%;top:0;width:max(100vw,56.25vh);aspect-ratio:9/16;transform:translateX(-50%)}
+
+/* ---------- tipografia: Rubik pieno ovunque tranne dentro le card ---------- */
+h1,h2,h3{font-family:var(--ui);font-weight:900;letter-spacing:-.01em;line-height:1.05}
+.tc h3,.tc .bk h4,.mc .nm,.dn{font-family:Bangers,Impact,sans-serif;font-weight:400;letter-spacing:.04em}
+.mut{color:var(--mut2)}
+
+/* ---------- testata: il logo sul quadro ---------- */
+header{background:none;border:0;overflow:visible}
+header svg{display:none}
+header .wrap{min-height:26vh;justify-content:flex-end;padding-bottom:6px}
+header h1{font:900 clamp(40px,11vw,56px)/1 var(--ui);color:var(--osso);text-shadow:0 4px 24px #000c;transform:none;letter-spacing:-.02em}
+
+/* ---------- barra in basso ---------- */
+nav{background:#0b0912f2;border-top:0;border-radius:24px 24px 0 0;box-shadow:0 -10px 30px #000a}
+nav a{font:800 12px var(--ui);letter-spacing:.04em;text-transform:uppercase;border-radius:99px}
+nav a[aria-current=page]{background:var(--osso);color:var(--nero)}
+
+/* ---------- pannelli ---------- */
+.box{background:var(--glass);border:1px solid #ffffff12;border-radius:26px;box-shadow:0 10px 30px #0006;padding:20px}
+.box h2{font:900 30px/1.05 var(--ui);color:var(--carta);letter-spacing:-.01em;margin-bottom:10px}
+details.box summary{font-weight:800}
+
+/* ---------- pulsanti: pillole ---------- */
+button{border:0;border-radius:16px;background:#ffffff14;color:var(--carta);box-shadow:none;font-family:var(--ui);font-weight:800;transition:transform .12s cubic-bezier(.3,1.6,.5,1),background .2s}
+button:active{transform:scale(.96);box-shadow:none}
+.pri,.big1{background:var(--osso);color:var(--nero);font:900 17px var(--ui);letter-spacing:.03em;text-transform:uppercase;min-height:54px;box-shadow:0 6px 20px #0007}
+.red{background:var(--sangue);color:var(--carta)}
+.pri,.red,.chip,.big1,.st button,.vr button,.cb button,.eye,.nav2 button,.tcb button{border-radius:99px}
+.pre{border-radius:22px;background:#120e1acc}
+.chip{border-radius:99px;box-shadow:none;background:#ffffff14;font:700 14px var(--ui)}
+.chip[aria-pressed=true],.chip.pri{background:var(--osso);color:var(--nero);text-transform:none;font:800 14px var(--ui);min-height:44px;box-shadow:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--carta);outline-offset:3px}
+
+/* ---------- campi ---------- */
+input[type=text],input[type=number]{background:#0b0912;border:1px solid #ffffff1f;border-radius:16px}
+select{background:#0b0912;border:1px solid #ffffff1f;border-radius:12px;color:var(--carta)}
+label{font-weight:700;color:var(--mut2)}
+
+/* ---------- numeri grandi ---------- */
+.st b,.sum b,.big,.vr b,.pp b,#clk,.pre b{font-family:var(--ui);font-weight:900;letter-spacing:-.01em}
+.sum div{background:#0b0912cc;border-radius:18px}
+.big{color:var(--osso);text-shadow:none;letter-spacing:.04em}
+.pre b{color:var(--carta)}
+.cnt{font-family:var(--ui);font-weight:900;border:0;box-shadow:0 3px 8px #0008}
+
+/* ---------- narratore ---------- */
+.hud h2{font:900 34px/1 var(--ui);color:var(--carta);text-shadow:0 2px 12px #0008}
+.say{background:var(--osso);color:var(--nero);border:0;border-radius:20px 20px 20px 6px;box-shadow:0 6px 20px #0006}
+.say::after{background:var(--osso);border:0;left:-8px;top:auto;bottom:10px;width:12px;height:12px;transform:skewY(-35deg)}
+.say.end{background:#d9dfea}.say.end::after{background:#d9dfea}
+.cap{background:#f3e3b3e6;border:0;border-radius:16px;box-shadow:none;transform:none}
+.ans{border:0;border-radius:16px}
+.sc{border:0;background:#ffffff14}.sc.now{background:var(--osso)}
+.pp{background:#120e1acc;box-shadow:none;border-radius:18px}
+.pp[aria-pressed=true],.pp.hov{background:var(--osso);color:var(--nero)}
+.pp .av{border:0;box-shadow:0 2px 6px #0008}
+.pp .pr{border-radius:99px}
+.ord li,.kmode,.knr,.prop label,.clock{background:#0b0912cc;border-radius:16px}
+#clk{color:var(--osso)}
+.win h3{font:900 46px/1 var(--ui);color:var(--osso);text-shadow:0 4px 24px #000c}
+
+/* voto: righe a pillola come nel mockup */
+.vr{background:#120e1ae0;border-radius:99px;padding:6px 6px 6px 16px}
+.vr button{width:44px;height:44px;min-height:0;border-radius:50%}
+
+/* ---------- morte (#fx) ---------- */
+#fx{background:#07070df0}
+#fx .dc h3{font:900 clamp(40px,11vw,60px)/1 var(--ui);color:var(--carta);text-shadow:0 4px 24px #000}
+#fx .stamp{font:900 36px var(--ui);border-radius:10px}
+
+/* ---------- copertura della card (retro uguale per tutti) ---------- */
+.cover{border:0;box-shadow:0 14px 34px #000c;background:radial-gradient(circle at 50% 38%,var(--moon) 0 54px,#f3e3b330 55px 80px,transparent 110px),var(--nero)}
+.cover::before{border:2px dashed #f3e3b333}
+.cover .lg{font:900 40px var(--ui);color:var(--osso)}
+
+/* ---------- toast e scheda ---------- */
+#toast{border:0;box-shadow:0 8px 24px #000a;font-family:var(--ui)}
+#sheet{background:#07070dee}
+
+/* segmenti della pre-partita */
+.seg{background:transparent}
+
+@media (prefers-reduced-motion:reduce){#scene .bg.on,#scene .fog,#scene .lid,#scene .ember{animation:none}}
+
+/* ---------- preparazione in 4 passi (mockup app/confronto/prepara.html) ---------- */
+#setup{padding-bottom:150px}
+.ptitle{font:900 34px/1.05 var(--ui);color:var(--carta);text-shadow:0 2px 12px #0008;margin:0 0 12px}
+.steps4{position:sticky;top:0;z-index:6;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0 -16px 14px;padding:10px 16px;background:linear-gradient(#07070df2,#07070dcc)}
+.steps4 button{width:100%;min-height:36px;padding:0;border-radius:99px;background:#120e1ad9;color:var(--mut2);font:800 12px var(--ui);white-space:nowrap}
+.steps4 button i{font-style:normal;opacity:.6;margin-right:3px}
+.steps4 button.done{color:var(--carta)}
+.steps4 button[aria-current=step]{background:var(--osso);color:var(--nero)}
+@media (max-width:370px){.steps4 button{font-size:11px}.steps4 button i{display:none}}
+#setup .pane{display:none}#setup .pane.on{display:block;animation:pup .4s cubic-bezier(.2,.9,.3,1) both}
+@keyframes pup{from{opacity:0;transform:translateY(14px)}}
+.big2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cnt2{background:var(--glass);border:1px solid #ffffff12;border-radius:26px;padding:16px 10px;text-align:center}
+.cnt2 label{margin:0;font:800 12px var(--ui);letter-spacing:.14em;text-transform:uppercase}
+.cnt2 b{display:block;font:900 64px/1.1 var(--ui);color:var(--carta);margin:4px 0 10px}.cnt2 b.l{color:#ff8f8f}
+.pm{display:flex;justify-content:center;gap:10px}.pm button{width:48px;height:48px;min-height:0;padding:0;border-radius:50%;font-size:24px;font-weight:900}
+.hint{background:#120e1ab3;border-radius:18px;padding:12px 14px;font-weight:600;color:var(--mut2)}
+#presets{display:block}
+.rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:4px 16px 14px;scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+.rail .pre{flex:none;width:80%;scroll-snap-align:center;border:2px solid transparent;border-radius:26px;padding:16px;gap:8px;background:var(--glass)}
+.rail .pre:active{border-color:var(--osso)}
+.pre .row1{display:flex;justify-content:space-between;align-items:center;width:100%;gap:8px}.pre .row1 small{color:var(--mut2);font-weight:700}
+.lvd{font-style:normal;font:800 12px var(--ui);padding:3px 10px;border-radius:99px;background:var(--osso);color:var(--nero)}.lvd.d1{background:#58b6a4}.lvd.d3{background:#e0524f;color:var(--carta)}
+.pre b{font-size:22px;line-height:1.1}
+.pre .faces{display:flex}.pre .faces img{width:36px;height:36px;border-radius:50%;object-fit:cover;object-position:50% 22%;border:2px solid #120e1a;margin-right:-10px;background:#1b2a4a}
+.pre .mut{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.alt2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#120e1ad9;border-radius:99px;padding:4px;margin:0 0 14px}
+.seg3 button{min-height:38px;padding:0;border-radius:99px;background:none;color:var(--mut2);font:800 13px var(--ui)}
+.seg3 button[aria-selected=true]{background:var(--osso);color:var(--nero)}
+.seg3 button b{margin-left:5px;padding:1px 6px;border-radius:99px;background:#120e1a26;font-size:11px}
+.rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px}
+.rt{position:relative;padding:0;min-height:0;background:none;color:var(--carta);font:700 12px/1.2 var(--ui);text-align:center}
+.rt .art{position:relative;display:block;aspect-ratio:2/3;border-radius:16px;overflow:hidden;margin-bottom:6px;box-shadow:0 4px 14px #0009;background:#1b2a4a}
+.rt .art img{width:100%;height:100%;object-fit:cover;opacity:.7;transition:opacity .2s}
+.rt[aria-pressed=true] .art{outline:3px solid var(--osso);outline-offset:2px}
+.rt[aria-pressed=true] .art img{opacity:1}
+.rt .rck{position:absolute;top:6px;right:6px;min-width:26px;height:26px;padding:0 5px;border-radius:99px;background:var(--osso);color:var(--nero);display:none;place-items:center;font:900 13px var(--ui)}
+.rt[aria-pressed=true] .rck{display:grid}
+.rt .inf{position:absolute;top:6px;left:6px;width:30px;height:30px;border-radius:50%;background:#120e1acc;color:var(--osso);display:grid;place-items:center;font:900 14px var(--ui)}
+#setup #mk{display:none}
+.mdock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom));z-index:39;width:min(100%,760px);padding:10px 14px 12px;background:#0b0912f2;border-radius:24px 24px 0 0;box-shadow:0 -10px 30px #000a}
+.msum{display:flex;justify-content:space-between;align-items:center;gap:8px;font:700 13px var(--ui);color:var(--mut2);margin:0 2px 8px}.msum b{color:var(--carta)}
+.mb{display:flex;align-items:center;gap:6px;white-space:nowrap}.mb i{display:block;width:56px;height:8px;border-radius:99px;background:linear-gradient(90deg,#58b6a4 var(--p),#e0524f var(--p))}
+#mnext{width:100%}
+
+/* ritocchi trovati nella partita di prova */
+.stp{flex-wrap:wrap}.stp>.say{flex-basis:100%;margin-left:10px}
+.cb button{white-space:nowrap}
+.stp>div:not(.tok):not(.say){flex:1 1 0}
+.nav2 .pri,.nav2 .red{font-size:15px;letter-spacing:0}

@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NONè Lupus · Spooky v2 (sfondi dipinti)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Wet+Paint&family=Rubik:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   DUE LIVELLI
+   1) SCENA: un quadro dipinto per fase (notte, alba, giorno, forca, cimitero) che riempie lo schermo.
+      Vive: zoom lentissimo, nebbia che scorre, occhi che sbattono, luna che pulsa.
+   2) INTERFACCIA: inchiostro e ossa con il titolo che cola. Sta nella metà bassa, scura.
+   ========================================================= */
+:root{--ink:#120e1a;--ink2:#1d1628;--sangue:#d7263d;--osso:#f3e3b3;--carta:#fffaf0;--rosa:#ec5f8b;--mut:#c3c9de;
+ --disp:'Rubik Wet Paint',system-ui;--ui:'Rubik',system-ui,sans-serif;
+ --drip:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40'%3E%3Cpath d='M0 0H200V12C192 12 190 16 189 22C188 30 186 34 182 34S176 30 175 22C174 16 172 12 166 12H140C134 12 132 15 131 19S128 26 125 26S120 24 119 19S116 12 110 12H84C78 12 76 17 75 26S72 40 68 40S62 36 61 26S58 12 52 12H30C26 12 24 14 23 17S21 21 19 21S16 20 15 17S12 12 8 12H0Z'/%3E%3C/svg%3E")}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:#07070d}
+body{color:var(--carta);font:16px/1.5 var(--ui);display:flex;justify-content:center}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{position:relative;width:100%;max-width:430px;min-height:100vh;overflow:hidden;isolation:isolate}
+
+/* ---------- 1 · LA SCENA ---------- */
+.scene{position:fixed;top:0;width:100%;max-width:430px;height:100vh;z-index:-1;overflow:hidden;background:#0d1026}
+.scene .bg{position:absolute;inset:0;background:center top/cover no-repeat;opacity:0;transform:scale(1.08);transition:opacity 1.4s ease,transform 1.4s ease}
+.scene .bg.on{opacity:1;transform:scale(1);animation:kb 40s ease-in-out infinite alternate}
+@keyframes kb{to{transform:scale(1.07) translateY(-1.5%)}}
+.scene::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 30%,#0a0b1acc 62%,#07070df2 100%);pointer-events:none}
+/* nebbia che scorre */
+.fog{position:absolute;left:-50%;right:-50%;bottom:22%;height:26%;background:radial-gradient(40% 60% at 30% 60%,#b9c8ff22,transparent 70%),radial-gradient(35% 50% at 70% 40%,#b9c8ff1a,transparent 70%);filter:blur(6px);animation:fog 26s linear infinite;pointer-events:none}
+.fog.b{bottom:30%;opacity:.7;animation-duration:38s;animation-direction:reverse}
+@keyframes fog{to{transform:translateX(25%)}}
+/* occhi che sbattono: palpebre scure sopra gli occhi dipinti (solo nella notte) */
+.lid{position:absolute;width:5.4%;height:1.7%;margin:-.85% 0 0 -2.7%;background:#14172e;border-radius:50%;transform:scaleY(0);animation:blink 6s infinite;opacity:0;transition:opacity .8s}
+.night .lid{opacity:1}
+@keyframes blink{0%,90%,100%{transform:scaleY(0)}93%,96%{transform:scaleY(1)}}
+.glow{position:absolute;left:62.9%;top:12.1%;width:34%;aspect-ratio:1;margin:-17% 0 0 -17%;border-radius:50%;background:radial-gradient(circle,#e9f2ff33,transparent 65%);animation:pulse 5s ease-in-out infinite;opacity:0;transition:opacity 1s}
+.night .glow{opacity:1}
+@keyframes pulse{50%{transform:scale(1.15);opacity:.6}}
+/* braci delle torce (scena forca) */
+.ember{position:absolute;bottom:52%;width:4px;height:4px;border-radius:50%;background:#ffb347;box-shadow:0 0 6px #ff8a2a;opacity:0;animation:rise 3.5s linear infinite}
+.forca .ember{opacity:1}
+@keyframes rise{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-120px) translateX(10px);opacity:0}}
+
+/* ---------- 2 · L'INTERFACCIA ---------- */
+.tabs{position:sticky;top:0;z-index:50;display:flex;gap:4px;padding:6px;background:#000c;overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:none;padding:6px 11px;border-radius:99px;border:0;background:#fff1;color:#fff;font:600 13px var(--ui)}
+.tabs button[aria-current=true]{background:var(--osso);color:var(--ink)}
+.scr{display:none;padding:0 18px 120px;min-height:calc(100vh - 44px)}
+.scr.on{display:block;animation:up .6s cubic-bezier(.2,.9,.3,1) both}
+@keyframes up{from{opacity:0;transform:translateY(24px)}}
+.spacer{height:38vh}
+.drip{position:relative}
+.drip::after{content:"";position:absolute;left:var(--di,0);right:var(--di,0);top:calc(100% - 1px);height:var(--dh,24px);background:var(--dc,currentColor);-webkit-mask:var(--drip) var(--dx,0) 0/var(--dw,200px) 100% repeat-x;mask:var(--drip) var(--dx,0) 0/var(--dw,200px) 100% repeat-x;transform-origin:top;animation:cola 1.2s cubic-bezier(.3,.7,.2,1) both;pointer-events:none}
+@keyframes cola{from{transform:scaleY(.1)}}
+/* tratto a mano: bordo che trema leggermente */
+.hand{position:relative}
+.hand::before{content:"";position:absolute;inset:-3px;border:3px solid var(--hc,#f3e3b355);border-radius:inherit;filter:url(#wob);pointer-events:none}
+
+.ey{margin:0 0 4px;font:800 12px var(--ui);letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+.t{font:400 40px/.95 var(--disp);margin:0 0 6px;color:var(--osso);text-shadow:0 3px 0 #000a}
+.t.red{color:var(--sangue)}
+
+.panel{--dc:#120e1aee;--di:18px;background:#120e1aee;border-radius:28px 30px 20px 24px;padding:20px;margin:0 0 40px}
+.btn{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;padding:0 24px;border:0;border-radius:99px;background:var(--osso);color:var(--ink);font:900 18px var(--ui);letter-spacing:.04em;text-transform:uppercase;box-shadow:0 5px 0 #0008;transition:transform .12s cubic-bezier(.3,1.6,.5,1)}
+.btn:active{transform:scale(.95)}
+.btn.blood{--dc:var(--sangue);--dh:16px;--dw:150px;--dx:40px;--di:28px;background:var(--sangue);color:var(--carta);box-shadow:0 6px 24px #d7263d66}
+.btn.ink{background:var(--ink);color:var(--osso);box-shadow:inset 0 0 0 2px #f3e3b333}
+.btn+.btn{margin-top:12px}
+.tilt{transform:rotate(-1.2deg)}.tilt2{transform:rotate(1deg)}
+.btn:focus-visible,.num:focus-visible,.seat:focus-visible{outline:3px solid var(--carta);outline-offset:3px}
+
+/* logo: ossa sopra, sangue sotto */
+.logo{text-align:center;transform:rotate(-4deg);margin:0 0 26px}
+.logo .l1{display:flex;align-items:flex-end;justify-content:center;font:400 72px/.9 var(--disp)}
+.logo .l2{font:400 96px/.85 var(--disp)}
+.bleed{position:relative;display:inline-block;color:var(--osso);text-shadow:0 4px 0 #0009}
+.bleed::after{content:attr(data-t);position:absolute;inset:0;color:var(--sangue);clip-path:inset(56% -10% -40% -10%);text-shadow:none}
+.logo .e{color:var(--sangue);font-size:.8em}
+.logo svg{width:56px;height:62px;margin:0 2px 4px;animation:wob 3s ease-in-out infinite}
+@keyframes wob{50%{transform:rotate(-8deg) translateY(-2px)}}
+
+/* il narratore: teschio che parla in un fumetto */
+.nar{display:flex;align-items:flex-end;gap:10px;margin:0 0 18px}
+.nar svg{flex:none;width:58px;height:64px;animation:talk .5s ease-in-out 4 alternate}
+@keyframes talk{to{transform:translateY(-3px) rotate(-4deg)}}
+.bubble{position:relative;flex:1;background:var(--osso);color:var(--ink);border-radius:22px 22px 22px 6px;padding:12px 16px;font:600 16px/1.35 var(--ui)}
+.bubble b{font-weight:900}
+.bubble::before{content:"";position:absolute;left:-9px;bottom:10px;border:10px solid transparent;border-right-color:var(--osso);border-left:0}
+
+/* nastro a coda di rondine */
+.ribbon{display:block;margin:0 -10px 22px;filter:drop-shadow(0 4px 0 #000a)}
+.ribbon span{display:block;background:var(--sangue);color:var(--carta);text-align:center;font:400 44px/1 var(--disp);padding:12px 40px 14px;clip-path:polygon(0 0,100% 0,95% 50%,100% 100%,0 100%,5% 50%);animation:bam .7s cubic-bezier(.2,1.7,.4,1) both}
+@keyframes bam{from{transform:scale(.3) rotate(-6deg)}}
+
+/* pergamena + sigillo di cera */
+.parch{position:relative;background:radial-gradient(circle at 30% 20%,#fff6db,var(--osso) 55%,#e2cc93);color:var(--ink);padding:26px 22px 22px;margin:34px 0 28px;border-radius:6px;transform:rotate(-1.2deg);box-shadow:0 10px 30px #000a;clip-path:polygon(0 2%,8% 0,20% 1.5%,34% 0,50% 1%,66% 0,80% 1.5%,92% 0,100% 2%,99% 30%,100% 60%,98.5% 100%,88% 98.5%,72% 100%,55% 98.5%,38% 100%,20% 98.5%,6% 100%,0 98%,1% 60%)}
+.parch .t{color:var(--ink);text-shadow:none}
+.parch p{margin:0}
+.seal{position:absolute;z-index:2;right:14px;bottom:-6px;width:62px;height:62px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff5a6c,var(--sangue) 45%,#8d0f22);display:grid;place-items:center;box-shadow:0 3px 0 #0006;transform:rotate(12deg)}
+.seal svg{width:34px;height:38px}
+.pw{position:relative}.pw .parch{margin-top:44px}.perch{position:absolute;top:-6px;left:26px;width:56px;height:62px;z-index:2;animation:wob 3s ease-in-out infinite}
+
+/* numeri e gettoni */
+.nums{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:16px 0 20px}
+.num{aspect-ratio:1;border:0;border-radius:50%;background:#ffffff12;color:var(--osso);font:900 20px var(--ui);transition:transform .15s cubic-bezier(.3,1.6,.5,1)}
+.num.on{background:var(--sangue);color:var(--carta);transform:scale(1.12)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 14px;border-radius:99px;background:#120e1acc;color:var(--osso);font:800 14px var(--ui)}
+.pill.bone{background:var(--osso);color:var(--ink)}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+
+/* il cerchio del villaggio (voto) */
+.ring{position:relative;width:min(100%,340px);aspect-ratio:1;margin:0 auto 18px}
+.ring .mid{position:absolute;inset:30%;display:grid;place-items:center;text-align:center}
+.ring .mid svg{width:70px;height:70px;color:var(--osso)}
+.seat{position:absolute;left:50%;top:50%;width:58px;margin:-29px;border:0;background:none;padding:0;transform:rotate(calc(var(--i)*36deg)) translateY(-138px) rotate(calc(var(--i)*-36deg));display:flex;flex-direction:column;align-items:center}
+.tok{position:relative;width:52px;height:52px;border-radius:50%;background:var(--osso);color:var(--ink);display:grid;place-items:center;font:900 20px var(--ui);box-shadow:0 4px 0 #000a;transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
+.seat small{font:700 11px var(--ui);color:var(--carta);text-shadow:0 1px 3px #000}
+.seat.dead .tok{background:#2a2235;color:transparent}.seat.dead .tok svg{position:absolute;width:30px}
+.seat.v .tok{background:var(--sangue);color:var(--carta)}
+.seat.v .tok::after{content:attr(data-v);position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--osso);font:900 12px/22px var(--ui);text-align:center}
+.seat.top .tok{transform:scale(1.18)}
+
+/* la mia carta */
+.lineup{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:none}
+.mini{flex:none;width:62px;text-align:center;font:700 11px var(--ui);text-shadow:0 1px 3px #000}
+.mini img{display:block;width:62px;height:93px;object-fit:cover;border-radius:10px;margin-bottom:4px;box-shadow:0 3px 0 #000a}
+.card{width:min(70%,260px);aspect-ratio:2/3;margin:6px auto 18px;perspective:1200px;cursor:pointer}
+.card .in{position:relative;width:100%;height:100%;transition:transform .9s cubic-bezier(.3,1.3,.4,1);transform-style:preserve-3d}
+.card.flip .in{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:22px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 12px 30px #000c}
+.back{background:var(--ink);display:grid;place-items:center;align-content:center;gap:8px;color:var(--osso)}
+.back svg{width:80px}.back p{margin:0;font:400 28px var(--disp)}
+.front{transform:rotateY(180deg)}.front img{width:100%;height:100%;object-fit:cover}
+.note{font:600 13px var(--ui);color:var(--mut);text-align:center;margin:0}
+
+.res{list-style:none;padding:0;margin:0 0 26px;display:grid;gap:8px}
+.res li{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;padding:7px 14px 7px 7px;border-radius:99px;background:#120e1add}
+.res li img{width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:50% 25%}
+.res li.w{background:var(--osso);color:var(--ink)}
+.res li span{font:600 13px var(--ui);opacity:.8}
+
+.curtain{position:fixed;top:0;width:100%;max-width:430px;height:130vh;transform:translateY(-135%);z-index:45;pointer-events:none;--dc:var(--ink);--dh:90px;--dw:420px;background:var(--ink)}
+.curtain.red{--dc:var(--sangue);background:var(--sangue)}
+.curtain.go{animation:sip 1s cubic-bezier(.6,0,.3,1) both}
+@keyframes sip{0%{transform:translateY(-135%)}45%,55%{transform:translateY(-8%)}100%{transform:translateY(110%)}}
+.curtain::after{animation:none}
+.demo{position:fixed;right:max(12px,calc(50% - 203px));bottom:16px;z-index:60;padding:10px 14px;border-radius:99px;border:0;background:#000c;color:#fff;font:700 13px var(--ui)}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.curtain{display:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <filter id="wob"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter>
+ <symbol id="skull" viewBox="0 0 60 66"><path d="M30 3C14 3 4 14 4 29c0 9 4 15 9 19v9c0 3 2 5 5 5h24c3 0 5-2 5-5v-9c5-4 9-10 9-19C56 14 46 3 30 3z" fill="#ec5f8b" stroke="#120e1a" stroke-width="3.5"/><path d="M12 22c3-8 10-12 16-12" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/><ellipse cx="19" cy="31" rx="7" ry="8" fill="#120e1a"/><ellipse cx="41" cy="31" rx="7" ry="8" fill="#120e1a"/><path d="M30 38l-4 7h8z" fill="#120e1a"/><path d="M22 52v8M30 52v8M38 52v8" stroke="#120e1a" stroke-width="3" stroke-linecap="round"/></symbol>
+ <symbol id="moon" viewBox="0 0 60 60"><circle cx="30" cy="30" r="25" fill="#f3e3b3" stroke="#120e1a" stroke-width="3.5"/><circle cx="22" cy="24" r="5" fill="#d9c58e"/><circle cx="38" cy="38" r="3.5" fill="#d9c58e"/></symbol>
+ <symbol id="noose" viewBox="0 0 60 60"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="M8 56V6h40M8 16l10-10M40 6v12"/></g><ellipse cx="40" cy="30" rx="8" ry="11" fill="none" stroke="#d7263d" stroke-width="5"/></symbol>
+</svg>
+
+<div class="app">
+<div class="scene night" id="scene" aria-hidden="true">
+ <div class="bg" data-k="notte" style="background-image:url(../img/sfondi/notte.webp)"></div>
+ <div class="bg" data-k="alba"></div><div class="bg" data-k="giorno"></div><div class="bg" data-k="forca"></div><div class="bg" data-k="cimitero"></div>
+ <div class="glow"></div>
+ <i class="lid" style="left:17.1%;top:35.2%"></i><i class="lid" style="left:41.4%;top:36.1%;animation-delay:2.1s"></i><i class="lid" style="left:67.6%;top:42.7%;animation-delay:3.7s"></i><i class="lid" style="left:84%;top:43.4%;animation-delay:1.2s"></i>
+ <i class="ember" style="left:22%"></i><i class="ember" style="left:30%;animation-delay:1.2s"></i><i class="ember" style="left:70%;animation-delay:.6s"></i><i class="ember" style="left:78%;animation-delay:2s"></i>
+ <div class="fog"></div><div class="fog b"></div>
+</div>
+
+<nav class="tabs" aria-label="Schermate del mockup"></nav>
+
+<section class="scr" id="s-start">
+ <div class="spacer" style="height:44vh"></div>
+ <div class="logo">
+  <div class="l1"><span class="bleed" data-t="N">N</span><svg aria-hidden="true"><use href="#skull"/></svg><span class="bleed" data-t="N">N</span><span class="e">è</span></div>
+  <div class="l2"><span class="bleed" data-t="Lupus">Lupus</span></div>
+ </div>
+ <button class="btn blood drip tilt">Crea partita</button>
+ <button class="btn ink tilt2" style="margin-top:26px">Entro con un codice</button>
+</section>
+
+<section class="scr" id="s-notte">
+ <div class="spacer"></div>
+ <div class="row" style="margin-bottom:14px"><span class="pill">🌙 Notte 2</span><span class="pill bone">10 vivi</span></div>
+ <div class="nar"><svg aria-hidden="true"><use href="#skull"/></svg><div class="bubble">Shhh… <b>tutti dormono.</b> Si sveglia solo il Veggente.</div></div>
+ <div class="panel drip hand">
+  <p class="ey">tocca al</p>
+  <p class="t" style="font-size:56px">Veggente</p>
+  <p style="margin:0">Chiama il posto che vuole scoprire, poi mostragli il pollice.</p>
+  <div class="nums" id="nums"></div>
+  <button class="btn blood">Fatto, avanti</button>
+ </div>
+</section>
+
+<section class="scr" id="s-alba">
+ <div class="spacer" style="height:30vh"></div>
+ <div class="ribbon"><span>È alba</span></div>
+ <div class="pw"><svg class="perch" aria-hidden="true"><use href="#skull"/></svg><div class="parch">
+  <p class="ey" style="color:#6b5d3b">stanotte è morto</p>
+  <p class="t" style="font-size:46px">#4 · Marco</p>
+  <p>Il suo ruolo resta nascosto. Può guardare, ma non parlare.</p>
+  <div class="seal"><svg aria-hidden="true"><use href="#skull"/></svg></div>
+ </div></div>
+ <button class="btn ink">Si apre la discussione</button>
+</section>
+
+<section class="scr" id="s-voto">
+ <div class="spacer" style="height:14vh"></div>
+ <div class="row" style="margin-bottom:10px"><span class="pill">☀ Giorno 3</span><span class="pill bone">4:30</span></div>
+ <p class="t" style="text-align:center;font-size:44px">Chi va sulla forca?</p>
+ <div class="ring" id="ring"><div class="mid"><div><svg aria-hidden="true"><use href="#noose"/></svg><p class="ey" style="margin:4px 0 0;color:var(--osso)">tocca chi voti</p></div></div></div>
+ <button class="btn blood drip">Impicca #7 Sofia</button>
+</section>
+
+<section class="scr" id="s-carta">
+ <div class="spacer" style="height:22vh"></div>
+ <div class="row" style="margin-bottom:12px"><span class="pill bone">Posto 4 · Marco</span><span class="pill" id="cst">In attesa</span></div>
+ <p class="ey">in gioco stasera</p>
+ <div class="lineup" id="lineup"></div>
+ <div class="card" id="card"><div class="in">
+  <div class="face back"><svg viewBox="0 0 60 60" aria-hidden="true"><use href="#moon"/></svg><p>NONè Lupus</p><span class="note">la tua carta</span></div>
+  <div class="face front"><img src="../img/veggente.webp" alt="Veggente" width="300" height="450"></div>
+ </div></div>
+ <button class="btn ink" id="avvia">Simula: il narratore avvia</button>
+</section>
+
+<section class="scr" id="s-morto">
+ <div class="spacer" style="height:34vh"></div>
+ <div class="pw"><svg class="perch" aria-hidden="true" style="left:auto;right:30px;top:-40px"><use href="#skull"/></svg><div class="parch" style="transform:rotate(1.4deg)">
+  <p class="t" style="font-size:54px">Sei morto</p>
+  <p style="font-weight:600">Puoi guardare la partita, ma da ora non parli più. Il tuo ruolo lo scopriranno alla fine.</p>
+ </div></div>
+ <p class="note">Schermata sul telefono del giocatore: uguale per chiunque muoia, di notte o alla forca.</p>
+</section>
+
+<section class="scr" id="s-fine">
+ <div class="spacer" style="height:26vh"></div>
+ <div class="ribbon"><span>Vince il villaggio</span></div>
+ <ul class="res" id="res"></ul>
+ <button class="btn blood drip">Rivincita</button>
+</section>
+
+<div class="curtain drip" aria-hidden="true"></div>
+<button class="demo" id="demo">▶ notte → alba → giorno</button>
+</div>
+
+<script>
+const A=document.querySelector('.app'),tabs=A.querySelector('.tabs'),cur=A.querySelector('.curtain'),scene=document.getElementById('scene');
+const S=[['start','Inizio','notte'],['notte','Notte','notte'],['alba','Alba','alba'],['voto','Giorno e voto','forca'],['carta','La mia carta','notte'],['morto','Sei morto','cimitero'],['fine','Fine','giorno']];
+const reduce=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+// gli sfondi grandi si caricano solo quando servono
+function setBg(k){scene.querySelectorAll('.bg').forEach(b=>{if(b.dataset.k==k&&!b.style.backgroundImage)b.style.backgroundImage=`url(../img/sfondi/${k}.webp)`;b.classList.toggle('on',b.dataset.k==k)});scene.className='scene '+(k=='notte'?'night':k)}
+S.forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.dataset.k=k;b.onclick=()=>go(k);tabs.append(b)});
+document.getElementById('nums').innerHTML=[1,2,3,5,6,7,8,9,10].map(n=>`<button class="num${n==7?' on':''}">${n}</button>`).join('');
+document.querySelectorAll('.num').forEach(d=>d.onclick=()=>{document.querySelectorAll('.num').forEach(x=>x.classList.remove('on'));d.classList.add('on')});
+const names=['Giulia','Luca','Sara','Marco','Dani','Elena','Sofia','Teo','Anna','Paolo'],dead=[3],votes={2:1,5:2,7:5,8:1};
+document.getElementById('ring').insertAdjacentHTML('beforeend',names.map((n,i)=>`<button class="seat${dead.includes(i)?' dead':''}${votes[i+1]?' v':''}${i==6?' top':''}" style="--i:${i}"><span class="tok" data-v="${votes[i+1]||''}">${i+1}${dead.includes(i)?'<svg viewBox="0 0 60 66"><use href="#skull"/></svg>':''}</span><small>${n}</small></button>`).join(''));
+const line=[['lupo','Lupo'],['lupo','Lupo'],['insinuo','Insinuo'],['veggente','Veggente'],['cavaliere','Cavaliere'],['giustiziere','Giustiziere'],['villico','Villico']];
+document.getElementById('lineup').innerHTML=line.map(([id,n])=>`<div class="mini"><img src="../img/${id}.webp" alt="" loading="lazy" width="62" height="93">${n}</div>`).join('');
+const roles=[['Giulia','veggente','Veggente',1],['Luca','lupo','Lupo',0],['Sara','villico','Villico',1],['Marco','cavaliere','Cavaliere',1],['Dani','lupo','Lupo',0],['Elena','insinuo','Insinuo',0]];
+document.getElementById('res').innerHTML=roles.map(([n,id,r,w])=>`<li class="${w?'w':''}"><img src="../img/${id}.webp" alt="" loading="lazy"><b>${n}</b><span>${r}</span></li>`).join('');
+const card=document.getElementById('card'),cst=document.getElementById('cst');
+document.getElementById('avvia').onclick=card.onclick=()=>{card.classList.toggle('flip');cst.textContent=card.classList.contains('flip')?'Partita iniziata':'In attesa'};
+let first=true;
+function show(k){const s=S.find(x=>x[0]==k);setBg(s[2]);document.querySelectorAll('.scr').forEach(e=>e.classList.toggle('on',e.id=='s-'+k));tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.k==k));history.replaceState(null,'','#'+k);window.scrollTo(0,0)}
+function go(k,curtain=true){if(first||reduce()||!curtain){first=false;return show(k)}
+ cur.classList.toggle('red',k=='alba'||k=='morto');cur.classList.remove('go');void cur.offsetWidth;cur.classList.add('go');setTimeout(()=>show(k),470)}
+// demo del cambio fase: solo la scena cambia, senza sipario, per vedere la dissolvenza tra i quadri
+document.getElementById('demo').onclick=()=>{const seq=['notte','alba','giorno','forca','notte'];let i=0;show('notte');const t=setInterval(()=>{i++;if(i>=seq.length)return clearInterval(t);setBg(seq[i])},2600)};
+go(S.some(s=>s[0]==location.hash.slice(1))?location.hash.slice(1):'start');
+</script>
+</body>
+</html>

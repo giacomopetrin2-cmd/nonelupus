@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NONè Lupus</title>
 <meta name="claude:search" content="App a fumetti per giocare a Lupus (lupi mannari) senza carte: il narratore sceglie i ruoli e crea un codice, ogni giocatore vede la sua card sul telefono. Il narratore viene guidato notte e giorno: chi svegliare, obiettivi, morti proposte con animazione, eliminato del giorno e controllo della vittoria. Include regolamento e tutti i ruoli, simile a Werewolf o Lupus in Tabula.">
-<link rel="modulepreload" href="js/ruoli.js?v=41"><link rel="modulepreload" href="js/motore.js?v=41"><link rel="modulepreload" href="js/sim.js?v=41"><link rel="modulepreload" href="js/serata.js?v=41"><link rel="modulepreload" href="js/valutazione.js?v=41">
+<link rel="modulepreload" href="js/ruoli.js?v=42"><link rel="modulepreload" href="js/motore.js?v=42"><link rel="modulepreload" href="js/sim.js?v=42"><link rel="modulepreload" href="js/serata.js?v=42"><link rel="modulepreload" href="js/valutazione.js?v=42">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;800&family=Rubik:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#1b2a4a;--bg2:#22355c;--card:#2a4170;--ink:#fffaf0;--mut:#c5cee2;--moon:#f3e3b3;--wolf:#e0524f;--vil:#58b6a4;--solo:#c59bf2;--k:#0c1424}
 *{box-sizing:border-box;min-width:0}
@@ -29,6 +29,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--moon);outline-o
 </style>
 </head>
 <body>
+<div id="scene" aria-hidden="true"><div class="fit"><div class="bg" data-k="notte"></div><div class="bg" data-k="alba"></div><div class="bg" data-k="giorno"></div><div class="bg" data-k="forca"></div><div class="bg" data-k="cimitero"></div><i class="lid" style="left:17.1%;top:35.2%"></i><i class="lid" style="left:41.4%;top:36.1%;animation-delay:2.1s"></i><i class="lid" style="left:67.6%;top:42.7%;animation-delay:3.7s"></i><i class="lid" style="left:84%;top:43.4%;animation-delay:1.2s"></i><i class="ember" style="left:22%"></i><i class="ember" style="left:30%;animation-delay:1.2s"></i><i class="ember" style="left:70%;animation-delay:.6s"></i><i class="ember" style="left:78%;animation-delay:2s"></i></div><div class="fog"></div></div>
 
 <style>
 header{position:relative;overflow:hidden;background:linear-gradient(#0f1a30,#1b2a4a 70%);border-bottom:4px solid var(--k)}
@@ -137,21 +138,30 @@ input[type=text],input[type=number]{width:100%;font-size:18px;background:var(--k
 </style>
 <section id="master" hidden>
 <div id="setup">
-<div class="box">
-<h2>Prepara la partita</h2>
-<div class="row">
-<div><label>Giocatori</label><div class="st"><button type="button" data-st="n" data-d="-1" aria-label="Meno giocatori">−</button><b id="nv">10</b><button type="button" data-st="n" data-d="1" aria-label="Più giocatori">+</button></div></div>
-<div><label>Lupi</label><div class="st"><button type="button" data-st="l" data-d="-1" aria-label="Meno lupi">−</button><b id="lv">2</b><button type="button" data-st="l" data-d="1" aria-label="Più lupi">+</button></div></div>
+<h2 class="ptitle">Prepara la partita</h2>
+<ol class="steps4" id="mst"></ol>
+<div class="pane" data-p="0">
+<div class="big2">
+<div class="cnt2"><label>Giocatori</label><b id="nv">10</b><div class="pm"><button type="button" data-st="n" data-d="-1" aria-label="Meno giocatori">−</button><button type="button" data-st="n" data-d="1" aria-label="Più giocatori">+</button></div></div>
+<div class="cnt2"><label>Lupi</label><b id="lv" class="l">2</b><div class="pm"><button type="button" data-st="l" data-d="-1" aria-label="Meno lupi">−</button><button type="button" data-st="l" data-d="1" aria-label="Più lupi">+</button></div></div>
 </div>
-<p class="mut" style="margin:10px 0 0"><span id="lhint"></span> Il narratore non gioca.</p>
-<label>Partite pronte</label>
+<p class="hint"><span id="lhint"></span> Il narratore non gioca.</p>
+</div>
+<div class="pane" data-p="1">
+<p class="mut sm" style="margin-top:0">Formazioni giocate davvero al Cerbero. Toccane una, oppure parti dalla consigliata.</p>
 <div class="chips" id="presets"></div>
+</div>
+<div class="pane" data-p="2">
+<div class="seg3" role="tablist" id="ptabs"></div>
 <div id="pick"></div>
+</div>
+<div class="pane" data-p="3">
 <div class="sum"><div><b class="l" id="sl">2</b>lupi</div><div><b class="s" id="ss">0</b>speciali</div><div><b class="v" id="sv">8</b>villici</div></div>
 <div id="adv"></div>
+</div>
 <p class="err" id="merr"></p>
 <button class="pri" id="mk" style="width:100%">Crea partita</button>
-</div>
+<div class="mdock" id="mdock"><div class="msum" id="msum"></div><button type="button" class="pri" id="mnext">Avanti</button></div>
 </div>
 <div id="game"></div>
 </section>
@@ -380,6 +390,7 @@ select{font:inherit;color:var(--ink);background:var(--card);border:3px solid var
 #presets{flex-wrap:wrap}
 </style>
 
-<script type="module" src="js/app.js?v=41"></script>
+<link rel="stylesheet" href="css/tema.css?v=42">
+<script type="module" src="js/app.js?v=42"></script>
 </body>
 </html>
