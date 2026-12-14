@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NONè Lupus</title>
 <meta name="claude:search" content="App a fumetti per giocare a Lupus (lupi mannari) senza carte: il narratore sceglie i ruoli e crea un codice, ogni giocatore vede la sua card sul telefono. Il narratore viene guidato notte e giorno: chi svegliare, obiettivi, morti proposte con animazione, eliminato del giorno e controllo della vittoria. Include regolamento e tutti i ruoli, simile a Werewolf o Lupus in Tabula.">
-<link rel="modulepreload" href="js/ruoli.js?v=35"><link rel="modulepreload" href="js/motore.js?v=35"><link rel="modulepreload" href="js/sim.js?v=35"><link rel="modulepreload" href="js/serata.js?v=35">
+<link rel="modulepreload" href="js/ruoli.js?v=36"><link rel="modulepreload" href="js/motore.js?v=36"><link rel="modulepreload" href="js/sim.js?v=36"><link rel="modulepreload" href="js/serata.js?v=36">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -71,6 +71,12 @@ input[type=text],input[type=number]{width:100%;font-size:18px;background:var(--k
 .tc.flip .in{transform:rotateY(180deg)}
 .tc .sd{position:absolute;inset:0;display:flex;flex-direction:column;padding:10px;border:4px solid var(--k);border-radius:22px;background:radial-gradient(#0c142418 1.2px,transparent 1.4px) 0 0/8px 8px,var(--moon);box-shadow:7px 7px 0 var(--k);overflow:hidden;-webkit-backface-visibility:hidden;backface-visibility:hidden}
 .tc .bk{transform:rotateY(180deg);padding:14px 14px 12px}
+/* Safari ignora backface-visibility sui figli con filter/transform: nascondiamo il lato non visibile a metà rotazione */
+.tc .sd *{-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.tc .fr{visibility:visible;transition:visibility 0s .3s}
+.tc.flip .fr{visibility:hidden}
+.tc .bk{visibility:hidden;transition:visibility 0s .3s}
+.tc.flip .bk{visibility:visible}
 .tc .art{position:relative;flex:1;min-height:0;display:grid;place-items:center;border:3px solid var(--k);border-radius:14px;overflow:hidden;background:radial-gradient(#ffffff14 1.4px,transparent 1.6px) 0 0/9px 9px,var(--bg)}
 .tc .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 35%;display:block}
 .tc .art span{font-size:96px;filter:drop-shadow(4px 4px 0 var(--k))}
@@ -375,6 +381,6 @@ select{font:inherit;color:var(--ink);background:var(--card);border:3px solid var
 #presets{flex-wrap:wrap}
 </style>
 
-<script type="module" src="js/app.js?v=35"></script>
+<script type="module" src="js/app.js?v=36"></script>
 </body>
 </html>

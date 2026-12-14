@@ -1,8 +1,8 @@
 // Service worker di NONè Lupus: l'app funziona anche se il Wi-Fi della festa cade.
 // Immagini e font: prima la cache (non cambiano). HTML e JS: prima la rete, la cache se manca la connessione.
 // Quando cambiano immagini o font, aumentare V (nl-v2, nl-v3…).
-const V='nl-v35';
-const CORE=['./','./index.html','./js/app.js?v=35','./js/motore.js?v=35','./js/ruoli.js?v=35','./js/sim.js?v=35','./js/serata.js?v=35'];
+const V='nl-v36';
+const CORE=['./','./index.html','./js/app.js?v=36','./js/motore.js?v=36','./js/ruoli.js?v=36','./js/sim.js?v=36','./js/serata.js?v=36'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
