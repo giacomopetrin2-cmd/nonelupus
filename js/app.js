@@ -1,6 +1,6 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=22';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=22';
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=23';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=23';
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -21,8 +21,10 @@ const fmt=c=>clean(c).match(/.{1,4}/g).join('-');
 
 /* ---------- card ---------- */
 /* immagini: size 'm' = miniatura 200×300 (img/m), 'hi' = da caricare subito (la propria carta) */
+// versione delle immagini cambiate dopo la pubblicazione, per non vedere quelle vecchie in cache
+const IMGV={cavaliere:2,cangiante:2};
 export function art(r,size){if(!ART[r.id])return `<span aria-hidden="true">${r.e}</span>`;
-  const src=size==='m'?`img/m/${r.id}.jpg`:ART[r.id],load=size==='hi'?'loading="eager" fetchpriority="high"':'loading="lazy"';
+  const iv=IMGV[r.id]?`?i=${IMGV[r.id]}`:'',src=(size==='m'?`img/m/${r.id}.jpg`:ART[r.id])+iv,load=size==='hi'?'loading="eager" fetchpriority="high"':'loading="lazy"';
   return `<img src="${src}" alt="" ${load} decoding="async" data-em="${r.e}"${LUM[r.id]?` style="filter:brightness(${LUM[r.id]})"`:''}>`}
 export function face(role,seat,extra='',inner='',size){const t=DET[role.id]||{b:role.d,cosa:role.d,vinci:'',att:''},f=FZ[role.f][0],c=TC[role.f];
   const tag=`<p class="fz" style="color:${c}">${f} · ${role.w==='—'?'Non agisce di notte':role.w}</p>`;
@@ -89,7 +91,7 @@ $('#presets').addEventListener('click',ev=>{const b=ev.target.closest('[data-p]'
 const cnt=()=>Object.values(ms.sp).reduce((a,b)=>a+b,0);
 function drawPick(){const g={l:'Con i Lupi',v:'Villaggio',s:'Solitari e variabili'};
   const kc=ms.sp.cavaliere||ms.sp.cangiante;
-  $('#pick').innerHTML=Object.entries(g).map(([k,t])=>`<div class="grp"><h3 class="${k}">${t}</h3><div class="chips">${SP.filter(r=>r.id!=='cangiante'&&(k==='s'?r.f==='s'||r.f==='x':r.f===k)).map(r=>{const c=r.id==='cavaliere'?kc||0:ms.sp[r.id]||0;return `<button type="button" class="chip" data-r="${r.id}" aria-pressed="${c>0}">${mini(r.id)}${r.id==='massoni'?'Massoni'+(c?' ×'+c:''):r.n}</button>`}).join('')}</div>${k==='v'&&kc?`<div class="kmode"><span>Cavaliere:</span><button type="button" class="chip" data-kmode="cavaliere" aria-pressed="${!!ms.sp.cavaliere}">Normale</button><button type="button" class="chip" data-kmode="cangiante" aria-pressed="${!!ms.sp.cangiante}">Cangiante</button><small class="mut">${ms.sp.cangiante?'Può proteggersi da solo, mai la stessa persona due notti di fila.':'Non può proteggere se stesso.'}</small></div>`:''}</div>`).join('')}
+  $('#pick').innerHTML=Object.entries(g).map(([k,t])=>`<div class="grp"><h3 class="${k}">${t}</h3><div class="chips">${SP.filter(r=>r.id!=='cangiante'&&(k==='s'?r.f==='s'||r.f==='x':r.f===k)).map(r=>{const c=r.id==='cavaliere'?kc||0:ms.sp[r.id]||0;return `<button type="button" class="chip" data-r="${r.id}" aria-pressed="${c>0}">${mini(r.id==='cavaliere'&&ms.sp.cangiante?'cangiante':r.id)}${r.id==='massoni'?'Massoni'+(c?' ×'+c:''):r.n}</button>`}).join('')}</div>${k==='v'&&kc?`<div class="kmode"><span>Cavaliere:</span><button type="button" class="chip" data-kmode="cavaliere" aria-pressed="${!!ms.sp.cavaliere}">Normale</button><button type="button" class="chip" data-kmode="cangiante" aria-pressed="${!!ms.sp.cangiante}">Cangiante</button><small class="mut">${ms.sp.cangiante?'Può proteggersi da solo, mai la stessa persona due notti di fila.':'Non può proteggere se stesso.'}</small></div>`:''}</div>`).join('')}
 function drawM(){ms.n=Math.max(4,Math.min(30,ms.n));if(ms.l<1)toast('Serve almeno un Lupo: è l’unico che uccide ogni notte. Il Vampiro gioca con i Lupi ma non uccide.');ms.l=Math.max(1,Math.min(ms.n-1,ms.l));
   $('#nv').textContent=ms.n;$('#lv').textContent=ms.l;const s=cnt(),v=ms.n-ms.l-s;
   $('#sl').textContent=ms.l;$('#ss').textContent=s;$('#sv').textContent=v;
