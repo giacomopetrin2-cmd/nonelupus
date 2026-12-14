@@ -1,6 +1,7 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=23';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=23';
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=24';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=24';
+import * as SER from './serata.js?v=24'; // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -123,7 +124,7 @@ $('#pick').addEventListener('click',ev=>{const km=ev.target.closest('[data-kmode
   if(ms.sp[id]&&(id==='cavaliere'||id==='cangiante'))delete ms.sp[id==='cavaliere'?'cangiante':'cavaliere'];drawM()});
 $('#mk').addEventListener('click',()=>{const sp=[];for(const[id,c]of Object.entries(ms.sp)){const i=SP.findIndex(r=>r.id===id);for(let k=0;k<c;k++)sp.push(i)}
   const a=new Uint32Array(1);crypto.getRandomValues(a);const code=enc(ms.n,ms.l,a[0]%46656,sp);
-  G=newState(deck(dec(code)).map(r=>r.id));G.code=code;G.phase='lobby';save();draw()});
+  G=newState(deck(dec(code)).map(r=>r.id),st.get('serataNomi',[]));G.code=code;G.phase='lobby';save();draw()});
 
 /* ---------- partita guidata ---------- */
 let G=st.get('game',null);
@@ -289,13 +290,14 @@ function drawDay(){const V=G.vote||(G.vote={stage:'talk',cand:[],ties:0});
 function drawRosicone(){const sel=G.rosicone!=null?[G.rosicone]:[];
   $('#game').innerHTML=hud(`Giorno ${G.night}`,'Il Rosicone si vendica')+`<div class="box step"><div class="stp"><div class="tok" id="tok" style="--tc:${TC.v}">${art(RB.rosicone)}</div><div><h3>Il Rosicone trascina con sé…</h3><div class="mut">Chiedigli chi vuole portare con sé.</div></div></div>
   <div class="nav2"><button type="button" id="nores">Nessuno</button><button type="button" class="red" id="res" ${sel.length?'':'disabled'}>Conferma</button></div></div>`+board(sel)+log()}
-function drawEnd(){const w=G.winner;
+function drawEnd(){const w=G.winner;SER.fine(G);
   $('#game').innerHTML=`<div class="box win"><h3>${w.t}</h3><p>${w.s}</p>${w.who.length?`<p class="mut">Vincono: ${w.who.map(nm).join(', ')}</p>`:''}
-  <div class="nav2"><button type="button" id="cont">Continua comunque</button><button type="button" class="pri" id="quit">Nuova partita</button></div></div>`+board(w.who)+log()}
+  <div class="nav2"><button type="button" id="cont">Continua comunque</button><button type="button" class="pri" id="quit">Nuova partita</button></div>
+  <div class="nav2"><button type="button" id="ser">📊 Classifica della serata</button></div></div><div id="serbox"></div>`+board(w.who)+log()}
 function log(){return G.log.length?`<details class="box"><summary><b>Diario</b></summary><ol class="log">${G.log.map(x=>`<li>${x}</li>`).join('')}</ol></details>`:''}
 
 /* morti con animazione */
-function kill(list,cause){for(const {i,why} of list){G.alive[i]=false;G.log.push(`${cause}: ${nm(i)} (${RB[G.role[i]].n})${why?' — '+why:''}`)}
+function kill(list,cause){for(const {i,why} of list){SER.morte(G,i,cause,why);G.alive[i]=false;G.log.push(`${cause}: ${nm(i)} (${RB[G.role[i]].n})${why?' — '+why:''}`)}
   return new Promise(res=>{if(!list.length)return res();fx(list.map(x=>x.i),cause,res)})}
 /* schermata della morte: macchia di sangue a fumetto, carta in bianco e nero graffiata, gocce, timbro.
    La carta mostra il ruolo solo se “rivela il ruolo” è attivo; altrimenti la lapide (notte) o la forca (linciaggio). */
@@ -348,14 +350,14 @@ $('#game').addEventListener('click',async ev=>{const b=ev.target.closest('button
   if(b.id==='back'){G.step=Math.max(0,G.step-1);return draw()}
   if(b.id==='next'){G.step++;return draw()}
   if(b.id==='back2'){G.phase='night';G.step=Math.max(0,S().length-1);return draw()}
-  if(b.id==='sun'){const D=dawn(G),list=G.pending.filter(p=>p.on);D.apply(G);G.notes=[];G.act={};G.forced=null;
+  if(b.id==='sun'){SER.notte(G);const D=dawn(G),list=G.pending.filter(p=>p.on);D.apply(G);if(D.revive!=null)SER.resurrezione(G,D.revive,'N'+G.night);G.notes=[];G.act={};G.forced=null;
     await kill(list,`Notte ${G.night}`);if(!list.length)G.log.push(`Notte ${G.night}: nessun morto`);G.winner=winCheck(G);G.phase=G.winner?'end':'day';G.lynch=null;G.vote={stage:'talk',cand:[],ties:0};clock={left:0,run:false,t:null,end:0,secs:0};return draw()}
   if(b.dataset.clk){const v=b.dataset.clk;if(v==='p'){if(clock.run){clock.run=false;clearInterval(clock.t)}else if(clock.left){clock.end=Date.now()+clock.left*1000;clock.run=true;clock.t=setInterval(tick,250)}}else if(v==='+60'){if(clock.run)clock.end+=60000;else clock.left+=60;clock.secs=clock.secs||clock.left}else clockStart(+v);return draw()}
   if(b.id==='tovote'){G.vote.stage='nom';G.vote.cand=[];return draw()}
-  if(b.id==='toball'){G.vote.stage='ball';G.lynch=null;clock={left:0,run:false,t:null,end:0,secs:0};G.log.push(`Giorno ${G.night}: ballottaggio tra ${G.vote.cand.map(nm).join(', ')}`);return draw()}
+  if(b.id==='toball'){G.vote.stage='ball';G.lynch=null;clock={left:0,run:false,t:null,end:0,secs:0};G.log.push(`Giorno ${G.night}: ballottaggio tra ${G.vote.cand.map(nm).join(', ')}`);SER.ballottaggio(G,G.vote.cand);return draw()}
   if(b.id==='backnom'){G.vote.stage='nom';G.lynch=null;return draw()}
   if(b.id==='direct'){G.lynch=G.vote.cand[0];b.id='lynch'}
-  if(b.id==='tie'){const V=G.vote;V.ties++;G.lynch=null;G.log.push(`Giorno ${G.night}: parità al ballottaggio (${V.ties} di 3)`);
+  if(b.id==='tie'){const V=G.vote;V.ties++;SER.parita(G);G.lynch=null;G.log.push(`Giorno ${G.night}: parità al ballottaggio (${V.ties} di 3)`);
     if(V.ties>=3){G.winner={id:'lupi',t:'Stallo: vincono i Lupi!',s:'Tre parità di fila al ballottaggio: il villaggio non riesce a decidere.',who:G.role.map((r,i)=>team(G,i)==='l'?i:-1).filter(i=>i>=0)};G.phase='end';return draw()}
     clock={left:0,run:false,t:null,end:0,secs:0};return draw()}
   if(b.id==='nolynch'){G.log.push(`Giorno ${G.night}: nessun linciato`);return endDay(null)}
@@ -366,13 +368,14 @@ $('#game').addEventListener('click',async ev=>{const b=ev.target.closest('button
     return endDay(i)}
   if(b.id==='nores'){G.phase='day';return endDay(null)}
   if(b.id==='res'&&G.rosicone!=null){const i=G.rosicone;await kill([{i,why:'trascinato dal Rosicone'}],`Giorno ${G.night}`);return endDay(null)}
+  if(b.id==='ser'){const el=$('#serbox');if(el.innerHTML){el.innerHTML='';return}el.innerHTML=SER.html();SER.attach(el);el.scrollIntoView({behavior:'smooth'});return}
   if(b.id==='cont'){G.winner=null;return nextNight()}
 });
 function confirmQuit(b){if(b.dataset.sure)return true;b.dataset.sure=1;b.textContent='Sicuro? Tocca ancora';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Esci'}},2500);return false}
-$('#game').addEventListener('input',ev=>{const t=ev.target;if(t.dataset.nm!=null&&G){G.names[+t.dataset.nm]=t.value;save()}});
+$('#game').addEventListener('input',ev=>{const t=ev.target;if(t.dataset.nm!=null&&G){G.names[+t.dataset.nm]=t.value;const N=st.get('serataNomi',[]);N[+t.dataset.nm]=t.value;st.set('serataNomi',N);save()}});
 $('#game').addEventListener('change',ev=>{const t=ev.target;if(t.dataset.know&&G){(G.know||(G.know={}))[t.dataset.know]=t.value;return save()}if(t.id==='succ'&&G&&t.value!==''){const v=+t.value;if(v<0){G.log.push('Il sindaco morto non nomina nessuno');G.mayor=null}else{G.log.push(`Il sindaco morto nomina ${nm(v)} nuovo sindaco`);G.mayor=v}draw()}});
 /* resuscita a mano: pressione lunga su un morto (per correggere errori) */
-let lp;$('#game').addEventListener('pointerdown',ev=>{const b=ev.target.closest('.pp.dead');if(!b||!G||G.phase==='night')return;lp=setTimeout(()=>{const i=+b.dataset.pick;G.alive[i]=true;G.log.push(`Resuscitato a mano: ${nm(i)}`);draw()},800)});
+let lp;$('#game').addEventListener('pointerdown',ev=>{const b=ev.target.closest('.pp.dead');if(!b||!G||G.phase==='night')return;lp=setTimeout(()=>{const i=+b.dataset.pick;G.alive[i]=true;SER.resurrezione(G,i);G.log.push(`Resuscitato a mano: ${nm(i)}`);draw()},800)});
 for(const e of['pointerup','pointerleave','pointercancel'])$('#game').addEventListener(e,()=>clearTimeout(lp));
 
 /* trascina il gettone sul giocatore */

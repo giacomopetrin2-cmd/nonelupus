@@ -1,0 +1,172 @@
+// Simulatore "con comportamento" di NONè Lupus.
+// Usa le regole vere dell'app (app/js/motore.js: steps, dawn, winCheck, answer) e sostituisce solo le SCELTE dei giocatori.
+// Ogni partita simulata produce un "referto" con lo stesso schema che l'app dovrebbe salvare (vedi regolamento/STATISTICA.md §6),
+// così classifica e analisi funzionano allo stesso modo su partite simulate e partite vere.
+// Usato dall'app (schermata Serata) e dagli script in statistica/ (jsc -m statistica/<script>.mjs).
+import {AZ,newState,steps,dawn,winCheck,answer,aliveHolders,holders,team,mulberry} from './motore.js?v=24';
+
+/* Parametri del comportamento. Quelli marcati [calibrato] si stimano sulle partite del Cerbero (calibra.mjs);
+   gli altri sono ipotesi dichiarate, con analisi di sensibilità. */
+export const P0={
+  d:0.6,         // [calibrato: 0,6, IC 95% 0,3-0,7] "lettura": ogni giorno di discussione chi non è del villaggio lascia un indizio di forza d (d' della teoria del segnale)
+  beta:1.0,      // quanto il voto segue i sospetti (temperatura della scelta); fisso: d e beta non sono identificabili insieme
+  pClaim:0.6,    // il Veggente si dichiara il giorno dopo aver trovato un Lupo
+  pClaimRisk:0.8,// il Veggente si dichiara se è tra i 2 più sospettati
+  trust:2.5,     // quanto pesa una dichiarazione del Veggente (log-odds) se nessuno la contesta
+  pCounter:0.5,  // un cattivo fa la contro-dichiarazione da finto Veggente
+  pProtSeer:0.85,// il Cavaliere protegge il Veggente dichiarato
+  pKillSeer:0.9, // i Lupi sbranano il Veggente dichiarato
+  qW:0.5,        // Wendigo: probabilità di tirare "Villico" a caso (altrimenti "Lupo" sul più sospettato)
+  deadVote:true, // regola di casa: alla prima votazione votano anche i morti
+  deadInformed:false, // i morti sanno i ruoli? (al tavolo di solito sì; il Cerbero li fa votare "a occhi chiusi")
+  maxNights:15,
+};
+
+const alive=S=>S.alive.map((a,i)=>a?i:-1).filter(i=>i>=0);
+const dead=S=>S.alive.map((a,i)=>a?-1:i).filter(i=>i>=0);
+const isWolf=(S,i)=>S.role[i]==='lupo';
+const pick=(a,r)=>a.length?a[Math.floor(r()*a.length)]:null;
+const gauss=r=>{let u=0,v=0;while(!u)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+function softPick(cands,score,r){ // sceglie con probabilità ∝ exp(score)
+  if(!cands.length)return null;const m=Math.max(...cands.map(score));const w=cands.map(c=>Math.exp(score(c)-m));
+  let t=r()*w.reduce((a,b)=>a+b,0);for(let k=0;k<cands.length;k++){t-=w[k];if(t<=0)return cands[k]}return cands.at(-1)}
+// cause di morte dell'app (testo di dawn) → codice
+export function causa(why){
+  const W=[['Lupi','lupi'],['Giustiziere','giustiziere'],['Wendigo','wendigo'],['Boia ha sbagliato','boia-errore'],['Boia','boia'],['Ape muore','ape-muore'],['Ape','ape'],
+    ['Bassotto','bassotto'],['Piromane','piromane'],['Uncino','uncino'],['protetto sia','cavnero'],['Lupo','prostituta'],['vittima','prostituta'],['Appestato','appestato']];
+  for(const [k,c] of W)if(why.includes(k))return c;return 'altro'}
+
+/** una partita. roles: ruoli già mescolati (uno per posto). Restituisce il referto. */
+export function playGame(roles,p=P0,r=Math.random){ // p.bias[i]: bravura del giocatore al posto i (solo per i test della classifica)
+  const S=newState(roles);S.callDead=false;const n=S.n;
+  const z=Array(n).fill(0);            // sospetto pubblico (log-odds rispetto a "è cattivo")
+  const tell=roles.map((x,i)=>(team(S,i)==='v'?p.d*0:p.d)+p.d*(p.bias?.[i]||0)); // media dell'indizio quotidiano; bias = bravura del giocatore (negativo = sembra più innocente)
+  const seerKnow={};                   // risposte avute dal Veggente
+  let claim=null,counter=null;         // Veggente dichiarato, finto Veggente
+  const strega={};                     // ruoli scoperti dalla Strega, passati ai Lupi
+  const ev=[];let w=null,night=1,stalls=0;
+  const mayor=pick(alive(S),r);S.mayor=mayor;
+  const wolfSide=i=>S.role[i]==='lupo'||(team(S,i)==='l'&&S.role[i]!=='lupo'); // i Lupi vedono l'alleato (regola Cerbero)
+  const say=(i,j,ok,K=p.trust)=>{z[j]+=(ok?1:-1)*K};
+
+  for(;night<=p.maxNights&&!w;night++){
+    S.night=night;S.act={};S.forced=null;
+    for(const st of steps(S)){if(st.fake)continue;act(S,st.id)}
+    const D=dawn(S);D.apply(S);
+    for(const d of D.deaths){S.alive[d.i]=false;ev.push({t:'N'+night,k:'morte',i:d.i,c:causa(d.why)})}
+    if(D.revive!=null)ev.push({t:'N'+night,k:'resurrezione',i:D.revive});
+    w=winCheck(S);if(w)break;
+    // --- giorno ---
+    const al=alive(S);
+    for(const i of al)z[i]+=p.d*(tell[i]+gauss(r))-p.d*p.d/2; // indizi della discussione (verosimiglianza gaussiana)
+    const seer=aliveHolders(S,'veggente')[0];
+    if(seer!=null&&claim==null){const found=Object.entries(seerKnow).some(([j,v])=>v&&S.alive[+j]);
+      const top2=[...al].sort((a,b)=>z[b]-z[a]).slice(0,2);
+      if((found&&r()<p.pClaim)||(top2.includes(seer)&&r()<p.pClaimRisk)){claim=seer;ev.push({t:'G'+night,k:'dichiara',i:seer,ruolo:'veggente'});
+        const bad=al.filter(i=>i!==seer&&team(S,i)!=='v');
+        if(bad.length&&r()<p.pCounter){counter=pick(bad,r);ev.push({t:'G'+night,k:'dichiara',i:counter,ruolo:'veggente',falso:true});z[seer]+=1;z[counter]+=1}
+        const K=counter!=null?p.trust/2:p.trust;
+        for(const [j,v] of Object.entries(seerKnow))say(seer,+j,v,K);
+        if(counter!=null){const fake=pick(al.filter(i=>i!==counter&&!wolfSide(i)),r);if(fake!=null)say(counter,fake,true,K)}}}
+    else if(claim!=null&&S.alive[claim]){const K=counter!=null?p.trust/2:p.trust;const last=S.lastSeer;if(last!=null)say(claim,last.j,last.v,K)}
+    S.lastSeer=null;
+    const L=vote(S,al);
+    if(L==='stallo'){w={id:'lupi',t:'Stallo',who:holders(S,'lupo')};ev.push({t:'G'+night,k:'stallo'});break}
+    if(L!=null){S.alive[L]=false;ev.push({t:'G'+night,k:'morte',i:L,c:'linciaggio'});
+      if(S.role[L]==='uncino'&&S.link!=null&&S.alive[S.link])S.linkDue=night+1;
+      if(S.role[L]==='rosicone'){const t=softPick(alive(S),j=>p.beta*z[j],r);if(t!=null){S.alive[t]=false;ev.push({t:'G'+night,k:'morte',i:t,c:'rosicone'})}}
+      w=winCheck(S,L)}
+  }
+  if(!w)w={id:'nessuno',who:[]};
+  return {n,ruoli:S.base.slice(),sindaco:mayor,vincitore:w.id,vincenti:w.who||[],notti:Math.min(night,p.maxNights),eventi:ev};
+
+  function vote(S,al){
+    const voters1=p.deadVote?al.concat(dead(S)):al;
+    const tally=Array(n).fill(0);
+    const wolfTarget=softPick(al.filter(j=>!wolfSide(j)),j=>3*p.beta*z[j],r); // i Lupi votano compatti
+    for(const v of voters1){const t=chooseTarget(v,al,!S.alive[v]);if(t!=null)tally[t]+=1}
+    function chooseTarget(v,al,isDead){
+      if(isWolf(S,v))return wolfTarget;
+      const c=al.filter(j=>j!==v);
+      return softPick(c,j=>p.beta*z[j]+priv(v,j,isDead),r)}
+    const ord=al.slice().sort((a,b)=>tally[b]-tally[a]||r()-.5);
+    if(!tally[ord[0]])return null;
+    const cand=ord.slice(0,2);if(cand.length<2)return cand[0];
+    ev.push({t:'G'+S.night,k:'ballottaggio',cand:cand.slice()});
+    for(let k=0;k<3;k++){
+      const s=[0,0];
+      for(const v of al){const wgt=v===mayor?2:1;let c;
+        if(cand.includes(v))c=cand[0]===v?1:0;
+        else if(isWolf(S,v)){const a=wolfSide(cand[0]),b=wolfSide(cand[1]);c=a&&!b?1:b&&!a?0:(z[cand[0]]>z[cand[1]]?0:1)}
+        else{const x=p.beta*(z[cand[0]]-z[cand[1]])+priv(v,cand[0],false)-priv(v,cand[1],false);c=r()<1/(1+Math.exp(-x))?0:1}
+        s[c]+=wgt}
+      if(s[0]!==s[1])return cand[s[0]>s[1]?0:1];
+      ev.push({t:'G'+S.night,k:'parità'})}
+    return 'stallo';
+  }
+  function priv(v,j,isDead){ // conoscenza privata di chi vota
+    if(isDead&&p.deadInformed)return team(S,j)==='v'?-4:4;
+    if(S.role[v]==='veggente'&&j in seerKnow)return seerKnow[j]?4:-4;
+    if(S.role[v]==='massoni'&&S.role[j]==='massoni')return -4;
+    return 0}
+  function act(S,id){
+    const az=AZ[id],h=aliveHolders(S,id);if(!az||!h.length)return;
+    const me=h[0],a={};S.act[id]=a;
+    if(az.once&&S.used[id]!=null&&S.used[id]!==S.night)return;
+    const al=alive(S),others=al.filter(i=>!h.includes(i));
+    const T=t=>{a.t=[t];if(az.once)S.used[id]=S.night};
+    switch(id){
+      case 'lupo':{const c=others.filter(j=>!wolfSide(j));
+        const known=Object.entries(strega).find(([j,x])=>x&&S.alive[+j]&&!wolfSide(+j));
+        if(claim!=null&&S.alive[claim]&&r()<p.pKillSeer)return T(claim);
+        if(known&&r()<.7)return T(+known[0]);
+        const t=softPick(c,j=>-p.beta*z[j],r);if(t==null){a.skip=true;return}return T(t)}
+      case 'veggente':{const c=others.filter(j=>!(j in seerKnow));const pool=c.length?c:others;
+        const t=r()<.5?softPick(pool,j=>p.beta*z[j],r):pick(pool,r);T(t);
+        const an=answer(S,'veggente');if(an&&!an.blocked){const v=/LUPO/.test(an.txt);seerKnow[t]=v;S.lastSeer={j:t,v};ev.push({t:'N'+S.night,k:'indagine',i:me,j:t,lupo:v,vero:team(S,t)!=='v'})}
+        return}
+      case 'cavaliere':case 'cangiante':{let c=id==='cangiante'?al.filter(j=>j!==S.lastProt):others;
+        if(claim!=null&&S.alive[claim]&&claim!==me&&c.includes(claim)&&r()<p.pProtSeer)return T(claim);
+        if(id==='cangiante'&&c.includes(me)&&r()<.3)return T(me);
+        return T(softPick(c.filter(j=>j!==me),j=>-p.beta*z[j],r)??pick(c,r))}
+      case 'giustiziere':return T(softPick(others,j=>p.beta*z[j],r));
+      case 'wendigo':{
+        if(claim!=null&&S.alive[claim]&&claim!==me){a.g='veggente';return T(counter!=null&&S.alive[counter]&&r()<.5?counter:claim)}
+        if(r()<p.qW){a.g='villico';return T(pick(others,r))}
+        a.g='lupo';return T(softPick(others,j=>2*p.beta*z[j],r))}
+      case 'boia':{const c=others.filter(j=>!wolfSide(j));
+        if(claim!=null&&S.alive[claim]&&!wolfSide(claim)){a.g='veggente';return T(claim)}
+        if(S.night>=2&&r()<.25){a.g='villico';return T(pick(c,r))}
+        a.skip=true;return}
+      case 'illusionista':case 'spaccino':{const c=others.filter(j=>!wolfSide(j));
+        return T(claim!=null&&S.alive[claim]&&c.includes(claim)?claim:pick(c,r))}
+      case 'strega':{const t=pick(others.filter(j=>!(j in strega)),r);if(t==null)return;T(t);
+        const x=S.role[t];strega[t]=x==='veggente'||x==='cavaliere'||x==='cangiante';return}
+      case 'insinuo':case 'cavnero':case 'cavbassotto':case 'uncino':case 'vampiro':return T(pick(others.filter(j=>!wolfSide(j)),r));
+      case 'angelo':{const d=dead(S);if(!d.length){a.skip=true;return}
+        if(claim!=null&&!S.alive[claim]&&r()<.8)return T(claim);
+        if(r()<.35)return T(softPick(d,j=>-p.beta*z[j],r));a.skip=true;return}
+      case 'ape':{if(r()<.3)return T(softPick(others,j=>2*p.beta*z[j],r));a.skip=true;return}
+      default:{ // ruoli non modellati in dettaglio: scelte a caso, come nel simulatore dell'app
+        if(az.once&&r()>.35){a.skip=true;return}
+        let pool=(az.dead?dead(S):al).filter(i=>!h.includes(i)||az.self);if(!pool.length){a.skip=true;return}
+        if(az.choice)a.c=id==='piromane'?(Object.keys(S.gas).length>=2&&r()<.4?'Accende tutti':'Cosparge'):az.choice[0];
+        if(az.guess)a.g=pick([...new Set(S.base)].filter(x=>!h.some(i=>S.role[i]===x)),r);
+        if(az.n&&!(id==='piromane'&&a.c==='Accende tutti')){a.t=[pick(pool,r)];if(az.n===2){const q=pool.filter(i=>i!==a.t[0]);if(q.length)a.t.push(pick(q,r))}}
+        if(az.once)S.used[id]=S.night;
+        if(id==='ammaestratore'&&a.t)S.forced=S.role[a.t[0]]!=='lupo'?a.t[0]:null}
+    }
+  }
+}
+
+export const shuffle=(a,r)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+/** fazione vincente in forma breve */
+export const winKey=v=>v==='villaggio'||v==='lupi'?v:v;
+/** Monte Carlo: probabilità di vittoria per fazione, con errore standard. */
+export function simulate(roles,runs=2000,p=P0,seed=1){
+  const r=mulberry(seed),cnt={},len=[];
+  for(let k=0;k<runs;k++){const g=playGame(shuffle(roles,r),p,r);cnt[g.vincitore]=(cnt[g.vincitore]||0)+1;len.push(g.notti)}
+  const out={};for(const [k,v] of Object.entries(cnt))out[k]={p:v/runs,se:Math.sqrt(v/runs*(1-v/runs)/runs)};
+  return {runs,vince:out,notti:len.reduce((a,b)=>a+b,0)/runs};
+}
+export const rolesOf=(n,l,sp)=>{const a=[...Array(l).fill('lupo')];for(const [id,c] of Object.entries(sp))for(let k=0;k<c;k++)a.push(id);while(a.length<n)a.push('villico');return a};
