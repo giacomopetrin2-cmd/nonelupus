@@ -1,7 +1,7 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=37';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=37';
-import * as SER from './serata.js?v=37'; // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=38';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=38';
+import * as SER from './serata.js?v=38'; // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -207,12 +207,13 @@ function drawNight(){
       <div class="tok${s.fake||!needPick?' still':''}" id="tok" style="--tc:${TC[r.f]}" aria-hidden="true">${art(r)}</div>
       <div><h3>${title}</h3><div class="mut">${s.fake?'Tutti morti':`Chi è: ${who.map(nm).join(', ')}`}</div></div>
     </div>
-    <div class="say">“${plural?'Si svegliano':'Si sveglia'} ${il(s.id)}. ${s.id==='lupo'?'Lupi, aprite':'Apri'} gli occhi: ${az.say}.”</div>
+    ${G.step===0?'<div class="say">“Tutti occhi chiusi. È notte.”</div>':''}
+    <div class="say">“Che ${il(s.id)} ${plural?'aprano':'apra'} gli occhi: ${az.say}.”</div>
     ${s.fake?`<p class="mut">È morto: chiamalo lo stesso, aspetta qualche secondo e vai avanti.</p>`:blocked?`<div class="ans">✨ Bloccato dall’Illusionista: fagli fare la scelta, ma non avrà effetto.</div>`:''}
     ${needPick&&!s.fake?`<p class="mut sm">${az.n===2?'Trascina il gettone (o tocca) sui due giocatori indicati':'Trascina il gettone sul giocatore indicato, oppure toccalo'}${az.dead?' (solo morti)':''}.</p>`:''}
     ${extra}
     ${ans&&!s.fake?`<div class="ans">${ans.txt}${ans.sub?`<small>${ans.sub}</small>`:''}</div>`:''}
-    <div class="say end">“${s.id==='lupo'?'Lupi, chiudete':s.id==='massoni'?'Massoni, chiudete':'Chiudi'} gli occhi.”</div>
+    <div class="say end">“Grazie mille${s.id==='lupo'?', lupacchiotti':''}: ${plural?'potete':'può'} tornare a dormire.”</div>
     <div class="nav2"><button type="button" id="back" ${G.step===0?'disabled':''}>← Indietro</button>${canSkip?`<button type="button" id="skip"${a.skip?' aria-pressed="true"':''}>Non agisce</button>`:''}<button type="button" class="pri" id="next">${G.step===list.length-1?'Fine della notte →':'Avanti →'}</button></div>
   </div>`+board(t,{deadOk:!!az.dead,aliveOk:!az.dead,dim:who})+log();
 }
@@ -237,8 +238,9 @@ function drawIntro(list){const s=list[G.step],r=RB[s.id],who=aliveHolders(G,s.id
   if(s.id==='cavbassotto'){const b=aliveHolders(G,'bassotto');note+=`<div class="cap">Mostragli il Bassotto: ${b.length?b.map(nm).join(', '):'nessun Bassotto in gioco'}.</div>`}
   $('#game').innerHTML=hud('Notte 0 · presentazione',`Passo ${G.step+1} di ${list.length} · nessuno agisce stanotte`)+strip(list)+`<div class="box step">
     <div class="stp"><div class="tok still" style="--tc:${TC[r.f]}" aria-hidden="true">${art(r)}</div><div><h3>${title}</h3><div class="mut">Chi è: ${who.map(nm).join(', ')}</div></div></div>
-    <div class="say">“${grp?'Si svegliano':'Si sveglia'} ${il(s.id)}. ${grp?'Aprite':'Apri'} gli occhi${grp?'':' e fammi un cenno'}.”</div>${note}
-    <div class="say end">“${grp?title.replace(/^I /,'')+', chiudete':'Chiudi'} gli occhi.”</div>
+    ${G.step===0?'<div class="say">“Tutti occhi chiusi. È notte.”</div>':''}
+    <div class="say">“Che ${il(s.id)} ${grp?'aprano':'apra'} gli occhi${grp?' e si riconoscano':' e si faccia vedere da me'}.”</div>${note}
+    <div class="say end">“Grazie mille: ${grp?'potete':'può'} tornare a dormire.”</div>
     <div class="nav2"><button type="button" id="back" ${G.step===0?'disabled':''}>← Indietro</button><button type="button" class="pri" id="next">${G.step===list.length-1?'Fine della presentazione →':'Avanti →'}</button></div></div>`+board([],{dim:who})}
 function drawMayor(){const sel=G.mayor!=null?[G.mayor]:[];
   $('#game').innerHTML=hud('Giorno 0','Elezione del sindaco')+`<div class="box step"><div class="stp"><div class="tok" id="tok" style="--tc:#6b5112"><span>🎖️</span></div><div><h3>Chi è il sindaco?</h3><div class="mut">Il villaggio si sveglia e vota il sindaco: il suo voto vale doppio. Trascina la medaglia sull’eletto, oppure toccalo.</div></div></div>
@@ -260,12 +262,12 @@ function toDawn(){const D=dawn(G);G.phase='dawn';G.pending=D.deaths.map(d=>({...
 
 function drawDawn(){
   const dead=G.pending.filter(p=>p.on).map(p=>p.i),rd=i=>`${esc(G.names[i]||'il giocatore n. '+(i+1))}${G.reveal?` (era ${RB[G.role[i]].n})`:''}`;
-  const read=!dead.length?'Il villaggio si sveglia. Stanotte non è morto nessuno.':`Il villaggio si sveglia. Stanotte il villaggio ha perso ${dead.length<=2?dead.map(rd).join(' e '):dead.slice(0,-1).map(rd).join(', ')+' e '+rd(dead.at(-1))}.`;
+  const read=!dead.length?'Ed è giorno. Non è morto nessuno.':`Ed è giorno. Questa notte ${dead.length>1?'ci lasciano':'ci lascia'} ${dead.length<=2?dead.map(rd).join(' e '):dead.slice(0,-1).map(rd).join(', ')+' e '+rd(dead.at(-1))}.`;
   $('#game').innerHTML=hud(`Alba ${G.night}`,'Controlla e conferma')+`<div class="box"><h3 class="h3">Da leggere ad alta voce</h3><div class="say read">“${read}”</div><p class="mut sm" style="margin:0">Non dire come sono morti: le cause qui sotto sono solo per te.</p></div><div class="box"><h3 class="h3">Solo per te</h3>
   ${G.notes.map(n=>`<div class="cap">${n}</div>`).join('')}
   <div class="prop">${G.pending.map((p,k)=>`<label><input type="checkbox" data-pd="${k}" ${p.on?'checked':''}> <span><b>${nm(p.i)}</b> <span class="mut">(${RB[G.role[p.i]].n})</span><br><span class="mut">${p.why}</span></span></label>`).join('')||'<p class="mut">Nessun morto: notte tranquilla.</p>'}</div>
   <p class="mut sm">L’app propone, tu hai l’ultima parola: togli la spunta o tocca un giocatore per aggiungerlo.</p>
-  <div class="nav2"><button type="button" id="back2">← Torna alla notte</button><button type="button" class="pri" id="sun">☀️ Il villaggio si sveglia</button></div></div>`+board(G.pending.map(p=>p.i))+log()}
+  <div class="nav2"><button type="button" id="back2">← Torna alla notte</button><button type="button" class="pri" id="sun">☀️ Ed è giorno</button></div></div>`+board(G.pending.map(p=>p.i))+log()}
 
 /* giorno: discussione con timer → prima votazione (votano anche i morti) → ballottaggio (solo i vivi, sindaco doppio). 3 parità di fila = stallo, vincono i Lupi */
 let clock={left:0,run:false,t:null,end:0,secs:0};
@@ -280,10 +282,10 @@ function drawDay(){const V=G.vote||(G.vote={stage:'talk',cand:[],ties:0});
   let body='';
   if(V.stage==='talk')body=`<div class="box step"><h3>Discussione</h3>${clockBox('Tempo per parlare',(G.tmin||4)*60)}
     <div class="nav2"><button type="button" class="pri" id="tovote">Si vota →</button></div></div>`+board([]);
-  else if(V.stage==='nom')body=`<div class="box step"><div class="stp"><div class="tok" id="tok" style="--tc:#3a2a1a"><span>✋</span></div><div><h3>Prima votazione</h3><div class="mut">Votano <b>tutti, anche i morti</b>.${may} Tocca (o trascina la mano su) chi va al ballottaggio: di solito i due più votati.</div></div></div>
+  else if(V.stage==='nom')body=`<div class="box step"><div class="stp"><div class="tok" id="tok" style="--tc:#3a2a1a"><span>✋</span></div><div><h3>Prima votazione</h3><div class="mut">Votano <b>tutti, anche i morti</b> (i morti non parlano).${may} Tocca (o trascina la mano su) chi va al ballottaggio: di solito i due più votati.</div></div>${G.alive.some(x=>!x)?'<div class="say">“Chiudete tutti gli occhi: votano prima i morti. Ora aprite gli occhi: si va ai voti.”</div>':'<div class="say">“Si va ai voti.”</div>'}</div>
     <div class="nav2"><button type="button" id="nolynch">Nessuno</button><button type="button" class="pri" id="toball" ${V.cand.length>=2?'':'disabled'}>Ballottaggio (${V.cand.length}) →</button></div>
     ${V.cand.length===1?`<div class="nav2"><button type="button" class="red" id="direct">Linciato subito ${nm(V.cand[0])}</button></div>`:''}</div>`+board(V.cand);
-  else body=`<div class="box step"><div class="stp"><div class="tok" id="tok" style="--tc:#3a2a1a"><span>🪢</span></div><div><h3>Ballottaggio${V.ties?` · parità ${V.ties} di 3`:''}</h3><div class="mut">Tra ${V.cand.map(nm).join(' e ')}. Ognuno si difende, poi votano <b>solo i vivi</b>.${may} Trascina la forca sul linciato, oppure toccalo.</div></div></div>
+  else body=`<div class="box step"><div class="stp"><div class="tok" id="tok" style="--tc:#3a2a1a"><span>🪢</span></div><div><h3>Ballottaggio${V.ties?` · parità ${V.ties} di 3`:''}</h3><div class="mut">Tra ${V.cand.map(nm).join(' e ')}. Ognuno si difende, poi votano <b>solo i vivi</b>.${may}${V.ties>=1?' Ricorda: alla terza parità vincono i Lupi.':''} Trascina la forca sul linciato, oppure toccalo.</div></div></div>
     ${clockBox('Difesa',30)}
     <div class="nav2"><button type="button" id="tie">Parità ⚖️</button><button type="button" class="red" id="lynch" ${G.lynch!=null?'':'disabled'}>Linciato${G.lynch!=null?' '+nm(G.lynch):''}</button></div><div class="nav2"><button type="button" id="backnom">← Torna alla prima votazione</button></div></div>`+board(G.lynch!=null?[G.lynch]:[],{dim:V.cand});
   $('#game').innerHTML=hud(`Giorno ${G.night}`,V.stage==='talk'?'Discussione':V.stage==='nom'?'Prima votazione':'Ballottaggio')+succBox()+body+log()}

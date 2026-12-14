@@ -1,8 +1,8 @@
 // Serata di NONè Lupus: referto di ogni partita, storico e classifica "sopra le attese".
 // Metodo, formule e test: regolamento/STATISTICA.md (§5 classifica, §6 referto). Nessun accesso al DOM all'import:
 // lo usano sia l'app sia gli script in statistica/ (jsc).
-import {playGame,P0,shuffle} from './sim.js?v=37';
-import {mulberry,newState,team,answer,isBlocked} from './motore.js?v=37';
+import {playGame,P0,shuffle} from './sim.js?v=38';
+import {mulberry,newState,team,answer,isBlocked} from './motore.js?v=38';
 
 /* ---------------- punteggio ---------------- */
 export const PESI={esito:1,linciaggio:0.5,ruolo:0.5,scala:10};
@@ -25,7 +25,7 @@ export function misure(g,i){
 }
 /** attese per una formazione: medie per ruolo su partite simulate con giocatori tutti uguali (in memoria e nel telefono) */
 const mem=new Map();
-const chiave=ruoli=>'v2|'+ruoli.slice().sort().join(',');
+const chiave=ruoli=>'v3|'+ruoli.slice().sort().join(',');
 export function attese(ruoli,runs=RUNS_ATTESE,p=P0,seed=4242){
   const key=chiave(ruoli);if(mem.has(key))return mem.get(key);
   const cache=leggi('attese',{});if(cache[key]){mem.set(key,cache[key]);return cache[key]}
@@ -62,7 +62,7 @@ export function notte(G){
   const t='N'+G.night,a=G.act||{};
   const v=a.veggente;
   if(v?.t?.length&&!v.skip&&!isBlocked(G,'veggente')){const an=answer(G,'veggente');const j=v.t[0],me=G.role.indexOf('veggente');
-    if(an&&!an.blocked&&me>=0&&G.alive[me])ev(G).push({t,k:'indagine',i:me,j,lupo:/LUPO/.test(an.txt),vero:team(G,j)!=='v'})}
+    if(an&&!an.blocked&&me>=0&&G.alive[me])ev(G).push({t,k:'indagine',i:me,j,lupo:!!an.evil,vero:team(G,j)!=='v'})}
   for(const id of ['wendigo','boia'])if(a[id]?.t?.length&&a[id].g)ev(G).push({t,k:'tiro',ruolo:id,j:a[id].t[0],g:a[id].g});
   (G.hist||(G.hist=[])).push({night:G.night,act:JSON.parse(JSON.stringify(a))}); // azioni grezze della notte, per analisi future
 }

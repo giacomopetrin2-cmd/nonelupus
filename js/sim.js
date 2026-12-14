@@ -3,7 +3,7 @@
 // Ogni partita simulata produce un "referto" con lo stesso schema che l'app dovrebbe salvare (vedi regolamento/STATISTICA.md §6),
 // così classifica e analisi funzionano allo stesso modo su partite simulate e partite vere.
 // Usato dall'app (schermata Serata) e dagli script in statistica/ (jsc -m statistica/<script>.mjs).
-import {AZ,newState,steps,dawn,winCheck,answer,aliveHolders,holders,team,mulberry,eff} from './motore.js?v=37';
+import {AZ,newState,steps,dawn,winCheck,answer,aliveHolders,holders,team,mulberry,eff} from './motore.js?v=38';
 
 /* Parametri del comportamento. Quelli marcati [calibrato] si stimano sulle partite del Cerbero (calibra.mjs);
    gli altri sono ipotesi dichiarate, con analisi di sensibilità. */
@@ -132,14 +132,16 @@ export function playGame(roles,p=P0,r=Math.random){ // p.bias[i]: bravura del gi
         const t=softPick(c,j=>-p.beta*z[j],r);if(t==null){a.skip=true;return}return T(t)}
       case 'veggente':{const c=others.filter(j=>!(j in seerKnow));const pool=c.length?c:others;
         const t=r()<.5?softPick(pool,j=>p.beta*z[j],r):pick(pool,r);T(t);
-        const an=answer(S,'veggente');if(an&&!an.blocked){const x=S.role[eff(S,'veggente',t)];const v=/LUPO/.test(an.txt)||(p.regole==='cerbero'&&VISTI_LUPO_CERBERO.has(x)&&!/Spaccino/.test(an.sub||''));seerKnow[t]=v;S.lastSeer={j:t,v};ev.push({t:'N'+S.night,k:'indagine',i:me,j:t,lupo:v,vero:team(S,t)!=='v'})}
+        const an=answer(S,'veggente');if(an&&!an.blocked){const x=S.role[eff(S,'veggente',t)];const v=!!an.evil;seerKnow[t]=v;S.lastSeer={j:t,v};ev.push({t:'N'+S.night,k:'indagine',i:me,j:t,lupo:v,vero:team(S,t)!=='v'})}
         return}
       case 'cavaliere':case 'cangiante':{let c=id==='cangiante'?al.filter(j=>j!==S.lastProt):others;
         if(claim!=null&&S.alive[claim]&&claim!==me&&c.includes(claim)&&r()<p.pProtSeer)return T(claim);
         if(id==='cangiante'&&c.includes(me)&&r()<.3)return T(me);
         return T(softPick(c.filter(j=>j!==me),j=>-p.beta*z[j],r)??pick(c,r))}
       case 'giustiziere':if(p.regole==='cerbero'){a.skip=true;return} // al Cerbero spara quando vuole: gestito dopo l'alba
-        return T(softPick(others,j=>p.beta*z[j],r));
+        // regola della casa: un solo colpo, nella notte che sceglie (motore: once, l'alba spara se S.used.giustiziere===S.night)
+        if(r()<(S.night===1?p.pSparo1:p.pSparo))return T(softPick(others,j=>p.beta*z[j],r));
+        a.skip=true;return;
       case 'wendigo':{
         if(claim!=null&&S.alive[claim]&&claim!==me){a.g='veggente';return T(counter!=null&&S.alive[counter]&&r()<.5?counter:claim)}
         if(r()<p.qW){a.g='villico';return T(pick(others,r))}

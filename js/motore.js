@@ -1,6 +1,6 @@
 // Motore delle regole di NONè Lupus. Funzioni pure sullo stato S della partita: nessun accesso al DOM.
 // Le interpretazioni dei punti non chiari del regolamento sono elencate in regolamento/DUBBI.md (D1…D17).
-import {R,RB} from './ruoli.js?v=37';
+import {R,RB} from './ruoli.js?v=38';
 
 /* Azioni notturne.
    n: quanti giocatori si indicano · self: può indicare se stesso · dead: indica un morto
@@ -30,14 +30,14 @@ export const AZ={
   giustiziere:{n:1,once:true,say:'vuoi sparare stanotte? Se sì, indica a chi',verb:'spara a'},
   vampiro:{n:1,say:'indica chi trasformare nel tuo compagno',verb:'morde'},
   uncino:{n:1,say:'indica a chi legarti',verb:'si lega a'},
-  insinuo:{n:1,say:'indica chi far sembrare Lupo',verb:'insinua su'},
+  insinuo:{n:1,say:'indica chi ingannare: se il Veggente lo controlla, la risposta si inverte',verb:'insinua su'},
   mitomane:{n:1,say:'indica di chi copiare il ruolo',verb:'copia'},
   veggente:{n:1,info:true,say:'indica chi vuoi scoprire',verb:'scruta'},
   strega:{n:1,info:true,say:'indica chi vuoi scoprire',verb:'scruta'},
   investigatore:{n:1,info:true,say:'indica chi interrogare',verb:'interroga'},
   medium:{n:1,dead:true,info:true,say:'indica un morto da consultare',verb:'consulta'},
   playlover:{n:2,info:true,say:'indica due giocatori',verb:'confronta'},
-  becchino:{n:0,once:true,info:true,guess:true,say:'vuoi usare il tuo potere? Se sì, dimmi il nome di un ruolo',verb:''},
+  becchino:{n:0,info:true,guess:true,say:'dimmi il nome di un ruolo: ti dirò se è vivo o morto',verb:''},
   angelo:{n:1,once:true,dead:true,say:'vuoi resuscitare qualcuno? Se sì, indica un morto',verb:'resuscita'},
 };
 
@@ -133,6 +133,8 @@ export function eff(S,id,raw){
 function boosted(S){const t=T(S,'trainer')[0];if(t==null||!aliveHolders(S,'trainer').length||isBlocked(S,'trainer'))return null;return S.role[t]}
 
 /** Risposta da dare (o effetto da annunciare) per il passo id, se c'è. */
+/* Come risultano al Veggente (e al Medium): domanda «è cattivo?», SÌ/NO. Fonte: regolamento/COME-GIOCA-IL-CERBERO.md §4 */
+export const EVIL=new Set(['lupo','wendigo','piromane','illusionista','boia','bassotto','strega','spaccino','ludopatico']);
 export function answer(S,id){
   const a=A(S,id),t=a.t||[];
   if(isBlocked(S,id))return {txt:'Bloccato dall’Illusionista: nessun effetto. Fai segno di niente.',blocked:true};
@@ -140,12 +142,13 @@ export function answer(S,id){
   const lie=corrupted(S,id)&&id==='veggente';
   if(id==='veggente'&&t.length){const x=eff(S,id,t[0]),r=S.role[x];
     if(boosted(S)==='veggente')return {txt:`${nm(t[0])}: è ${RB[r].n}`,sub:'Potenziato dal Personal Trainer: digli il ruolo esatto.'};
-    let wolf=r==='lupo'||r==='strega'||eff(S,'insinuo',T(S,'insinuo')[0])===x&&!isBlocked(S,'insinuo');
+    let wolf=EVIL.has(r);                       // risulta “cattivo” (come al Cerbero), non solo i Lupi
+    if(aliveHolders(S,'insinuo').length&&eff(S,'insinuo',T(S,'insinuo')[0])===x&&!isBlocked(S,'insinuo'))wolf=!wolf; // l'Insinuo INVERTE il risultato
     if(lie)wolf=!wolf;
-    return {txt:`${nm(t[0])}: ${wolf?'👍 È UN LUPO':'👎 Non è un Lupo'}`,sub:`Ruolo vero: ${RB[r].n}${lie?' · risposta falsata dallo Spaccino':''}${x!==t[0]?' · deviato su n. '+(x+1):''}`}}
+    return {evil:wolf,txt:`${nm(t[0])}: ${wolf?'👍 SÌ, è cattivo':'👎 NO, è buono'}`,sub:`Ruolo vero: ${RB[r].n}${lie?' · risposta falsata dallo Spaccino':''}${x!==t[0]?' · deviato su n. '+(x+1):''}`}}
   if(id==='strega'&&t.length){const x=eff(S,id,t[0]),r=S.role[x];return {txt:`${nm(t[0])}: ${r==='veggente'?'SÌ, è il Veggente':r==='cavaliere'||r==='cangiante'?'SÌ, è il '+RB[r].n:'NO, né Veggente né Cavaliere'}`,sub:`Ruolo vero: ${RB[r].n}`}}
   if(id==='investigatore'&&t.length){const x=eff(S,id,t[0]),r=S.role[x];return {txt:`${nm(t[0])}: ${r==='villico'||r==='lupo'?'👎 NO, nessun ruolo speciale':'👍 SÌ, ha un ruolo speciale'}`,sub:`Ruolo vero: ${RB[r].n}`}}
-  if(id==='medium'&&t.length){const r=S.role[t[0]];return {txt:`${nm(t[0])}: ${r==='lupo'?'👍 ERA UN LUPO':'👎 Non era un Lupo'}`,sub:`Ruolo: ${RB[r].n}`}}
+  if(id==='medium'&&t.length){const r=S.role[t[0]];return {evil:EVIL.has(r),txt:`${nm(t[0])}: ${EVIL.has(r)?'👍 SÌ, era cattivo':'👎 NO, era buono'}`,sub:`Ruolo: ${RB[r].n}`}}
   if(id==='playlover'&&t.length===2){const x=eff(S,id,t[0]),y=eff(S,id,t[1]);return {txt:team(S,x)===team(S,y)?'👍 SÌ, stessa fazione':'👎 NO, fazioni diverse',sub:`${RB[S.role[x]].n} e ${RB[S.role[y]].n}`}}
   if(id==='becchino'&&a.g){const h=holders(S,a.g);return {txt:!h.length?`${RB[a.g].n}: non è in gioco`:h.some(i=>S.alive[i])?`${RB[a.g].n}: è VIVO`:`${RB[a.g].n}: è MORTO`}}
   if((id==='wendigo'||id==='boia')&&t.length&&a.g){const x=eff(S,id,t[0]),ok=S.role[x]===a.g;
@@ -172,6 +175,7 @@ export function dawn(S){
     if(i==null||!S.alive[i])return;
     if(wolves){
       if(S.role[i]==='wendigo'){notes.push(`I Lupi hanno attaccato ${nm(i)}, ma il Wendigo non può essere sbranato.`);return}
+      if(S.role[i]==='piromane'){notes.push(`I Lupi hanno attaccato ${nm(i)}, ma il Piromane non può essere sbranato.`);return}
       if(i===cav&&boost!=='lupo'){notes.push(`Il ${RB[pid].n} ha salvato ${nm(i)} dai Lupi.`);return}
       if(i===prost&&host!=null&&team(S,host)==='v'){notes.push(`I Lupi hanno cercato la Prostituta, ma era al sicuro da ${nm(host)}.`);return}
     }else if(i===cav&&(boost==='cavaliere'||boost==='cangiante')){notes.push(`Il ${RB[pid].n} potenziato ha salvato ${nm(i)} (${why}).`);return}
@@ -201,7 +205,7 @@ export function dawn(S){
     else{const x=eff(S,'piromane',T(S,'piromane')[0]);if(x!=null)ops.push(s=>s.gas[x]=1)}}
   if(ok('ludopatico')){const x=eff(S,'ludopatico',T(S,'ludopatico')[0]);if(x!=null)ops.push(s=>s.ludo[x]=1)}
   if(S.night===1&&ok('vampiro')){const x=eff(S,'vampiro',T(S,'vampiro')[0]);if(x!=null){ops.push(s=>s.mate[x]=1);notes.push(`${nm(x)} è ora il compagno del Vampiro: gioca con i Lupi (diglielo all’orecchio).`)}}
-  if(S.night===1&&ok('uncino')){const x=eff(S,'uncino',T(S,'uncino')[0]);if(x!=null)ops.push(s=>s.link=x)}
+  if(ok('uncino')){const x=eff(S,'uncino',T(S,'uncino')[0]);if(x!=null)ops.push(s=>s.link=x)}
   if(S.night===1&&ok('avvochad')){const x=T(S,'avvochad')[0];if(x!=null)ops.push(s=>s.client=x)}
   if(S.night===2&&ok('mitomane')){const x=eff(S,'mitomane',T(S,'mitomane')[0]),m=aliveHolders(S,'mitomane')[0];if(x!=null)ops.push(s=>{s.role[m]=s.role[x];s.log.push(`${nm(m)} (Mitomane) copia il ruolo ${RB[s.role[x]].n}`)})}
   // Prostituta: muore con il padrone di casa o se è un Lupo
@@ -226,7 +230,7 @@ export function winCheck(S,lynched=null){
   if(lynched!=null&&S.role[lynched]==='matto')return {id:'matto',t:'Vince il Matto!',s:'Si è fatto linciare: ha vinto lui.',who:[lynched]};
   if(!N)return {id:'nessuno',t:'Non è rimasto nessuno',s:'Il villaggio è deserto.',who:[]};
   const w=al.find(i=>S.role[i]==='wendigo');if(w!=null&&N<=2)return res('wendigo','Vince il Wendigo!','È rimasto solo con un altro giocatore.',[w]);
-  const p=al.find(i=>S.role[i]==='piromane');if(p!=null&&N===1)return res('piromane','Vince il Piromane!','È rimasto l’ultimo in vita.',[p]);
+  const p=al.find(i=>S.role[i]==='piromane');if(p!=null&&N<=2)return res('piromane','Vince il Piromane!','È rimasto solo con un altro giocatore.',[p]);
   const lu=al.find(i=>S.role[i]==='ludopatico');if(lu!=null){const inf=al.filter(i=>S.ludo[i]||i===lu).length;if(inf*2>N)return res('ludopatico','Vince il Ludopatico!','La maggioranza dei vivi è Ludopatica.',[lu])}
   const B=al.filter(i=>team(S,i)==='bassotto').length;if(B&&B>=N-B&&!al.some(i=>S.role[i]==='lupo'))return res('bassotto','Vincono i Bassotti!','I Bassotti sono in maggioranza.',of(i=>team(S,i)==='bassotto'));
   const W=al.filter(i=>WOLFISH.has(S.role[i])).length;
@@ -343,7 +347,7 @@ function simAct(S,id,known,r){
     a.t=[pickR(pool,r)];if(az.n===2){const p2=pool.filter(i=>i!==a.t[0]);if(p2.length)a.t.push(pickR(p2,r))}}
   if(az.once)S.used[id]=S.night;
   if(id==='ammaestratore'&&a.t)S.forced=S.role[a.t[0]]!=='lupo'?a.t[0]:null;
-  if(id==='veggente'&&a.t){const an=answer(S,'veggente');if(an&&!an.blocked)known[a.t[0]]=/LUPO|è Lupo$/.test(an.txt)}
+  if(id==='veggente'&&a.t){const an=answer(S,'veggente');if(an&&!an.blocked)known[a.t[0]]=!!an.evil}
 }
 function simLynch(S,known,r){
   const al=S.alive.map((x,i)=>x?i:-1).filter(i=>i>=0);if(r()<.05)return null;
