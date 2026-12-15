@@ -197,3 +197,6 @@ label{font-weight:700;color:var(--mut2)}
 .tav .tb button{min-width:38px;min-height:38px;padding:0 6px}
 .tav li.nr{outline:2px solid #f3e3b3}
 .chi{margin:6px 0 0;padding-left:18px;line-height:1.6}
+.prop{list-style:none;padding:0;margin:6px 0 10px;display:flex;flex-direction:column;gap:6px}
+.prop li{display:flex;align-items:center;gap:10px;background:#120e1acc;border-radius:14px;padding:10px 12px}
+.prop li>div{flex:1}

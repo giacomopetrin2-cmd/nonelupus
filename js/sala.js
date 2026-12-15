@@ -3,6 +3,7 @@
 // Stato condiviso (rete.js), sotto serate/<codice>:
 //   host, t, gioc:{cid:{nome,t,pos}} (pos = ordine al tavolo in senso orario: niente array condivisi, così chi entra insieme non si sovrascrive), narr:cid,
 //   p:{k, stato:'lobby'|'formazione'|'gioco'|'fine', codice, posti:[cid] (senza narratore), esito:{t,s,chi:[nomi]}},
+//   proposte:{cid:{nome,n,l,sp,vill,t}} (combinazioni proposte dai giocatori all'host),
 //   referti:{id:referto}  → ogni telefono li unisce al proprio storico, così la classifica della serata è la stessa per tutti.
 import {apri,leggi,online} from './rete.js?v=50';
 
@@ -62,7 +63,9 @@ export function prontoPerRuoli(){const g=nomi();return sonoHost()&&S.narr&&g.len
 export async function avvia(codicePartita,n){
   const posti=nomi().map(x=>x.id).filter(id=>id!==S.narr);
   if(posti.length!==n){H.toast(`Al tavolo ci sono ${posti.length} giocatori, ma i ruoli sono ${n}: sistemali`);return false}
-  await net.set('p',{k:(S.p?.k||0)+1,stato:'formazione',codice:codicePartita,posti});return true}
+  await net.set('p',{k:(S.p?.k||0)+1,stato:'formazione',codice:codicePartita,posti});net.set('proposte',null);return true}
+/** un giocatore propone all'host la combinazione che ha provato */
+export async function proponi(c){await net.set('proposte/'+cid,{...c,nome:io()?.nome||'?',t:Date.now()});H.toast('Proposta mandata all’host')}
 /** dal narratore */
 export const iniziaNotte=()=>net?.set('p/stato','gioco');
 export async function fine(G,referto){if(!net||!S?.p)return;
@@ -95,12 +98,15 @@ function disegna(){const el=$('#sala');if(!el)return;const man=$('#manuale');
   let corpo='';
   if(p.stato==='lobby'||!p.stato){
     const nn=S.narr&&S.gioc[S.narr]?S.gioc[S.narr].nome:null;
+    const props=Object.entries(S.proposte||{}).filter(([,x])=>x?.n).sort((a,b)=>a[1].t-b[1].t);
     corpo=`<h3 class="gh">Al tavolo (${g.length})</h3>
       <p class="mut sm" style="margin-top:0">${host?'Metti i nomi nell’ordine in cui siete seduti, in senso orario, e tocca 🎙️ per scegliere il narratore.':'L’host sistema i posti e sceglie il narratore.'}</p>
       <ol class="tav">${g.map((x,k)=>`<li class="${x.id===S.narr?'nr':''}"><span class="tn">${H.esc(x.nome)}${x.id===cid?' <i>(tu)</i>':''}${x.id===S.host?' 👑':''}</span>${x.id===S.narr?'<span class="tg">narratore</span>':''}
         ${host?`<span class="tb"><button type="button" data-su="${k}" aria-label="Su">↑</button><button type="button" data-giu="${k}" aria-label="Giù">↓</button><button type="button" data-narr="${x.id}" aria-label="Narratore" aria-pressed="${x.id===S.narr}">🎙️</button>${x.id!==cid?`<button type="button" data-via="${x.id}" aria-label="Togli">✕</button>`:''}</span>`:''}</li>`).join('')}</ol>
       ${host?`<button type="button" class="pri" id="sruoli" style="width:100%" ${prontoPerRuoli()?'':'disabled'}>${!S.narr?'Scegli prima il narratore':g.length-1<4?'Servono almeno 5 persone (4 giocatori + narratore)':`Scegli i ruoli · ${g.length-1} giocatori`}</button>`
-        :`<p class="cap">${nn?`Narratore: <b>${H.esc(nn)}</b>. `:''}Aspetta che l’host scelga i ruoli e avvii la partita.</p>`}`;
+        :`<p class="cap">${nn?`Narratore: <b>${H.esc(nn)}</b>. `:''}Aspetta che l’host scelga i ruoli e avvii la partita.</p>`}
+      ${props.length?`<h3 class="gh">Proposte</h3><ul class="prop">${props.map(([id,x])=>`<li><div><b>${H.esc(x.nome)}</b> propone: ${H.titolo(x.l,x.sp)}<div class="mut sm">${x.n} giocatori${x.vill!=null?` · villaggio ${x.vill}%`:''}${x.n!==g.length-1?' · <b>numero diverso dal tavolo</b>':''}</div></div>${host?`<button type="button" data-usa="${id}">Usa</button>`:id===cid?`<button type="button" data-ritira="${id}">Ritira</button>`:''}</li>`).join('')}</ul>`:''}
+      ${!host?`<button type="button" id="sprova" style="width:100%;margin-top:8px">Prova le combinazioni e proponi</button>`:''}`;
   }else if(p.stato==='formazione'||p.stato==='gioco'){
     if(narr)corpo=`<p class="cap">Sei il narratore di questa partita.</p><button type="button" class="pri" id="snarr" style="width:100%">Apri la schermata del narratore</button>`;
     else if(seat)corpo=p.stato==='formazione'?`<p class="cap"><b>Ecco la formazione.</b> Guardatela insieme: la tua carta arriva quando il narratore fa calare la notte.</p>`:`<p class="cap">Partita in corso: sei il numero <b>${seat}</b>.</p>`;
@@ -117,6 +123,9 @@ function disegna(){const el=$('#sala');if(!el)return;const man=$('#manuale');
   on('#sinv',()=>{const u=linkSerata(codice);if(navigator.share)navigator.share({title:'NONè Lupus',text:'Entra nella serata '+codice,url:u}).catch(()=>{});else navigator.clipboard?.writeText(u).then(()=>H.toast('Link copiato'))});
   on('#sesci',e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Sicuro? Tocca ancora';return}if(host&&g.length>1)H.toast('Sei l’host: la serata resta aperta per gli altri');esci()});
   on('#sruoli',()=>H.preparaRuoli(g.length-1));
+  on('#sprova',()=>H.preparaRuoli(g.length-1,true));
+  for(const b of el.querySelectorAll('[data-usa]'))b.onclick=()=>{const x=S.proposte?.[b.dataset.usa];if(x)H.usaProposta({...x,n:g.length-1})};
+  for(const b of el.querySelectorAll('[data-ritira]'))b.onclick=()=>net.set('proposte/'+b.dataset.ritira,null);
   on('#snarr',()=>{location.hash='#master'});
   on('#slobby',()=>allaLobby());
   on('#sclass',()=>{mostraClass=!mostraClass;disegnaClass()});

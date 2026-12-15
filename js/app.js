@@ -104,7 +104,7 @@ function drawSteps(){const s=cnt(),v=ms.n-ms.l-s,ok=v>=0&&ms.l>=1,sm=ok?simOf(ms
   $('#mst').innerHTML=MST.map((t,i)=>`<li><button type="button" data-s="${i}" class="${i<mstep?'done':''}"${i===mstep?' aria-current="step"':''}><i>${i+1}</i>${t}</button></li>`).join('');
   for(const p of document.querySelectorAll('#setup .pane'))p.classList.toggle('on',+p.dataset.p===mstep);
   $('#msum').innerHTML=`<span><b>${ms.l}</b> lupi · <b>${s}</b> speciali · <b>${Math.max(0,v)}</b> villici</span>${sm?`<span class="mb"><i style="--p:${sm.villaggio}%"></i>villaggio ${sm.villaggio}%</span>`:''}`;
-  const nx=$('#mnext');nx.textContent=mstep<3?`Avanti · ${MST[mstep+1]}`:SALA.info()?.host?'Avvia la partita':'Crea partita';nx.disabled=mstep===3&&$('#mk').disabled}
+  const sl=SALA.info(),nx=$('#mnext');nx.textContent=mstep<3?`Avanti · ${MST[mstep+1]}`:sl?.host?'Avvia la partita':sl&&sl.p?.stato!=='gioco'?'Proponi all’host':'Crea partita';nx.disabled=mstep===3&&$('#mk').disabled}
 function drawM(){ms.n=Math.max(4,Math.min(30,ms.n));if(ms.l<1)toast('Serve almeno un Lupo: è l’unico che uccide ogni notte. Il Vampiro gioca con i Lupi ma non uccide.');ms.l=Math.max(1,Math.min(ms.n-1,ms.l));
   $('#nv').textContent=ms.n;$('#lv').textContent=ms.l;const s=cnt(),v=ms.n-ms.l-s;
   $('#sl').textContent=ms.l;$('#ss').textContent=s;$('#sv').textContent=v;
@@ -139,6 +139,7 @@ $('#ptabs').addEventListener('click',ev=>{const b=ev.target.closest('[data-t]');
 $('#mnext').addEventListener('click',()=>{if(mstep<3){mstep++;drawSteps();scrollTo(0,0)}else $('#mk').click()});
 $('#mk').addEventListener('click',()=>{const sp=[];for(const[id,c]of Object.entries(ms.sp)){const i=SP.findIndex(r=>r.id===id);for(let k=0;k<c;k++)sp.push(i)}
   const a=new Uint32Array(1);crypto.getRandomValues(a);const code=enc(ms.n,ms.l,a[0]%46656,sp);
+  const sl=SALA.info();if(sl&&!sl.host&&sl.p?.stato!=='gioco'){const sm=simOf(ms.n,ms.l,ms.sp);SALA.proponi({n:ms.n,l:ms.l,sp:{...ms.sp},vill:sm?.villaggio??null});location.hash='#gioca';return}
   if(SALA.info()?.host){SALA.avvia(code,ms.n).then(ok=>{if(ok&&!SALA.info()?.narr)location.hash='#gioca'});return}
   G=newState(deck(dec(code)).map(r=>r.id),st.get('serataNomi',[]));G.code=code;G.phase='lobby';SER.prepara(G.base);save();draw()});
 
@@ -452,7 +453,9 @@ SALA.init({esc,toast,SER,VAL,loadQR,route,nomeRuolo:id=>RB[id]?.n||id,
   setLock(v){if(mineLock===v)return;mineLock=v;if(!v&&st.get('mine',null))mineTab='mia';if(st.get('mine',null))renderMine()},
   avviaNarratore(code,names,sala){if(G?.sala&&G.sala.codice===sala.codice&&G.sala.k===sala.k)return;G=newState(deck(dec(code)).map(r=>r.id),names);G.code=code;G.sala=sala;G.phase='lobby';SER.prepara(G.base);save();draw();location.hash='#master'},
   vaiAlTavolo(){if(G?.sala){G=null;st.set('game',null);draw()}if(location.hash!=='#gioca')location.hash='#gioca'},
-  preparaRuoli(n){ms.n=n;if(ms.l<1)ms.l=1;mstep=0;G=null;st.set('game',null);drawM();draw();location.hash='#master'}});
+  preparaRuoli(n,prova){ms.n=n;if(ms.l<1)ms.l=1;mstep=0;if(!prova||G?.sala){G=null;st.set('game',null)}drawM();draw();location.hash='#master'},
+  usaProposta(x){for(const k of Object.keys(ms.sp))delete ms.sp[k];Object.assign(ms.sp,x.sp||{});ms.l=x.l;ms.n=x.n;mstep=3;G=null;st.set('game',null);drawM();draw();location.hash='#master'},
+  titolo:(l,sp)=>formTitle(l,sp||{})});
 window.__nl={get G(){return G},set G(v){G=v;draw()},draw,steps:()=>S()}; // per i test
 
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
