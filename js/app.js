@@ -1,9 +1,9 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=76';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=76';
-import * as SER from './serata.js?v=76';
-import * as VAL from './valutazione.js?v=76';
-import * as SALA from './sala.js?v=76'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=77';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=77';
+import * as SER from './serata.js?v=77';
+import * as VAL from './valutazione.js?v=77';
+import * as SALA from './sala.js?v=77'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -326,17 +326,26 @@ function drawDay(){const V=G.vote||(G.vote={stage:'talk',cand:[],ties:0});
     <div class="nav2"><button type="button" id="tie">Parità ⚖️</button><button type="button" class="red" id="lynch" ${G.lynch!=null?'':'disabled'}>Linciato${G.lynch!=null?' '+nm(G.lynch):''}</button></div><div class="nav2"><button type="button" id="backnom">← Torna alla prima votazione</button></div></div>`+board(G.lynch!=null?[G.lynch]:[],{dim:V.cand});
   $('#game').innerHTML=hud(`Giorno ${G.night}`,V.stage==='talk'?'Discussione':V.stage==='nom'?'Prima votazione':'Ballottaggio')+succBox()+body+log()}
 /* voti al ballottaggio: il narratore mette ogni votante (vivo, non candidato) su uno dei due riquadri; il sindaco vale doppio */
-/* ordine di voto (Cerbero): prima votazione da destra a sinistra, ballottaggio da sinistra a destra.
-   Verso: -1 = numeri di posto decrescenti, +1 = crescenti (il narratore lo può invertire). Si parte dal giocatore dopo il sindaco, che così vota per ultimo;
-   senza sindaco dal posto 1. Il narratore può spostare l'inizio. Il regolamento non dice da chi si parte: è una scelta da confermare. */
-const vDir=st=>(G.vdir||{nom:-1,ball:1})[st];
-function seq(st){const V=G.vote,n=G.n||G.alive.length,d=vDir(st),dentro=i=>st==='ball'?G.alive[i]&&!V.cand.includes(i):true;
-  let s=V.st?.[st];if(s==null)s=G.mayor!=null&&G.alive[G.mayor]?(G.mayor+d+n)%n:0;
-  const out=[];for(let k=0;k<n;k++){const i=((s+d*k)%n+n)%n;if(dentro(i))out.push(i)}return out}
+/* ordine di voto (Cerbero): ogni giro di voto va nel verso opposto al precedente.
+   Al primo voto della partita il narratore mette i nomi nell'ordine del tavolo (G.giro), partendo da chi vota per primo:
+   quello è il verso "avanti" (+1). Poi l'app alterna: prima votazione → ballottaggio (verso opposto) → dopo una parità
+   di nuovo opposto, e il giorno dopo si parte nel verso opposto all'ultimo giro del giorno prima (G.vlast).
+   Indietro = la stessa lista al contrario. Il narratore può sempre correggere l'ordine del tavolo. */
+const nmC=i=>esc(G.names[i]?.trim()||'n. '+(i+1));
+const giro=()=>G.giro||G.giroBozza||(G.giroBozza=Array.from({length:G.n||G.alive.length},(_,i)=>i));
+function vDir(st){const V=G.vote;if(V.d0==null)V.d0=G.vlast==null?1:-G.vlast;return st==='nom'?V.d0:V.d0*(V.ties%2?1:-1)}
+function seq(st){const V=G.vote,base=giro(),d=vDir(st),dentro=i=>st==='ball'?G.alive[i]&&!V.cand.includes(i):true;
+  return (d>0?base:base.slice().reverse()).filter(dentro)}
 const votanti=V=>seq('ball');
-function ordBox(st){const q=seq(st),d=vDir(st);if(!q.length)return '';
-  return `<div class="vord"><span class="mut sm">Ordine di voto · ${d<0?'da destra a sinistra (posti a scendere)':'da sinistra a destra (posti a salire)'}</span><div class="vseq">${q.map((i,k)=>`<span${G.alive[i]?'':' class="vdead"'}>${k+1}. ${esc(G.names[i]?.trim()||'n. '+(i+1))}</span>`).join(' ')}</div>
-  <div class="nav2"><button type="button" data-vst="${st}">Inizia dal prossimo</button><button type="button" data-vdir="${st}">Inverti il verso</button></div></div>`}
+function ordBox(st){const V=G.vote;
+  if(st==='nom'&&(!G.giro||V.edit)){const b=giro();
+    return `<div class="vord"><b>Sistema l'ordine del tavolo</b><div class="mut sm">Metti i nomi nell'ordine in cui sono seduti, partendo da chi vota per primo in questa votazione. Tocca un nome e poi il posto dove spostarlo. Dopo, l'app ti dice ogni volta il verso: si alterna a ogni giro di voto.</div>
+    <div class="vgiro">${b.map((i,k)=>`<button type="button" class="vch${V.gsel===i?' on':''}${G.alive[i]?'':' vdead'}" data-gp="${i}"><small>${k+1}.</small> ${nmC(i)}</button>`).join('')}</div>
+    <div class="nav2"><button type="button" class="pri" data-gok="1">L'ordine è giusto ✓</button></div></div>`}
+  const q=seq(st),d=vDir(st);if(!q.length)return '';
+  const prima=st==='nom'?'Prima votazione':V.ties?`Ballottaggio dopo ${V.ties} parità`:'Ballottaggio';
+  return `<div class="vord"><span class="mut sm">${prima} · ${d>0?'verso del primo giro':'verso opposto al primo giro'} · comincia <b>${nmC(q[0])}</b></span><div class="vseq">${q.map((i,k)=>`<span${G.alive[i]?'':' class="vdead"'}>${k+1}. ${nmC(i)}</span>`).join(' ')}</div>
+  ${st==='nom'?'<div class="nav2"><button type="button" data-gedit="1">Correggi l\'ordine del tavolo</button></div>':''}</div>`}
 const peso=i=>G.mayor===i&&G.alive[i]?2:1;
 function conta(V){const c={};for(const x of V.cand)c[x]=0;for(const [v,j] of Object.entries(V.v||{}))if(j in c)c[j]+=peso(+v);return c}
 function votePanel(V){if(V.cand.length!==2)return '';const vv=V.v||(V.v={}),c=conta(V),vot=votanti(V),liberi=vot.filter(i=>vv[i]==null),fatto=!liberi.length;
@@ -425,21 +434,23 @@ $('#game').addEventListener('click',async ev=>{const b=ev.target.closest('button
     await kill(list,`Notte ${G.night}`);if(!list.length)G.log.push(`Notte ${G.night}: nessun morto`);G.winner=winCheck(G);G.phase=G.winner?'end':'day';G.lynch=null;G.vote={stage:'talk',cand:[],ties:0};clock={left:0,run:false,t:null,end:0,secs:0};return draw()}
   if(b.dataset.clk){const v=b.dataset.clk;if(v==='p'){if(clock.run){clock.run=false;clearInterval(clock.t)}else if(clock.left){clock.end=Date.now()+clock.left*1000;clock.run=true;clock.t=setInterval(tick,250)}}else if(v==='+60'){if(clock.run)clock.end+=60000;else clock.left+=60;clock.secs=clock.secs||clock.left}else clockStart(+v);return draw()}
   if(b.id==='tovote'){G.vote.stage='nom';G.vote.cand=[];return draw()}
-  if(b.id==='toball'){G.vote.stage='ball';G.lynch=null;G.vote.v={};G.vote.sel=null;clock={left:0,run:false,t:null,end:0,secs:0};G.log.push(`Giorno ${G.night}: ballottaggio tra ${G.vote.cand.map(nm).join(', ')}`);SER.ballottaggio(G,G.vote.cand);return draw()}
+  if(b.id==='toball'){if(!G.giro)G.giro=giro().slice();G.vote.edit=false;G.vlast=vDir('nom');G.vote.stage='ball';G.lynch=null;G.vote.v={};G.vote.sel=null;clock={left:0,run:false,t:null,end:0,secs:0};G.log.push(`Giorno ${G.night}: ballottaggio tra ${G.vote.cand.map(nm).join(', ')}`);SER.ballottaggio(G,G.vote.cand);return draw()}
   if(b.id==='backnom'){G.vote.stage='nom';G.lynch=null;G.vote.v={};G.vote.sel=null;return draw()}
   if(b.id==='direct'){G.lynch=G.vote.cand[0];b.id='lynch'}
-  if(b.id==='tie'){const V=G.vote;vSalva(V);V.v={};V.sel=null;V.ties++;SER.parita(G);G.lynch=null;G.log.push(`Giorno ${G.night}: parità al ballottaggio (${V.ties} di 3)`);
+  if(b.id==='tie'){const V=G.vote;G.vlast=vDir('ball');vSalva(V);V.v={};V.sel=null;V.ties++;SER.parita(G);G.lynch=null;G.log.push(`Giorno ${G.night}: parità al ballottaggio (${V.ties} di 3)`);
     if(V.ties>=3){const cr=G.alive.findIndex((a,i)=>a&&G.role[i]==='criceto');
       G.winner=cr>=0?{id:'criceto',t:'Vince il Criceto Mannaro!',s:'Stallo: avrebbero vinto i Lupi, ma il Criceto è sopravvissuto e ruba la vittoria.',who:[cr]}:{id:'lupi',t:'Stallo: vincono i Lupi!',s:'Tre parità di fila al ballottaggio: il villaggio non riesce a decidere.',who:G.role.map((r,i)=>team(G,i)==='l'?i:-1).filter(i=>i>=0)};G.phase='end';return draw()}
     clock={left:0,run:false,t:null,end:0,secs:0};return draw()}
   if(b.dataset.vc!=null){const V=G.vote,i=+b.dataset.vc;if(V.v?.[i]!=null&&V.sel==null)return vSet(V,i,null);V.sel=V.sel===i?null:i;return draw()}
   if(b.dataset.vrest!=null){const V=G.vote,j=+b.dataset.vrest;for(const i of votanti(V))if(V.v[i]==null)V.v[i]=j;return vSet(V,-1,null)}
-  if(b.dataset.vst){const st=b.dataset.vst,q=seq(st),V=G.vote;(V.st||(V.st={}))[st]=q.length>1?q[1]:q[0];return draw()}
-  if(b.dataset.vdir){const st=b.dataset.vdir;G.vdir={nom:vDir('nom'),ball:vDir('ball')};G.vdir[st]=-G.vdir[st];return draw()}
+  if(b.dataset.gp!=null){const V=G.vote,i=+b.dataset.gp,L=giro().slice();if(V.gsel==null||V.gsel===i){V.gsel=V.gsel===i?null:i;return draw()}
+    const from=L.indexOf(V.gsel),to=L.indexOf(i);L.splice(from,1);L.splice(to,0,V.gsel);G.giroBozza=L;if(G.giro)G.giro=L;V.gsel=null;return draw()}
+  if(b.dataset.gok){G.giro=giro().slice();G.vote.edit=false;G.vote.gsel=null;G.log.push('Ordine del tavolo: '+G.giro.map(i=>G.names[i]?.trim()||'n. '+(i+1)).join(', '));return draw()}
+  if(b.dataset.gedit){G.vote.edit=true;G.giroBozza=giro().slice();return draw()}
   if(b.id==='vskip'){G.vote.skipV=true;G.vote.v={};return draw()}
   if(b.id==='vclr'){G.vote.v={};G.vote.sel=null;G.lynch=null;return draw()}
-  if(b.id==='nolynch'){G.log.push(`Giorno ${G.night}: nessun linciato`);return endDay(null)}
-  if(b.id==='lynch'&&G.lynch!=null){const i=G.lynch;G.lynch=null;if(G.vote?.stage==='ball'){vSalva(G.vote);G.vote.v={}}
+  if(b.id==='nolynch'){if(G.vote){G.vlast=vDir(G.vote.stage==='ball'?'ball':'nom');if(!G.giro)G.giro=giro().slice()}G.log.push(`Giorno ${G.night}: nessun linciato`);return endDay(null)}
+  if(b.id==='lynch'&&G.lynch!=null){const i=G.lynch;G.lynch=null;if(G.vote){G.vlast=vDir(G.vote.stage==='ball'?'ball':'nom');if(!G.giro)G.giro=giro().slice()}if(G.vote?.stage==='ball'){vSalva(G.vote);G.vote.v={}}
     // regola della casa: la prima volta che il Rosicone viene linciato non muore, sceglie chi muore al posto suo
     if(G.role[i]==='rosicone'&&!G.rosUsed){G.rosLinciato=i;G.phase='rosicone';G.rosicone=null;G.log.push(`Giorno ${G.night}: il villaggio lincia ${nm(i)}, ma è il Rosicone`);return draw()}
     await kill([{i}],`Linciato (giorno ${G.night})`);

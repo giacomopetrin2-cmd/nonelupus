@@ -219,3 +219,5 @@ label{font-weight:700;color:var(--mut2)}
 .vseq{display:flex;flex-wrap:wrap;gap:4px 10px;margin:4px 0 2px;font-weight:800;font-size:14px}
 .vseq .vdead{opacity:.55}
 .vch small{opacity:.7;font-weight:700}
+.vgiro{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.vch.vdead{opacity:.55}
