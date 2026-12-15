@@ -3,7 +3,9 @@
 // Il laboratorio (statistica/punteggio-core.mjs) importa da qui: c'è una sola copia del calcolo.
 // Idea: per ogni OCCASIONE avuta (notte o giorno da vivo) si confronta quello che è successo con quello che succede
 // in media a quel ruolo in quella situazione, in partite simulate con giocatori tutti uguali (i "tassi").
-import {newState,team} from './motore.js?v=73';
+import {newState,team} from './motore.js?v=74';
+/** versione del calcolo: va nel referto; i tassi di un referto si usano solo se calcolati con la stessa versione */
+export const VERSIONE=10;
 // lato di un giocatore per la vittoria: villaggio / lupi / bassotto / il proprio ruolo (solitari)
 const LATI=new Map();
 export function lati(ruoli){const k=ruoli.join();let v=LATI.get(k);if(!v){const S=newState(ruoli);S.night=2; // night=2: il Vampiro non conta (ruolo raro)

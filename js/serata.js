@@ -1,9 +1,9 @@
 // Serata di NONè Lupus: referto di ogni partita, storico e classifica "sopra le attese".
 // Metodo, formule e test: regolamento/STATISTICA.md (§5 classifica, §6 referto). Nessun accesso al DOM all'import:
 // lo usano sia l'app sia gli script in statistica/ (jsc).
-import {playGame,P0,shuffle} from './sim.js?v=73';
-import {mulberry,newState,team,answer,isBlocked} from './motore.js?v=73';
-import * as PT from './punteggio.js?v=73';
+import {playGame,P0,shuffle} from './sim.js?v=74';
+import {mulberry,newState,team,answer,isBlocked} from './motore.js?v=74';
+import * as PT from './punteggio.js?v=74';
 
 /* ---------------- punteggio ----------------
    Dal 16/12 punteggio "Bravura" (punteggio.js, regolamento/PUNTEGGIO.md §3 e §4.1): per ogni notte e giorno da vivo,
@@ -73,7 +73,9 @@ export function attesePartita(g){const A=g?.attese,ok=v=>Number.isFinite(v?.pVin
 /** tassi di una partita: quelli scritti nel referto dal narratore, altrimenti calcolati qui (uguali su ogni telefono) */
 const okT=T=>{const conta=o=>o&&typeof o==='object'&&Object.values(o).every(v=>Array.isArray(v)&&v.length===2&&Number.isFinite(v[0])&&Number.isFinite(v[1]));
   return T&&typeof T==='object'&&conta(T.k)&&conta(T.r)&&conta(T.vin)};
-export function tassiPartita(g){const T=g?.tassi;return okT(T)&&g.ruoli.every(ro=>T.vin[ro])?T:tassi(g.ruoli)}
+export function tassiPartita(g){const T=g?.tassi;return g?.punteggio===PT.VERSIONE&&okT(T)&&g.ruoli.every(ro=>T.vin[ro])?T:tassi(g.ruoli)} // tassi di un'altra versione del calcolo: si ricalcolano qui
+/** true se il referto viene da un telefono con un calcolo più nuovo: questo telefono va aggiornato (ricarica la pagina) */
+export const daAggiornare=g=>Number.isFinite(g?.punteggio)&&g.punteggio>PT.VERSIONE;
 const r2=x=>+x.toFixed(2);
 /** punti di ogni giocatore in una partita (Bravura). Si usano i ruoli di partenza.
     tot = squadra + tu; tu = giocate + linciaggi + voti. momenti = giocate fatte; voti = dettaglio dei voti al ballottaggio. */
@@ -132,7 +134,7 @@ export const resurrezione=(G,i,t=(G.phase==='day'?'G':'N')+G.night)=>ev(G).push(
 const attesePer=ruoli=>{try{const A=attese(ruoli);return Object.fromEntries([...new Set(ruoli)].filter(ro=>A[ro]).map(ro=>[ro,A[ro]]))}catch(e){return undefined}};
 const tassiPer=ruoli=>{try{return tassi(ruoli)}catch(e){return undefined}};
 export function referto(G){
-  return {attese:attesePer(G.base),tassi:tassiPer(G.base),id:G.refId||(G.refId=Date.now()),data:new Date(G.refId).toISOString(),n:G.n,nomi:G.names.slice(0,G.n),ruoli:G.base.slice(),ruoliFinali:G.role.slice(),
+  return {attese:attesePer(G.base),tassi:tassiPer(G.base),punteggio:PT.VERSIONE,id:G.refId||(G.refId=Date.now()),data:new Date(G.refId).toISOString(),n:G.n,nomi:G.names.slice(0,G.n),ruoli:G.base.slice(),ruoliFinali:G.role.slice(),
     sindaco:G.mayor??null,vincitore:G.winner?.id??null,vincenti:G.winner?.who||[],notti:G.night,eventi:(G.ev||[]).slice(),hist:G.hist||[],gruppo:'nostro'};
 }
 export function fine(G){if(!G?.winner)return;const r=referto(G),s=storico();const k=s.findIndex(x=>x.id===r.id);if(k>=0)s[k]=r;else s.push(r);scrivi('storico',s);
@@ -152,7 +154,7 @@ export function unisci(partite){const s=storico(),ids=new Set(s.map(g=>g.id));le
     if(!ids.has(g.id)){s.push(g);ids.add(g.id);nuove++}
     else{const k=s.findIndex(x=>x.id===g.id);if(k<0)continue;let x=s[k],cambiato=false; // attese e tassi del narratore valgono per tutti
       if(g.attese&&typeof g.attese==='object'&&!x.attese){x={...x,attese:g.attese};cambiato=true}
-      if(okT(g.tassi)&&!okT(x.tassi)){x={...x,tassi:g.tassi};cambiato=true}
+      if(okT(g.tassi)&&g.punteggio===PT.VERSIONE&&!(okT(x.tassi)&&x.punteggio===PT.VERSIONE)){x={...x,tassi:g.tassi,punteggio:g.punteggio};cambiato=true}
       if(cambiato){s[k]=x;agg++}}}
   if(nuove||agg){s.sort((a,b)=>a.id-b.id);scrivi('storico',s)}return {nuove,aggiornate:agg,totali:s.length}}
 export const esporta=(tutto=true)=>JSON.stringify({app:'NONè Lupus',versione:1,esportato:new Date().toISOString(),partite:tutto?storico():serata()});
