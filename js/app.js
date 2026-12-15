@@ -1,10 +1,10 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=102';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=102';
-import * as SER from './serata.js?v=102';
-import * as SUONO from './suono.js?v=102';
-import * as VAL from './valutazione.js?v=102';
-import * as SALA from './sala.js?v=102'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=103';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=103';
+import * as SER from './serata.js?v=103';
+import * as SUONO from './suono.js?v=103';
+import * as VAL from './valutazione.js?v=103';
+import * as SALA from './sala.js?v=103'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -366,14 +366,14 @@ function seq(st){const V=G.vote,base=giro(),d=vDir(st),dentro=i=>st==='ball'?G.a
   return (d>0?base:base.slice().reverse()).filter(dentro)}
 const votanti=V=>seq('ball');
 function ordBox(st){const V=G.vote;
-  if(st==='nom'&&(!G.giro||V.edit)){const b=giro();
+  if((st==='nom'&&!G.giro)||V.edit){const b=giro();
     return `<div class="vord"><b>Sistema l'ordine del tavolo</b><div class="mut sm">Metti i nomi nell'ordine in cui sono seduti, partendo da chi vota per primo in questa votazione. Tocca un nome e poi il posto dove spostarlo. Dopo, l'app ti dice ogni volta il verso: si alterna a ogni giro di voto.</div>
     <div class="vgiro">${b.map((i,k)=>`<button type="button" class="vch${V.gsel===i?' on':''}${G.alive[i]?'':' vdead'}" data-gp="${i}"><small>${k+1}.</small> ${nmC(i)}</button>`).join('')}</div>
     <div class="nav2"><button type="button" class="pri" data-gok="1">L'ordine è giusto ✓</button></div></div>`}
   const q=seq(st),d=vDir(st);if(!q.length)return '';
   const prima=st==='nom'?'Prima votazione':V.ties?`Ballottaggio dopo ${V.ties} parità`:'Ballottaggio';
   return `<div class="vord"><span class="mut sm">${prima} · ${d>0?'verso del primo giro':'verso opposto al primo giro'} · comincia <b>${nmC(q[0])}</b></span><div class="vseq">${q.map(i=>`<span${G.alive[i]?'':' class="vdead"'}>${nmC(i)} <small>${posN(i)}</small></span>`).join('<span class="varr">→</span>')}</div>
-  ${st==='nom'?'<div class="nav2"><button type="button" data-gedit="1">Correggi l\'ordine del tavolo</button></div>':''}</div>`}
+  <div class="nav2"><button type="button" data-gedit="1">Correggi l\'ordine del tavolo</button></div></div>`}
 const peso=i=>G.mayor===i&&G.alive[i]?2:1;
 function conta(V){const c={};for(const x of V.cand)c[x]=0;for(const [v,j] of Object.entries(V.v||{}))if(j in c)c[j]+=peso(+v);return c}
 function votePanel(V){if(V.cand.length!==2)return '';const vv=V.v||(V.v={}),c=conta(V),vot=votanti(V),liberi=vot.filter(i=>vv[i]==null),fatto=!liberi.length;
@@ -533,7 +533,7 @@ $('#game').addEventListener('click',async ev=>{const b=ev.target.closest('button
   if(b.dataset.vrest!=null){const V=G.vote,j=+b.dataset.vrest;for(const i of votanti(V))if(V.v[i]==null)V.v[i]=j;return vSet(V,-1,null)}
   if(b.dataset.gp!=null){const V=G.vote,i=+b.dataset.gp,L=giro().slice();if(V.gsel==null||V.gsel===i){V.gsel=V.gsel===i?null:i;return draw()}
     const from=L.indexOf(V.gsel),to=L.indexOf(i);L.splice(from,1);L.splice(to,0,V.gsel);G.giroBozza=L;if(G.giro)G.giro=L;V.gsel=null;return draw()}
-  if(b.dataset.gok){G.giro=giro().slice();G.vote.edit=false;G.vote.gsel=null;G.log.push('Ordine del tavolo: '+G.giro.map(i=>G.names[i]?.trim()||'n. '+(i+1)).join(', '));return draw()}
+  if(b.dataset.gok){G.giro=giro().slice();if(G.sala)SALA.ordinaTavolo(G.giro);G.vote.edit=false;G.vote.gsel=null;G.log.push('Ordine del tavolo: '+G.giro.map(i=>G.names[i]?.trim()||'n. '+(i+1)).join(', '));return draw()}
   if(b.dataset.gedit){G.vote.edit=true;G.giroBozza=giro().slice();return draw()}
   if(b.id==='vskip'){G.vote.skipV=true;G.vote.v={};return draw()}
   if(b.id==='vclr'){G.vote.v={};G.vote.sel=null;G.lynch=null;return draw()}

@@ -5,8 +5,8 @@
 //   p:{k, stato:'lobby'|'formazione'|'gioco'|'fine', codice, posti:[cid] (senza narratore), esito:{t,s,chi:[nomi]}},
 //   proposte:{cid:{nome,n,l,sp,vill,t}} (combinazioni proposte dai giocatori all'host),
 //   referti:{id:referto}  → ogni telefono li unisce al proprio storico, così la classifica della serata è la stessa per tutti.
-import {apri,leggi,online} from './rete.js?v=102';
-import * as SUONO from './suono.js?v=102';
+import {apri,leggi,online} from './rete.js?v=103';
+import * as SUONO from './suono.js?v=103';
 
 const $=s=>document.querySelector(s);
 // Firebase può restituire un elenco come oggetto {0:…,1:…}: lo rileggo sempre come array
@@ -104,6 +104,8 @@ export const notte=(n,cosa)=>{if(!net)return;const N=S?.p?.notte,t=typeof N?.t==
   if(cosa==='ultimo')return net.set('p/notte/fine',Math.max(oraServer()+8000,(t??oraServer())+45000)); // sfuma ~8 s dopo l'apertura dell'ultimo ruolo
   if(cosa==='riprendi'){if(typeof N?.fine==='number'&&N.fine>oraServer()+1500)return net.set('p/notte/fine',null);scrittoA=Date.now();return net.set('p/notte',{n,t:{'.sv':'timestamp'}})}
   if(cosa==='alba'&&N&&(typeof N.fine!=='number'||N.fine>oraServer()))return net.set('p/notte/fine',{'.sv':'timestamp'})};
+/** dal narratore in partita: l'ordine del tavolo sistemato al voto (indici dei posti) torna nella lobby, così vale anche per le prossime partite */
+export function ordinaTavolo(idx){const posti=lista(S?.p?.posti);if(!net||!posti.length)return;const t=Date.now(),up={};idx.forEach((i,k)=>{const id=posti[i];if(id&&S.gioc?.[id])up[id+'/pos']=t+k});net.patch('gioc',up)}
 export const allaLobby=()=>net?.patch('p',{stato:'lobby',codice:null,posti:null,esito:null});
 
 /* ---------- disegno ---------- */
