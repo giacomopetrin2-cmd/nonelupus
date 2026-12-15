@@ -1,6 +1,6 @@
 // Motore delle regole di NONè Lupus. Funzioni pure sullo stato S della partita: nessun accesso al DOM.
 // Le interpretazioni dei punti non chiari del regolamento sono elencate in regolamento/DUBBI.md (D1…D24).
-import {R,RB} from './ruoli.js?v=106';
+import {R,RB} from './ruoli.js?v=107';
 
 /* Azioni notturne.
    n: quanti giocatori si indicano · self: può indicare se stesso · dead: indica un morto
@@ -156,7 +156,7 @@ export function answer(S,id){
   if(id==='becchino'&&a.g){const h=[...new Set([...S.base.map((r,i)=>r===a.g?i:-1),...holders(S,a.g)])].filter(i=>i>=0).filter(i=>S.base[i]===a.g||S.role[i]===a.g);const vivo=i=>S.alive[i]&&S.role[i]===a.g;return {txt:!h.length?`${RB[a.g].n}: non è in gioco`:h.some(vivo)?`${RB[a.g].n}: è VIVO`:`${RB[a.g].n}: è MORTO`}}
   if((id==='wendigo'||id==='boia')&&t.length&&a.g){const x=eff(S,id,t[0]),ok=S.role[x]===a.g;
     return {txt:ok?`Ha indovinato: ${nm(x)} è ${RB[a.g].n}`:`Sbagliato: ${nm(x)} non è ${RB[a.g].n}`,sub:id==='boia'?(ok?'Il bersaglio morirà all’alba.':'Il Boia morirà all’alba.'):(ok?'Il bersaglio morirà all’alba.':'Non succede niente.')}}
-  if(id==='mitomane'&&t.length){const x=eff(S,id,t[0]);return {txt:`Copia il ruolo di ${nm(x)}: ${RB[S.role[x]].n}`,sub:'Mostragli la sua nuova carta o diglielo all’orecchio.'}}
+  if(id==='mitomane'&&t.length){const x=eff(S,id,t[0]);return {txt:`Copia il ruolo di ${nm(x)}: ${RB[S.role[x]].n}`,sub:'Mostrale la sua nuova carta o diglielo all’orecchio.'}}
   if(id==='lupo'&&S.forced!=null)return {txt:`L’Ammaestratore obbliga i Lupi a sbranare ${nm(S.forced)}`,sub:'Indica tu la vittima ai Lupi.'};
   return null;
 }
