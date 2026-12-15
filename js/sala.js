@@ -5,8 +5,8 @@
 //   p:{k, stato:'lobby'|'formazione'|'gioco'|'fine', codice, posti:[cid] (senza narratore), esito:{t,s,chi:[nomi]}},
 //   proposte:{cid:{nome,n,l,sp,vill,t}} (combinazioni proposte dai giocatori all'host),
 //   referti:{id:referto}  → ogni telefono li unisce al proprio storico, così la classifica della serata è la stessa per tutti.
-import {apri,leggi,online} from './rete.js?v=81';
-import * as SUONO from './suono.js?v=81';
+import {apri,leggi,online} from './rete.js?v=82';
+import * as SUONO from './suono.js?v=82';
 
 const $=s=>document.querySelector(s);
 // Firebase può restituire un elenco come oggetto {0:…,1:…}: lo rileggo sempre come array
@@ -26,7 +26,7 @@ const nomi=()=>Object.entries(S?.gioc||{}).filter(([,g])=>g?.nome).sort((a,b)=>(
 export const attiva=()=>!!codice;
 export const info=()=>S&&codice?{codice,host:sonoHost(),narr:S.narr===cid,giocatori:nomi(),narratore:S.narr,p:S.p?{...S.p,posti:lista(S.p.posti)}:null}:null;
 
-export function init(hooks){H=hooks;const c=L('serata');if(c)entra(c,null,true);else disegna();
+export function init(hooks){H=hooks;document.addEventListener('change',ev=>{if(ev.target.id==='ssuoni'&&net&&sonoHost())net.set('suoni',ev.target.checked?null:false)});const c=L('serata');if(c)entra(c,null,true);else disegna();
   addEventListener('hashchange',()=>{const h=location.hash;if(h.startsWith('#serata=')){const c=pulisci(h.slice(8));history.replaceState(null,'','#gioca');H.route();preparaIngresso(c)}});
   if(location.hash.startsWith('#serata=')){const c=pulisci(location.hash.slice(8));history.replaceState(null,'','#gioca');preparaIngresso(c)}}
 
@@ -91,11 +91,11 @@ export async function fine(G,referto){if(!net||!S?.p)return;
   await net.set('referti/'+referto.id,referto);
   await net.patch('p',{stato:'fine',esito:{t:G.winner.t,s:G.winner.s||'',chi:G.winner.who.map(i=>G.names[i]),ruoli:G.base.map((r,i)=>({n:G.names[i],r}))}})}
 /** dal narratore: inizio (n = numero della notte) e fine (null) della notte, per i suoni su tutti i telefoni */
-export const notte=n=>net?.set('p/notte',n==null?null:{n,t:{'.sv':'timestamp'},seme:Math.floor(Math.random()*2**31)});
+export const notte=n=>{if(!net)return;if(n!=null)return net.set('p/notte',{n,t:{'.sv':'timestamp'}});if(S?.p?.notte&&S.p.notte.fine==null)return net.set('p/notte/fine',{'.sv':'timestamp'})}; // all'alba resta l'inizio: il server dei suoni sfuma dal pezzo giusto
 export const allaLobby=()=>net?.patch('p',{stato:'lobby',codice:null,posti:null,esito:null});
 
 /* ---------- disegno ---------- */
-function disegna(){H.aggiorna?.();try{SUONO.aggiorna({codice,cid,set:(p,v)=>net?.set(p,v),toast:H.toast,devs:()=>Object.keys(S?.suono||{}).filter(k=>S.suono[k]&&S.gioc?.[k]).sort()},S)}catch(e){console.error('suono:',e)}const el=$('#sala');if(!el)return;const man=$('#manuale');
+function disegna(){H.aggiorna?.();try{SUONO.aggiorna({codice:S?codice:null,cid,S,set:(p,v)=>net?.set(p,v),toast:H.toast,narr:S?.narr===cid,suoni:S?.suoni!==false,inGioco:['formazione','gioco'].includes(S?.p?.stato)})}catch(e){console.error('suono:',e)}const el=$('#sala');if(!el)return;const man=$('#manuale');
   if(!codice){H.setLock(false);if(man)man.hidden=false;
     const n=L('mioNome')||'';
     el.innerHTML=`<div class="box"><h2>Entra nella serata</h2>
@@ -129,6 +129,7 @@ function disegna(){H.aggiorna?.();try{SUONO.aggiorna({codice,cid,set:(p,v)=>net?
         :`<p class="cap">${nn?`Narratore: <b>${H.esc(nn)}</b>. `:''}Aspetta che l’host scelga i ruoli e avvii la partita.</p>`}
       ${props.length?`<h3 class="gh">Proposte</h3><ul class="prop">${props.map(([id,x])=>`<li><div><b>${H.esc(x.nome)}</b> propone: ${H.titolo(x.l,x.sp)}<div class="mut sm">${x.n} giocatori${x.vill!=null?` · villaggio ${x.vill}%`:''}${x.n!==g.length-1?' · <b>numero diverso dal tavolo</b>':''}</div></div>${host?`<button type="button" data-usa="${id}">Usa</button>`:id===cid?`<button type="button" data-ritira="${id}">Ritira</button>`:''}</li>`).join('')}</ul>`:''}
       ${!host?`<button type="button" id="sprova" style="width:100%;margin-top:8px">Prova le combinazioni e proponi</button>`:''}`;
+    if(host)corpo+=`<label class="ck" style="margin-top:10px"><input type="checkbox" id="ssuoni" ${S.suoni!==false?'checked':''}> 🐺 Suoni della notte sui telefoni dei giocatori</label><p class="mut sm" style="margin:2px 0 0">Si attivano quando ognuno scopre la carta: poi il telefono si può bloccare.</p>`;
   }else if(p.stato==='formazione'||p.stato==='gioco'){
     if(narr)corpo=`<p class="cap">Sei il narratore di questa partita.</p><button type="button" class="pri" id="snarr" style="width:100%">Apri la schermata del narratore</button>`;
     if(host&&p.stato==='formazione')corpo+=`<button type="button" id="sannulla" style="width:100%;margin-top:8px">Annulla l’avvio e torna al tavolo</button>`;

@@ -1,9 +1,10 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=81';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=81';
-import * as SER from './serata.js?v=81';
-import * as VAL from './valutazione.js?v=81';
-import * as SALA from './sala.js?v=81'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=82';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=82';
+import * as SER from './serata.js?v=82';
+import * as SUONO from './suono.js?v=82';
+import * as VAL from './valutazione.js?v=82';
+import * as SALA from './sala.js?v=82'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -78,7 +79,7 @@ $('#mine').addEventListener('click',ev=>{const b=ev.target.closest('[data-tab]')
 $('#jf').addEventListener('submit',ev=>{ev.preventDefault();showMine($('#code').value,+$('#seat').value)});
 document.addEventListener('click',ev=>{const e=ev.target.closest('[data-eye]');if(e){const on=!st.get('priv',false);st.set('priv',on);e.setAttribute('aria-pressed',on);e.closest('.tc').classList.toggle('priv',on);return}
   const b=ev.target.closest('[data-flip],[data-hide],.cover');if(!b)return;const w=b.closest('.cw');if(!w)return;const tc=w.querySelector('.tc'),cv=w.querySelector('.cover');
-  if(b.matches('.cover')){reveal(tc,cv);return}
+  if(b.matches('.cover')){reveal(tc,cv);SUONO.gesto();return} // il tocco sulla carta è anche quello che fa partire i suoni della notte
   if(b.matches('[data-hide]')){tc.classList.remove('flip');if(cv)cv.hidden=false;return}
   if(cv&&!cv.hidden)cv.hidden=true;tc.classList.toggle('flip')});
 
