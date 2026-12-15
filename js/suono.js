@@ -100,5 +100,19 @@ export function aggiorna(a) {
   if (attivo && !vuole()) return spegni(); // uscito dalla serata, diventato narratore, suoni spenti dall'host
   if (attivo && modo === 'locale') aggiornaLocale();
 }
+/* misura del ritardo (si accende aprendo l'app con ?ritardo=1, si spegne con ?ritardo=0): ora del pezzo che suona contro ora attuale.
+   La scaletta segna l'ora di ogni pezzo (EXT-X-PROGRAM-DATE-TIME); Safari la espone con getStartDate(). */
+try { const q = new URLSearchParams(location.search).get('ritardo'); if (q != null) localStorage.setItem('nl_ritardo', q === '1' ? '1' : '') } catch (e) {}
+let misura = null;
+setInterval(() => {
+  let on = false; try { on = localStorage.getItem('nl_ritardo') === '1' } catch (e) {}
+  if (!on || !attivo) { if (misura) misura.hidden = true; return }
+  if (!misura) { misura = document.createElement('div'); misura.id = 'suonoRitardo'; document.body.appendChild(misura) }
+  misura.hidden = false;
+  let r = 'n.d.'; try { const sd = el.getStartDate?.(); if (sd && !isNaN(sd.getTime())) r = ((Date.now() - (sd.getTime() + el.currentTime * 1000)) / 1000).toFixed(1) + ' s' } catch (e) {}
+  const N = api?.S?.p?.notte, f = x => ((Date.now() - x) / 1000).toFixed(0) + ' s fa';
+  const notte = !N || typeof N.t !== 'number' ? 'giorno' : typeof N.fine === 'number' ? `alba ${f(N.fine)}` : `notte ${N.n} aperta ${f(N.t)}`;
+  misura.textContent = `🔊 ritardo del suono: ${r} · ${notte} · ${modo || ''}${el?.paused ? ' · IN PAUSA' : ''}`;
+}, 500);
 export const stato = () => ({ attivo, modo, paused: el?.paused, src: el?.src, t: el?.currentTime, banner: banner ? !banner.hidden : false });
 window.nlSuono = { stato, gesto, spegni, el: () => el };
