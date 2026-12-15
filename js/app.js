@@ -1,9 +1,9 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=51';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=51';
-import * as SER from './serata.js?v=51';
-import * as VAL from './valutazione.js?v=51';
-import * as SALA from './sala.js?v=51'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=52';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=52';
+import * as SER from './serata.js?v=52';
+import * as VAL from './valutazione.js?v=52';
+import * as SALA from './sala.js?v=52'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -162,7 +162,17 @@ function draw(){
   clearTimeout(timer);
   if(!G){$('#setup').hidden=false;$('#game').innerHTML='';return}
   $('#setup').hidden=true;
-  ({lobby:drawLobby,night:drawNight,mayor:drawMayor,dawn:drawDawn,day:drawDay,rosicone:drawRosicone,end:drawEnd})[G.phase]();save();sceneNow()}
+  ({lobby:drawLobby,night:drawNight,mayor:drawMayor,dawn:drawDawn,day:drawDay,rosicone:drawRosicone,end:drawEnd})[G.phase]();save();sceneNow();salaMaster()}
+/* scheda Narratore dentro una serata: spiega cosa si fa qui e blocca il numero di giocatori su quelli al tavolo */
+function salaMaster(){let b=$('#msala');if(!b){b=document.createElement('div');b.id='msala';$('#master').prepend(b)}
+  const s=SALA.info();for(const x of document.querySelectorAll('#setup [data-st="n"]'))x.disabled=!!s;
+  if(s&&G&&!G.sala){G=null;st.set('game',null);return draw()}
+  if(!s||G){b.hidden=true;b.innerHTML='';return}
+  const n=s.giocatori.length-1,stato=s.p?.stato||'lobby',nn=s.giocatori.find(x=>x.id===s.narratore)?.nome;b.hidden=false;
+  if(stato==='lobby'){if(ms.n!==n&&n>=4){ms.n=n;drawM()}$('#setup').hidden=false;
+    b.innerHTML=`<div class="box"><h2>${s.host?'Prepara la partita della serata':'Prova le combinazioni'}</h2><p class="mut" style="margin:0">${s.host?(nn?`Al tavolo siete ${n} giocatori più il narratore (<b>${esc(nn)}</b>). Scegli i ruoli e alla fine premi “Avvia la partita”.`:'Prima scegli il narratore al tavolo, nella scheda Serata.'):`Qui provi i ruoli per i ${n} giocatori al tavolo e, se ti piace una combinazione, la proponi all’host con l’ultimo pulsante. Non crei una partita.`}</p></div>`;
+    if(s.host&&!nn)$('#setup').hidden=true}
+  else{$('#setup').hidden=true;b.innerHTML=`<div class="box"><h2>Partita in corso</h2><p class="mut">Il narratore è <b>${esc(nn||'?')}</b>: questa schermata è sua. La tua carta è nella scheda Serata.</p><a class="big1" href="#gioca" style="display:block;text-align:center">Vai alla Serata</a></div>`}}
 // scena dipinta dietro l'interfaccia (css/tema.css): una per fase, caricata solo quando serve
 const SCN={lobby:'notte',night:'notte',mayor:'giorno',dawn:'alba',day:'giorno',rosicone:'forca',end:'giorno'};
 function scene(k){const s=document.getElementById('scene');if(!s||s.dataset.k===k)return;s.dataset.k=k;for(const b of s.querySelectorAll('.bg')){if(b.dataset.k===k&&!b.style.backgroundImage)b.style.backgroundImage=`url(img/sfondi/${k}.webp)`;b.classList.toggle('on',b.dataset.k===k)}}
@@ -443,12 +453,12 @@ function route(){let h=location.hash.slice(1);
   if(h.startsWith('entra=')){const c=h.slice(6);if(dec(c)){$('#code').value=fmt(c);$('#seat').value='';$('#mine').innerHTML='';$('#jerr').textContent='';setTimeout(()=>{$('#seat').focus();$('#jhint').hidden=false},150)}history.replaceState(null,'','#gioca');h='gioca'}
   const v=['gioca','master','regole'].includes(h)?h:'gioca';
   for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==v;
-  for(const a of document.querySelectorAll('nav a')){if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')};sceneNow()}
+  for(const a of document.querySelectorAll('nav a')){if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')};sceneNow();if(v==='master'&&typeof G!=='undefined')salaMaster()}
 addEventListener('hashchange',route);route();drawM();drawR();
 if(G&&(!G.role||!dec(G.code||'')))G=null;draw();
 const mine=st.get('mine',null);if(mine&&dec(mine.code)){$('#code').value=fmt(mine.code);$('#seat').value=mine.seat;renderMine()}
 /* serata condivisa: la carta del giocatore e la partita del narratore arrivano dalla rete */
-SALA.init({esc,toast,SER,VAL,loadQR,route,nomeRuolo:id=>RB[id]?.n||id,
+SALA.init({esc,toast,SER,VAL,loadQR,route,aggiorna:()=>{if(location.hash==='#master')salaMaster()},nomeRuolo:id=>RB[id]?.n||id,
   setMine(code,seat){if(!code){st.set('mine',null);$('#mine').innerHTML='';return}const m=st.get('mine',null);if(m?.code===clean(code)&&m.seat===seat&&$('#mine').innerHTML)return;st.set('mine',{code:clean(code),seat});$('#code').value=fmt(code);$('#seat').value=seat;mineTab='ruoli';renderMine()},
   setLock(v){if(mineLock===v)return;mineLock=v;if(!v&&st.get('mine',null))mineTab='mia';if(st.get('mine',null))renderMine()},
   avviaNarratore(code,names,sala){if(G?.sala&&G.sala.codice===sala.codice&&G.sala.k===sala.k)return;G=newState(deck(dec(code)).map(r=>r.id),names);G.code=code;G.sala=sala;G.phase='lobby';SER.prepara(G.base);save();draw();location.hash='#master'},

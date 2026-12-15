@@ -5,7 +5,7 @@
 //   p:{k, stato:'lobby'|'formazione'|'gioco'|'fine', codice, posti:[cid] (senza narratore), esito:{t,s,chi:[nomi]}},
 //   proposte:{cid:{nome,n,l,sp,vill,t}} (combinazioni proposte dai giocatori all'host),
 //   referti:{id:referto}  → ogni telefono li unisce al proprio storico, così la classifica della serata è la stessa per tutti.
-import {apri,leggi,online} from './rete.js?v=51';
+import {apri,leggi,online} from './rete.js?v=52';
 
 const $=s=>document.querySelector(s);
 const L=k=>{try{return JSON.parse(localStorage.getItem('nl2_'+k))}catch(e){return null}};
@@ -74,7 +74,7 @@ export async function fine(G,referto){if(!net||!S?.p)return;
 export const allaLobby=()=>net?.patch('p',{stato:'lobby',codice:null,posti:null,esito:null});
 
 /* ---------- disegno ---------- */
-function disegna(){const el=$('#sala');if(!el)return;const man=$('#manuale');
+function disegna(){H.aggiorna?.();const el=$('#sala');if(!el)return;const man=$('#manuale');
   if(!codice){H.setLock(false);if(man)man.hidden=false;
     const n=L('mioNome')||'';
     el.innerHTML=`<div class="box"><h2>Entra nella serata</h2>
