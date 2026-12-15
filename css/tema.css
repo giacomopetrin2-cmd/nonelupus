@@ -397,3 +397,5 @@ body.carta-grande #mine .ripasso{display:none}
 /* ballottaggio: le istruzioni stanno sopra i riquadri */
 .vhow{margin:10px 0 8px}
 .vstato{margin:6px 0}
+/* carta grande ancora coperta: il tasto per andare avanti è spento e grigio finché la carta non è stata scoperta */
+#cartaVista:disabled{background:#26222f;color:var(--mut);box-shadow:none;opacity:1}

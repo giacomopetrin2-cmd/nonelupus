@@ -1,10 +1,10 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=108';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=108';
-import * as SER from './serata.js?v=108';
-import * as SUONO from './suono.js?v=108';
-import * as VAL from './valutazione.js?v=108';
-import * as SALA from './sala.js?v=108'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=109';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=109';
+import * as SER from './serata.js?v=109';
+import * as SUONO from './suono.js?v=109';
+import * as VAL from './valutazione.js?v=109';
+import * as SALA from './sala.js?v=109'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -72,7 +72,7 @@ function renderMine(){const m=st.get('mine',null),g=m&&dec(m.code);if(!g)return;
     <p class="mut sm">Tocca una carta per leggerla bene. Chi ce l’ha lo scoprirete giocando.</p>
     ${grp.map(([k,t,ids])=>`<h3 class="gh" style="color:${TCL[k]}">${t}</h3><div class="g3">${ids.map(id=>{const r=RB[id];return `<button type="button" class="mc" data-sheet="${id}"><span class="im">${art(r,'m')}</span><span class="nm" style="background:${TC[r.f]}">${r.n}</span>${cnt[id]>1?`<span class="cnt">×${cnt[id]}</span>`:''}</button>`}).join('')}</div>`).join('')}
     ${mineLock?'<p class="cap">La tua carta arriva quando il narratore avvia la partita.</p>':'<button type="button" class="big1" data-tab="mia">Vai alla tua carta →</button>'}</div>`
-  :playerCard(role,m.seat,mates)+`<button type="button" class="big1 ripasso" data-sheet="${sheetList[0]}">Ripassa i ruoli di questa partita</button>`+(document.body.classList.contains('carta-grande')?'<button type="button" class="pri big1" id="cartaVista">Ho visto la mia carta</button>':''));tastiSuono()}
+  :playerCard(role,m.seat,mates)+`<button type="button" class="big1 ripasso" data-sheet="${sheetList[0]}">Ripassa i ruoli di questa partita</button>`+(document.body.classList.contains('carta-grande')?`<button type="button" class="pri big1" id="cartaVista"${vistaUna?'':' disabled'}>${vistaUna?'Ho visto la mia carta':'Prima scopri la carta'}</button>`:''));tastiSuono()}
 /* carta aperta a tutto schermo, con frecce per sfogliare */
 let sheetList=[];
 function openSheet(id){let el=$('#sheet');if(!el){el=document.createElement('div');el.id='sheet';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');document.body.append(el)}
@@ -82,7 +82,8 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-sheet],[
   if(ev.target.id==='sheet')ev.target.hidden=true});
 addEventListener('keydown',ev=>{const el=$('#sheet');if(el&&!el.hidden&&ev.key==='Escape')el.hidden=true});
 /* all'avvio della partita la carta prende tutto lo schermo finché il giocatore non dice di averla vista */
-function cartaGrande(on){document.body.classList.toggle('carta-grande',on);if(on)scrollTo(0,0)}
+let vistaUna=false; // carta grande: "Ho visto la mia carta" si accende solo dopo averla scoperta almeno una volta
+function cartaGrande(on){document.body.classList.toggle('carta-grande',on);if(on){vistaUna=false;scrollTo(0,0)}}
 $('#mine').addEventListener('click',ev=>{if(ev.target.closest('#cartaVista')){cartaGrande(false);renderMine();$('#mine').scrollIntoView({block:'start'});return}});
 $('#mine').addEventListener('click',ev=>{const b=ev.target.closest('[data-tab]');if(!b)return;mineTab=b.dataset.tab;renderMine();$('#mine').scrollIntoView({block:'start'})});
 $('#jf').addEventListener('submit',ev=>{ev.preventDefault();showMine($('#code').value,+$('#seat').value)});
@@ -90,7 +91,7 @@ document.addEventListener('click',ev=>{const so=ev.target.closest('[data-sono]')
   const tu=ev.target.closest('[data-sonotutti]');if(tu){const on=tu.getAttribute('aria-pressed')==='true';SALA.suoniTutti(on);tu.setAttribute('aria-pressed',!on);return}
   const e=ev.target.closest('[data-eye]');if(e){const on=!st.get('priv',false);st.set('priv',on);e.setAttribute('aria-pressed',on);e.closest('.tc').classList.toggle('priv',on);return}
   const b=ev.target.closest('[data-flip],[data-hide],.cover');if(!b)return;const w=b.closest('.cw');if(!w)return;const tc=w.querySelector('.tc'),cv=w.querySelector('.cover');
-  if(b.matches('.cover')){reveal(tc,cv);SUONO.gesto();return} // il tocco sulla carta è anche quello che fa partire i suoni della notte
+  if(b.matches('.cover')){reveal(tc,cv);SUONO.gesto();const cvb=$('#cartaVista');if(cvb&&w.closest('#mine')){vistaUna=true;cvb.disabled=false;cvb.textContent='Ho visto la mia carta'}return} // il tocco sulla carta è anche quello che fa partire i suoni della notte
   if(b.matches('[data-hide]')){tc.classList.remove('flip');if(cv)cv.hidden=false;return}
   if(cv&&!cv.hidden)cv.hidden=true;tc.classList.toggle('flip')});
 
