@@ -1,10 +1,10 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=109';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=109';
-import * as SER from './serata.js?v=109';
-import * as SUONO from './suono.js?v=109';
-import * as VAL from './valutazione.js?v=109';
-import * as SALA from './sala.js?v=109'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=110';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=110';
+import * as SER from './serata.js?v=110';
+import * as SUONO from './suono.js?v=110';
+import * as VAL from './valutazione.js?v=110';
+import * as SALA from './sala.js?v=110'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -71,14 +71,18 @@ function renderMine(){const m=st.get('mine',null),g=m&&dec(m.code);if(!g)return;
   (mineTab==='ruoli'?`<div class="pg"><p class="lead">${g.n} giocatori: ${grp.map(([k])=>`<b style="color:${TCL[k]}">${lab(k)}</b>`).join(' · ')}.</p>
     <p class="mut sm">Tocca una carta per leggerla bene. Chi ce l’ha lo scoprirete giocando.</p>
     ${grp.map(([k,t,ids])=>`<h3 class="gh" style="color:${TCL[k]}">${t}</h3><div class="g3">${ids.map(id=>{const r=RB[id];return `<button type="button" class="mc" data-sheet="${id}"><span class="im">${art(r,'m')}</span><span class="nm" style="background:${TC[r.f]}">${r.n}</span>${cnt[id]>1?`<span class="cnt">×${cnt[id]}</span>`:''}</button>`}).join('')}</div>`).join('')}
-    ${mineLock?'<p class="cap">La tua carta arriva quando il narratore avvia la partita.</p>':'<button type="button" class="big1" data-tab="mia">Vai alla tua carta →</button>'}</div>`
+    ${mineLock?'<p class="cap">La tua carta arriva quando il narratore preme “Dai le carte”.</p>':'<button type="button" class="big1" data-tab="mia">Vai alla tua carta →</button>'}</div>`
   :playerCard(role,m.seat,mates)+`<button type="button" class="big1 ripasso" data-sheet="${sheetList[0]}">Ripassa i ruoli di questa partita</button>`+(document.body.classList.contains('carta-grande')?`<button type="button" class="pri big1" id="cartaVista"${vistaUna?'':' disabled'}>${vistaUna?'Ho visto la mia carta':'Prima scopri la carta'}</button>`:''));tastiSuono()}
+/* pre-partita: le tappe, uguali sul telefono del narratore e su quello dei giocatori */
+const TAPPE=['Tavolo','Ruoli','Formazione','Carte','Notte'];
+export const tappe=k=>`<ol class="tappe" aria-label="A che punto siamo">${TAPPE.map((t,i)=>`<li class="${i<k?'ok':i===k?'on':''}"${i===k?' aria-current="step"':''}>${t}</li>`).join('')}</ol>`;
 /* carta aperta a tutto schermo, con frecce per sfogliare */
 let sheetList=[];
-function openSheet(id){let el=$('#sheet');if(!el){el=document.createElement('div');el.id='sheet';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');document.body.append(el)}
+function openSheet(id,retro=false){let el=$('#sheet');if(!el){el=document.createElement('div');el.id='sheet';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');document.body.append(el)}
   const k=sheetList.indexOf(id),prev=sheetList[(k-1+sheetList.length)%sheetList.length],next=sheetList[(k+1)%sheetList.length];
-  el.innerHTML=`<div class="shin">${cw(face(RB[id],''))}<div class="shnav"><button type="button" data-sheet="${prev}" aria-label="Carta precedente">←</button><button type="button" class="pri" data-close>Chiudi</button><button type="button" data-sheet="${next}" aria-label="Carta successiva">→</button></div></div>`;el.hidden=false}
-document.addEventListener('click',ev=>{const b=ev.target.closest('[data-sheet],[data-close]');if(b){const L=b.closest('[data-list]');if(L)sheetList=L.dataset.list.split(',');if(b.dataset.close!=null){$('#sheet').hidden=true}else openSheet(b.dataset.sheet);return}
+  const n=sheetList.length,carta=cw(face(RB[id],'')).replace('<div class="tc">',`<div class="tc${retro?' flip':''}">`).replace('>↻ Gira la carta<',`>${retro?'↻ Guarda l’immagine':'↻ Come funziona'}<`);
+  el.innerHTML=`<div class="shin">${n>1&&k>=0?`<p class="shtop">Ruoli di questa partita · <b>${k+1} di ${n}</b></p>`:''}${carta}<div class="shnav"><button type="button" data-sheet="${prev}" aria-label="Carta precedente">←</button><button type="button" class="pri" data-close>Chiudi</button><button type="button" data-sheet="${next}" aria-label="Carta successiva">→</button></div></div>`;el.hidden=false}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-sheet],[data-close]');if(b){const L=b.closest('[data-list]');if(L)sheetList=L.dataset.list.split(',');if(b.dataset.close!=null){$('#sheet').hidden=true}else openSheet(b.dataset.sheet,!!b.closest('#sheet')&&!!$('#sheet .tc.flip'));return}
   if(ev.target.id==='sheet')ev.target.hidden=true});
 addEventListener('keydown',ev=>{const el=$('#sheet');if(el&&!el.hidden&&ev.key==='Escape')el.hidden=true});
 /* all'avvio della partita la carta prende tutto lo schermo finché il giocatore non dice di averla vista */
@@ -93,7 +97,7 @@ document.addEventListener('click',ev=>{const so=ev.target.closest('[data-sono]')
   const b=ev.target.closest('[data-flip],[data-hide],.cover');if(!b)return;const w=b.closest('.cw');if(!w)return;const tc=w.querySelector('.tc'),cv=w.querySelector('.cover');
   if(b.matches('.cover')){reveal(tc,cv);SUONO.gesto();const cvb=$('#cartaVista');if(cvb&&w.closest('#mine')){vistaUna=true;cvb.disabled=false;cvb.textContent='Ho visto la mia carta'}return} // il tocco sulla carta è anche quello che fa partire i suoni della notte
   if(b.matches('[data-hide]')){tc.classList.remove('flip');if(cv)cv.hidden=false;return}
-  if(cv&&!cv.hidden)cv.hidden=true;tc.classList.toggle('flip')});
+  if(cv&&!cv.hidden)cv.hidden=true;tc.classList.toggle('flip');if(b.closest('#sheet'))b.textContent=tc.classList.contains('flip')?'↻ Guarda l’immagine':'↻ Come funziona'});
 
 /* ---------- preparazione ---------- */
 const ms=st.get('ms',{n:10,l:2,sp:{}});
@@ -115,13 +119,13 @@ function drawPick(){const kc=ms.sp.cavaliere||ms.sp.cangiante,k=ptab;
   $('#ptabs').innerHTML=Object.entries(PT).map(([t,n])=>{const c=SP.filter(r=>inT(r,t)&&(r.id==='cavaliere'?kc:ms.sp[r.id])).length;return `<button type="button" role="tab" data-t="${t}" aria-selected="${t===k}">${n}${c?`<b>${c}</b>`:''}</button>`}).join('');
   $('#pick').innerHTML=`<div class="rgrid">${SP.filter(r=>inT(r,k)).map(r=>{const c=r.id==='cavaliere'?kc||0:ms.sp[r.id]||0,id=r.id==='cavaliere'&&ms.sp.cangiante?'cangiante':r.id;return `<button type="button" class="rt" data-r="${r.id}" aria-pressed="${c>0}"><span class="art"><img src="${ART[id]}" alt="" loading="lazy" style="filter:brightness(${LUM[id]||1})"><span class="inf" data-sheet="${id}" aria-label="Cosa fa ${RB[id].n}">i</span><span class="rck">${r.id==='massoni'&&c?'×'+c:'✓'}</span></span><span class="nm">${r.id==='massoni'?'Massoni':RB[id].n}</span></button>`}).join('')}</div>${k==='v'&&kc?`<div class="kmode"><span>Cavaliere:</span><button type="button" class="chip" data-kmode="cavaliere" aria-pressed="${!!ms.sp.cavaliere}">Normale</button><button type="button" class="chip" data-kmode="cangiante" aria-pressed="${!!ms.sp.cangiante}">Cangiante</button><small class="mut">${ms.sp.cangiante?'Può proteggersi da solo, mai la stessa persona due notti di fila.':'Non può proteggere se stesso.'}</small></div>`:''}`}
 /* preparazione in 4 passi: giocatori, partita pronta, ruoli, controllo. Barra fissa in basso con il riepilogo */
-let mstep=0;const MST=['Giocatori','Partita','Ruoli','Controllo'];
-function drawSteps(){if(mstep===1)drawPresets(); // le proposte arrivano dalla serata anche dopo il primo disegno
+let mstep=st.get('mstep',0);const MST=['Giocatori','Partita','Ruoli','Controllo'];
+function drawSteps(){st.set('mstep',mstep);if(mstep===1)drawPresets(); // le proposte arrivano dalla serata anche dopo il primo disegno
   const s=cnt(),v=ms.n-ms.l-s,ok=v>=0&&ms.l>=1,sm=ok?simOf(ms.n,ms.l,ms.sp):null;
   $('#mst').innerHTML=MST.map((t,i)=>`<li><button type="button" data-s="${i}" class="${i<mstep?'done':''}"${i===mstep?' aria-current="step"':''}><i>${i+1}</i>${t}</button></li>`).join('');
   for(const p of document.querySelectorAll('#setup .pane'))p.classList.toggle('on',+p.dataset.p===mstep);
   $('#msum').innerHTML=`<span><b>${ms.l}</b> lupi · <b>${s}</b> speciali · <b>${Math.max(0,v)}</b> villici</span>${sm?`<span class="mb"><i style="--p:${sm.villaggio}%"></i>villaggio ${sm.villaggio}%</span>`:''}`;
-  const sl=SALA.info(),nx=$('#mnext');nx.textContent=mstep<3?`Avanti · ${MST[mstep+1]}`:sl?.host?'Avvia la partita':sl&&sl.p?.stato!=='gioco'?'Proponi all’host':'Crea partita';nx.disabled=mstep===3&&$('#mk').disabled}
+  const sl=SALA.info(),nx=$('#mnext');nx.textContent=mstep<3?`Avanti · ${MST[mstep+1]}`:sl?.host?'Mostra la formazione':sl&&sl.p?.stato!=='gioco'?'Proponi all’host':'Crea partita';nx.disabled=mstep===3&&$('#mk').disabled}
 function drawM(){queueMicrotask(()=>{if(location.hash==='#master'&&!G)salaMaster()}); // l'avviso sul numero del tavolo segue i cambi
 ms.n=Math.max(4,Math.min(30,ms.n));if(ms.l<1)toast('Serve almeno un Lupo: è l’unico che uccide ogni notte. Il Vampiro gioca con i Lupi ma non uccide.');ms.l=Math.max(1,Math.min(ms.n-1,ms.l));
   $('#nv').textContent=ms.n;$('#lv').textContent=ms.l;const s=cnt(),v=ms.n-ms.l-s;
@@ -158,7 +162,7 @@ $('#mnext').addEventListener('click',()=>{if(mstep<3){mstep++;drawSteps();scroll
 $('#mk').addEventListener('click',()=>{const sp=[];for(const[id,c]of Object.entries(ms.sp)){const i=SP.findIndex(r=>r.id===id);for(let k=0;k<c;k++)sp.push(i)}
   const a=new Uint32Array(1);crypto.getRandomValues(a);const code=enc(ms.n,ms.l,a[0]%46656,sp);
   const sl=SALA.info();if(sl&&!sl.host&&sl.p?.stato!=='gioco'){const sm=simOf(ms.n,ms.l,ms.sp);SALA.proponi({n:ms.n,l:ms.l,sp:{...ms.sp},vill:sm?.villaggio??null});location.hash='#gioca';return}
-  if(SALA.info()?.host){SALA.avvia(code,ms.n).then(ok=>{if(ok&&!SALA.info()?.narr)location.hash='#gioca'});return}
+  if(SALA.info()?.host){SALA.avvia(code,ms.n).then(ok=>{if(ok){mstep=0;st.set('mstep',0)}if(ok&&!SALA.info()?.narr)location.hash='#gioca'});return}
   G=newState(deck(dec(code)).map(r=>r.id),st.get('serataNomi',[]));G.code=code;G.phase='lobby';SER.prepara(G.base);save();draw()});
 
 /* ---------- partita guidata ---------- */
@@ -192,7 +196,7 @@ function salaMaster(){let b=$('#msala');if(!b){b=document.createElement('div');b
   const n=s.giocatori.length-1,stato=s.p?.stato||'lobby',nn=s.giocatori.find(x=>x.id===s.narratore)?.nome;b.hidden=false;
   if(stato==='lobby'&&!s.host&&n>=4&&ms.n!==n){ms.n=n;return drawM()} // chi propone lo fa per questo tavolo: il numero segue chi è seduto
   if(stato==='lobby'){$('#setup').hidden=false;const diff=ms.n!==n;
-    b.innerHTML=`<div class="box"><h2>${s.host?'La partita della serata':'Prova le combinazioni'}</h2><p class="mut" style="margin:0">${s.host?(nn?`Al tavolo siete ${n} giocatori più il narratore (<b>${esc(nn)}</b>). Scegli i ruoli e alla fine premi “Avvia la partita”.`:'Prima scegli il narratore al tavolo, nella scheda Serata.'):`Qui provi le combinazioni come vuoi e, se ne trovi una buona, la proponi all’host con l’ultimo pulsante. Non crei una partita.`}</p>${diff&&n>=1?`<p class="cap">Al tavolo adesso siete ${n} giocatori più il narratore, qui ne stai preparando ${ms.n}${s.host?': per avviare i numeri devono coincidere.':'.'} <button type="button" class="chip" id="mtav">Usa ${n}</button></p>`:''}</div>`;
+    b.innerHTML=(s.host?tappe(1):'')+`<div class="box"><h2>${s.host?'La partita della serata':'Prova le combinazioni'}</h2><p class="mut" style="margin:0">${s.host?(nn?`Al tavolo siete ${n} giocatori più il narratore (<b>${esc(nn)}</b>). Scegli i ruoli e alla fine premi “Mostra la formazione”: tutti vedranno sul telefono le carte in gioco, poi tu darai le carte.`:'Prima scegli il narratore al tavolo, nella scheda Serata.'):`Qui provi le combinazioni come vuoi e, se ne trovi una buona, la proponi all’host con l’ultimo pulsante. Non crei una partita.`}</p>${diff&&n>=1?`<p class="cap">Al tavolo adesso siete ${n} giocatori più il narratore, qui ne stai preparando ${ms.n}${s.host?': per avviare i numeri devono coincidere.':'.'} <button type="button" class="chip" id="mtav">Usa ${n}</button></p>`:''}</div>`;
     const u=$('#mtav');if(u)u.onclick=()=>{ms.n=n;drawM();salaMaster()};
     if(s.host&&!nn)$('#setup').hidden=true}
   else{$('#setup').hidden=true;b.innerHTML=`<div class="box"><h2>Partita in corso</h2><p class="mut">Il narratore è <b>${esc(nn||'?')}</b>: questa schermata è sua. La tua carta è nella scheda Serata.</p><a class="big1" href="#gioca" style="display:block;text-align:center">Vai alla Serata</a></div>`}}
@@ -216,8 +220,8 @@ function board(sel=[],{showRoles=true,deadOk=false,aliveOk=true,dim=[]}={}){
 function drawLobby(){
   if(G.unTel==null){const nt=G.sala?.noTel?.length||0;G.unTel=!nt?0:nt>=G.role.length?1:'sc';G.passSel=(G.sala?.noTel||[]).slice()}
   const uno=!G.sala&&G.unTel===1;
-  $('#game').innerHTML=telBox()+(G.sala?`<div class="box"><h2>Formazione sui telefoni</h2><p class="mut" style="margin-top:0">Tutti i giocatori vedono adesso le carte in gioco. Prendetevi il tempo che serve: quando premi “Avvia: le carte ai giocatori” ognuno riceve la sua carta.</p>
-  <p class="mut sm">Al tavolo, in senso orario: ${G.names.map((x,i)=>`${i+1}. ${esc(x)}${(G.sala.noTel||[]).includes(i)?' '+ico('notel','senza telefono'):''}`).join(' · ')}</p></div><div class="box"><h2>Impostazioni</h2>`:(uno?'':`<div class="box"><h2>Codice partita</h2><div class="big">${fmt(G.code)}</div>
+  $('#game').innerHTML=(G.sala?tappe(2):'')+(!G.sala||G.sala.noTel?.length?telBox():'')+(G.sala?`<div class="box"><h2>Formazione</h2><p class="mut" style="margin-top:0">Adesso tutti vedono sul telefono le carte in gioco: guardatele insieme. Quando siete pronti premi “Dai le carte”: ognuno riceve la sua.</p>
+  <p class="mut sm">Al tavolo, in senso orario: ${G.names.map((x,i)=>`${i+1}. ${esc(x)}${(G.sala.noTel||[]).includes(i)?' '+ico('notel','senza telefono'):''}`).join(' · ')}</p></div><div class="box"><h2>Regole di questa partita</h2>`:(uno?'':`<div class="box"><h2>Codice partita</h2><div class="big">${fmt(G.code)}</div>
   <div class="qrb"><div id="qr" aria-label="QR code per entrare"></div><p class="mut sm">Inquadratelo con la fotocamera: si apre il sito con il codice già inserito, basta scrivere il proprio numero.</p></div>
   <div class="row"><button type="button" id="cp">Copia codice</button><button type="button" id="sh">Manda il link</button></div>
   <p class="mut">Mandalo nel gruppo o dillo a voce. Assegna i numeri da 1 a ${G.n} <b>in senso orario</b> (conta per l’Appestato e lo Spaccino): ognuno apre il sito e, nella scheda Serata, in “Senza serata: codice partita” inserisce codice e numero e guarda solo il suo.</p></div>`)+`
@@ -225,12 +229,12 @@ function drawLobby(){
   <label class="ck"><input type="checkbox" id="rv" ${G.reveal?'checked':''}> Rivela il ruolo di chi muore</label>
   <label class="ck"><input type="checkbox" id="cd" ${G.callDead?'checked':''}> Chiama anche i ruoli morti (così nessuno capisce chi è uscito)</label>
   <label>Tempo di discussione di giorno</label><div class="chips">${[2,3,4,5,7,10].map(m=>`<button type="button" class="chip" data-tmin="${m}" aria-pressed="${(G.tmin||4)===m}">${m} min</button>`).join('')}</div>
-  ${allies().length?`<label>Notte 0: gli alleati dei Lupi (${allies().map(id=>RB[id].n).join(', ')})</label><div class="chips"><button type="button" class="chip" data-kmo="cerbero" aria-pressed="${knowMode()==='cerbero'}">Regola Cerbero</button><button type="button" class="chip" data-kmo="tutti" aria-pressed="${knowMode()==='tutti'}">Si vedono tutti</button></div>
-  <p class="mut sm">${knowMode()==='cerbero'?'I Lupi vedono chi è il loro alleato, lui invece non sa chi sono i Lupi.':'Lupi e alleato aprono gli occhi insieme e si riconoscono.'}</p>
-  <div class="cap">Consiglio: <b>${knowTip().m==='cerbero'?'Regola Cerbero':'Si vedono tutti'}</b>, perché ${knowTip().why}</div>
+  ${allies().length?`<label>Notte 0: gli alleati dei Lupi (${allies().map(id=>RB[id].n).join(', ')})</label><div class="chips"><button type="button" class="chip" data-kmo="cerbero" aria-pressed="${knowMode()==='cerbero'}">${NOMEK.cerbero}</button><button type="button" class="chip" data-kmo="tutti" aria-pressed="${knowMode()==='tutti'}">Si vedono tutti</button></div>
+  <p class="mut sm">${knowMode()==='cerbero'?'I Lupi sanno chi li aiuta. L’alleato no: dovrà scoprirlo, e può sbagliare.':'Lupi e alleato giocano da squadra: votano insieme e si coprono, ma i loro voti a blocchi possono tradirli.'}</p>
+  <div class="cap">Consigliato: <b>${NOMEK[knowTip().m]}</b>, perché ${knowTip().why}</div>
   <details class="more"><summary class="mut sm">Avanzate: ruolo per ruolo</summary><div class="kn">${allies().map(id=>`<label class="knr"><span>${art(RB[id],'m')} ${RB[id].n}</span><select data-know="${id}">${KNOW.map(([k,t])=>`<option value="${k}"${know(id)===k?' selected':''}>${t}</option>`).join('')}</select></label>`).join('')}</div></details>`:''}
-  </div><div class="nav2 godock"><button type="button" id="quit">Annulla</button><button type="button" class="pri" id="go">${G.sala?'Avvia: le carte ai giocatori':'Inizia: cala la notte'}</button></div>
-  <div class="box"><h2>Ordine della notte</h2><p class="mut" style="margin-top:0">Chi viene chiamato e quando, per i ruoli di questa partita. Di default segue la gerarchia qui sotto; puoi spostare un ruolo con le frecce.${G.order?' <button type="button" id="ordreset" class="chip">Ripristina</button>':''}</p>${orderList()}</div>`;
+  </div><div class="nav2 godock"><button type="button" id="quit">Annulla</button><button type="button" class="pri" id="go">${G.sala?'Dai le carte':'Inizia: cala la notte'}</button></div>
+  <details class="box more ordn"${G.order?' open':''}><summary><b>Ordine della notte</b> <span class="mut sm">· avanzato</span></summary><p class="mut" style="margin-top:8px">Chi viene chiamato e quando, per i ruoli di questa partita. Di default segue la gerarchia qui sotto; puoi spostare un ruolo con le frecce.${G.order?' <button type="button" id="ordreset" class="chip">Ripristina</button>':''}</p>${orderList()}</details>`;
   if(G.sala||uno)return;
   $('#cp').onclick=()=>navigator.clipboard.writeText(fmt(G.code)).then(()=>$('#cp').textContent='Copiato',()=>$('#cp').textContent='Copia non riuscita');
   $('#sh').onclick=()=>{const u=joinURL(G.code);if(navigator.share)navigator.share({title:'NONè Lupus',text:'Entra nella partita:',url:u}).catch(()=>{});else navigator.clipboard.writeText(u).then(()=>$('#sh').textContent='Link copiato')};
@@ -279,10 +283,17 @@ function drawNight(){
 /* chi riconosce chi la notte 0 (il regolamento non lo dice: si sceglie nella lobby, vedi DUBBI D20) */
 const KNOW=[['none','Nessuno'],['vede','Vede i Lupi'],['visto','I Lupi lo vedono'],['both','Si vedono a vicenda']];
 const allies=()=>[...new Set(G.role)].filter(id=>RB[id].f==='l'&&id!=='lupo');
-/* modalità: 'cerbero' = i Lupi vedono l'alleato (lui no) · 'tutti' = si vedono a vicenda. Consiglio: Cerbero di norma
-   (al Cerbero ha dato partite in pareggio, 23-22); “tutti” se la formazione pende verso il villaggio, perché aiuta i Lupi a coordinarsi. */
+/* modalità: 'cerbero' = i Lupi vedono l'alleato (lui no) · 'tutti' = si vedono a vicenda.
+   Il consiglio dice cosa cambia al tavolo (dalla sessione delle formazioni, 16/12), non una percentuale: il simulatore non distingue le due regole.
+   “Si vedono tutti” con Illusionista (da cieco può bloccare il suo Lupo) e Indemoniato (senza poteri, da cieco gioca da villico) o se il villaggio è molto forte; altrimenti l'alleato non vede i Lupi. */
+const NOMEK={cerbero:'L’alleato non vede i Lupi',tutti:'Si vedono tutti'};
 function gameBalance(){const sp={};let l=0;for(const r of G.base){if(r==='lupo')l++;else if(r!=='villico')sp[r]=(sp[r]||0)+1}return balance(G.n,l,sp)}
-function knowTip(){const sp={};let l=0;for(const r of G.base){if(r==='lupo')l++;else if(r!=='villico')sp[r]=(sp[r]||0)+1}const v=simOf(G.n,l,sp).villaggio,p=v;return p>56?{m:'tutti',why:`nella simulazione il villaggio vince il ${p}%: se Lupi e alleato si conoscono, i cattivi si coordinano meglio e la partita si riequilibra.`}:{m:'cerbero',why:`nella simulazione il villaggio vince il ${p}%${p<38?', già dura per il villaggio':''}: così i Lupi sanno chi li aiuta, ma l’alleato gioca alla cieca.`}}
+function knowTip(){const al=allies();
+  if(al.includes('illusionista'))return {m:'tutti',why:'l’Illusionista che non sa chi sono i Lupi rischia di bloccare proprio un Lupo.'};
+  if(al.includes('indemoniato'))return {m:'tutti',why:'l’Indemoniato non ha poteri: se non sa chi sono i Lupi finisce per giocare come un villico.'};
+  const sp={};let l=0;for(const r of G.base){if(r==='lupo')l++;else if(r!=='villico')sp[r]=(sp[r]||0)+1}
+  if(simOf(G.n,l,sp).villaggio>56)return {m:'tutti',why:'il villaggio ha molti ruoli forti: con Lupi e alleato che giocano da squadra la partita si riequilibra.'};
+  return {m:'cerbero',why:'ci sono più bluff e più sorprese: anche l’alleato ha qualcosa da scoprire. Se qualcuno gioca per la prima volta, meglio “Si vedono tutti”.'}}
 const knowMode=()=>G.knowMode||knowTip().m;
 const know=id=>(G.know||{})[id]||(knowMode()==='tutti'?'both':'visto');
 function drawIntro(list){const s=list[G.step],r=RB[s.id],who=aliveHolders(G,s.id),grp=s.id==='lupo'||s.id==='massoni';
@@ -301,7 +312,7 @@ function drawIntro(list){const s=list[G.step],r=RB[s.id],who=aliveHolders(G,s.id
     <div class="say end">“Grazie mille: ${grp?'potete':'può'} tornare a dormire.”</div>
     <div class="nav2"><button type="button" id="back" ${G.step===0?'disabled':''}>← Indietro</button><button type="button" class="pri" id="next">${G.step===list.length-1?'Fine della presentazione →':'Avanti →'}</button></div>${pcBtn}</div>`+board([],{dim:who})}
 /* serata: le carte sono arrivate sui telefoni, tutti le guardano; quando hanno visto, il narratore fa calare la notte 0 */
-function drawCarte(){$('#game').innerHTML=hud('Le carte','Prima della notte')+`<div class="box step">
+function drawCarte(){$('#game').innerHTML=(G.sala?tappe(3):'')+hud('Le carte','Prima della notte')+`<div class="box step">
     <div class="say">“Guardate tutti la vostra carta, senza farla vedere a nessuno. Leggete bene cosa fa il vostro ruolo.”</div>
     <div class="say">“Ditemi quando avete visto tutti.”</div>
     <p class="mut sm">Chi non vede la carta o l’ha persa può guardarla sul tuo telefono.</p>
@@ -451,7 +462,7 @@ function telBox(){const o=[[0,'Ognuno sul suo telefono'],['sc','Alcuni senza tel
   const L=passList(),sel=G.passSel||[];
   return `<div class="box"><h2>Le carte</h2><div class="chips">${o.map(([k,t])=>`<button type="button" class="chip" data-ute="${k}" aria-pressed="${G.unTel===k}">${t}</button>`).join('')}</div>
   ${G.unTel==='sc'?`<p class="mut sm" style="margin-bottom:4px">Chi vede la carta su questo telefono? Tocca i nomi${G.sala?` (${ico('notel')} = aggiunto senza telefono)`:''}.</p><div class="chips">${G.role.map((_,j)=>`<button type="button" class="chip" data-psel="${j}" aria-pressed="${sel.includes(j)}">${pName(j)}${(G.sala?.noTel||[]).includes(j)?' '+ico('notel','senza telefono'):''}</button>`).join('')}</div>`:''}
-  <p class="mut sm">${L.length?`Quando premi “${G.sala?'Avvia: le carte ai giocatori':'Inizia: cala la notte'}” compare “Passa il telefono a …” per ${L.length===G.role.length?'ogni giocatore, in ordine di posto':L.map(pName).join(', ')}. Ognuno guarda la sua carta, la copre e passa il telefono; alla fine torna a te.`:G.sala?'Ognuno vede la carta sul proprio telefono, nella scheda Serata.':'Ognuno apre il sito sul suo telefono e, nella scheda Serata, scrive il codice partita e il suo numero di posto.'}</p></div>`}
+  <p class="mut sm">${L.length?`Quando premi “${G.sala?'Dai le carte':'Inizia: cala la notte'}” compare “Passa il telefono a …” per ${L.length===G.role.length?'ogni giocatore, in ordine di posto':L.map(pName).join(', ')}. Ognuno guarda la sua carta, la copre e passa il telefono; alla fine torna a te.`:G.sala?'Ognuno vede la carta sul proprio telefono, nella scheda Serata.':'Ognuno apre il sito sul suo telefono e, nella scheda Serata, scrive il codice partita e il suo numero di posto.'}</p></div>`}
 function log(){return G.log.length?`<details class="box"><summary><b>Diario</b></summary><ol class="log">${G.log.map(x=>`<li>${x}</li>`).join('')}</ol></details>`:''}
 
 /* morti con animazione */
@@ -604,13 +615,13 @@ addEventListener('hashchange',route);route();drawM();drawR();
 if(G&&(!G.role||!dec(G.code||'')))G=null;draw();passFix();
 const mine=st.get('mine',null);if(mine&&dec(mine.code)){$('#code').value=fmt(mine.code);$('#seat').value=mine.seat;renderMine()}
 /* serata condivisa: la carta del giocatore e la partita del narratore arrivano dalla rete */
-SALA.init({esc,toast,SER,VAL,loadQR,route,aggiorna:()=>{if(location.hash==='#master'){salaMaster();drawPresets()}queueMicrotask(tastiSuono)},nomeRuolo:id=>RB[id]?.n||id,
+SALA.init({esc,toast,SER,VAL,loadQR,route,tappe,aggiorna:()=>{if(location.hash==='#master'){salaMaster();drawPresets()}queueMicrotask(tastiSuono)},nomeRuolo:id=>RB[id]?.n||id,
   setMine(code,seat){if(!code){cartaGrande(false);st.set('mine',null);$('#mine').innerHTML='';return}const m=st.get('mine',null);if(m?.code===clean(code)&&m.seat===seat&&$('#mine').innerHTML)return;st.set('mine',{code:clean(code),seat});$('#code').value=fmt(code);$('#seat').value=seat;mineTab='ruoli';renderMine()},
   setLock(v){if(mineLock===v)return;const era=mineLock;mineLock=v;if(v)cartaGrande(false);if(!v&&st.get('mine',null)){mineTab='mia';if(era)cartaGrande(true)}if(st.get('mine',null))renderMine()}, // la carta arriva: si apre da sola sopra tutto
   avviaNarratore(code,names,sala){if(G?.sala&&G.sala.codice===sala.codice&&G.sala.k===sala.k)return;G=newState(deck(dec(code)).map(r=>r.id),names);G.code=code;G.sala=sala;G.phase='lobby';SER.prepara(G.base);save();draw();location.hash='#master'},
   annullata(){if(G?.sala&&G.phase==='lobby'){G=null;st.set('game',null);draw();if(location.hash==='#master')location.hash='#gioca'}}, // l'host ha annullato l'avvio
   vaiAlTavolo(){if(G?.sala){G=null;st.set('game',null);draw()}if(location.hash!=='#gioca')location.hash='#gioca'},
-  preparaRuoli(n,prova){ms.n=n;if(ms.l<1)ms.l=1;mstep=0;if(!prova||G?.sala){G=null;st.set('game',null)}drawM();draw();location.hash='#master'},
+  preparaRuoli(n,prova){ms.n=n;if(ms.l<1)ms.l=1; /* si riprende dal passo dov'eri: ruoli e suggerimenti restano finché la partita non comincia */if(!prova||G?.sala){G=null;st.set('game',null)}drawM();draw();location.hash='#master'},
   usaProposta(x){for(const k of Object.keys(ms.sp))delete ms.sp[k];Object.assign(ms.sp,x.sp||{});ms.l=x.l;ms.n=x.n;mstep=3;G=null;st.set('game',null);drawM();draw();location.hash='#master'},
   titolo:(l,sp)=>formTitle(l,sp||{})});
 window.__nl={get G(){return G},set G(v){G=v;draw()},draw,steps:()=>S()}; // per i test

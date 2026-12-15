@@ -399,3 +399,23 @@ body.carta-grande #mine .ripasso{display:none}
 .vstato{margin:6px 0}
 /* carta grande ancora coperta: il tasto per andare avanti è spento e grigio finché la carta non è stata scoperta */
 #cartaVista:disabled{background:#26222f;color:var(--mut);box-shadow:none;opacity:1}
+
+/* ===== pre-partita (16/12): le tappe uguali per tutti, ripasso dei ruoli ===== */
+.tappe{display:flex;gap:4px;list-style:none;margin:0 0 12px;padding:0;counter-reset:tp}
+.tappe li{flex:1 1 auto;min-width:max-content;padding:6px 5px;border-radius:99px;background:#ffffff12;color:var(--mut);font:800 11px var(--ui);text-align:center;white-space:nowrap}
+.tappe li.ok{background:#f3e3b326;color:var(--carta)}
+.tappe li.on{background:var(--osso);color:var(--nero)}
+#sala .tappe{margin:-2px 0 14px}
+#game>.tappe,#msala>.tappe{margin:0 0 12px}
+/* ordine della notte chiuso: è una cosa da esperti */
+details.ordn>summary{cursor:pointer;list-style:none;padding:2px 0}
+details.ordn>summary::-webkit-details-marker{display:none}
+details.ordn>summary::before{content:"▸ ";color:var(--mut)}
+details.ordn[open]>summary::before{content:"▾ "}
+/* ripasso: a che carta sei */
+.shtop{margin:0 0 10px;text-align:center;font:800 14px var(--ui);color:var(--osso)}
+.shtop b{color:var(--carta)}
+/* "Siete seduti così?": i posti si sistemano lì, con la stessa maniglia della lobby */
+#sconf .sgiro.tav li{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;min-height:44px}
+#sconf .sgiro.tav li b{min-width:1.4em;text-align:center;color:var(--moon)}
+#sconf .sgiro.tav .tn{font-weight:800}

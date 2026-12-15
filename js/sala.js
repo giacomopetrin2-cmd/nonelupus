@@ -5,8 +5,8 @@
 //   p:{k, stato:'lobby'|'formazione'|'gioco'|'fine', codice, posti:[cid] (senza narratore), esito:{t,s,chi:[nomi]}},
 //   proposte:{cid:{nome,n,l,sp,vill,t}} (combinazioni proposte dai giocatori all'host),
 //   referti:{id:referto}  → ogni telefono li unisce al proprio storico, così la classifica della serata è la stessa per tutti.
-import {apri,leggi,online} from './rete.js?v=109';
-import * as SUONO from './suono.js?v=109';
+import {apri,leggi,online} from './rete.js?v=110';
+import * as SUONO from './suono.js?v=110';
 
 const $=s=>document.querySelector(s);
 // Firebase può restituire un elenco come oggetto {0:…,1:…}: lo rileggo sempre come array
@@ -74,8 +74,8 @@ const sposta=(k,d)=>{const g=nomi(),j=k+d;if(j<0||j>=g.length)return;let a=g[k].
 let trascina=false,daRidisegnare=false;
 function riordina(k,j){const g=nomi(),ids=g.map(x=>x.id),[m]=ids.splice(k,1);ids.splice(j,0,m);const base=Math.min(...g.map(x=>x.pos)),up={};
   ids.forEach((id,i)=>{if(g.find(x=>x.id===id).pos!==base+i)up[id+'/pos']=base+i});if(Object.keys(up).length)net.patch('gioc',up)}
-function trascinabile(ol){
-  ol.addEventListener('keydown',ev=>{const h=ev.target.closest('[data-drag]');if(!h)return;const k=+h.dataset.drag;if(ev.key==='ArrowUp'){ev.preventDefault();sposta(k,-1)}else if(ev.key==='ArrowDown'){ev.preventDefault();sposta(k,1)}});
+function trascinabile(ol,lascia=riordina,locale=false){
+  ol.addEventListener('keydown',ev=>{const h=ev.target.closest('[data-drag]');if(!h)return;const k=+h.dataset.drag,j=k+(ev.key==='ArrowUp'?-1:ev.key==='ArrowDown'?1:0);if(j===k)return;ev.preventDefault();if(j>=0&&j<ol.children.length)lascia(k,j)});
   ol.addEventListener('pointerdown',ev=>{const h=ev.target.closest('[data-drag]');if(!h||ev.button>0)return;ev.preventDefault();
     const li=h.closest('li'),items=[...ol.children],k=items.indexOf(li),rects=items.map(x=>x.getBoundingClientRect()),passo=rects.length>1?rects[1].top-rects[0].top:rects[0].height,y0=ev.clientY;
     let j=k;trascina=true;li.classList.add('drag');ol.classList.add('drg');try{h.setPointerCapture(ev.pointerId)}catch(e){}navigator.vibrate?.(15);
@@ -84,7 +84,8 @@ function trascinabile(ol){
       items.forEach((x,i)=>{if(i!==k)x.style.transform=k<j&&i>k&&i<=j?`translateY(${-passo}px)`:j<k&&i>=j&&i<k?`translateY(${passo}px)`:''})};
     const fine=e=>{h.removeEventListener('pointermove',muovi);h.removeEventListener('pointerup',fine);h.removeEventListener('pointercancel',fine);trascina=false;ol.classList.remove('drg');
       if(e.type==='pointercancel'||j===k){items.forEach(x=>x.style.transform='');li.classList.remove('drag');if(daRidisegnare)disegna();return}
-      li.style.transform=`translateY(${rects[j].top-rects[k].top+(j>k?rects[j].height-rects[k].height:0)}px)`;riordina(k,j);setTimeout(()=>{if(!trascina)disegna()},1500)};
+      if(locale){items.forEach(x=>x.style.transform='');li.classList.remove('drag');lascia(k,j);if(daRidisegnare)disegna();return}
+      li.style.transform=`translateY(${rects[j].top-rects[k].top+(j>k?rects[j].height-rects[k].height:0)}px)`;lascia(k,j);setTimeout(()=>{if(!trascina)disegna()},1500)};
     h.addEventListener('pointermove',muovi);h.addEventListener('pointerup',fine);h.addEventListener('pointercancel',fine)})}
 /* chi non ha il telefono (o l'ha scarico): l'host lo mette al tavolo a mano, con un id che nessun telefono avrà mai */
 let apertoNT=false;
@@ -101,12 +102,18 @@ export async function avvia(codicePartita,n){
   avviando=true;try{
   const posti=nomi().map(x=>x.id).filter(id=>id!==S.narr);
   if(posti.length!==n){H.toast(`Al tavolo ci sono ${posti.length} giocatori, ma hai preparato i ruoli per ${n}: porta i giocatori a ${posti.length} oppure aspetta chi manca`);return false}
-  if(!(await confermaPosti(posti)))return false;
-  await net.set('p',{k:(S.p?.k||0)+1,stato:'formazione',codice:codicePartita,posti});net.set('proposte',null);return true}finally{avviando=false}}
+  const ok=await confermaPosti(posti);if(!ok)return false;
+  await net.set('p',{k:(S.p?.k||0)+1,stato:'formazione',codice:codicePartita,posti:ok});net.set('proposte',null);return true}finally{avviando=false}}
 /* prima di avviare: l'host controlla che i numeri delle carte seguano il giro del tavolo */
 function confermaPosti(posti){return new Promise(res=>{let d=$('#sconf');if(!d){d=document.createElement('div');d.id='sconf';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');document.body.append(d)}
-  d.innerHTML=`<div class="scin"><h3>Siete seduti così?</h3><p class="mut sm">In senso orario. Il numero è quello che ognuno vedrà sulla carta, e il voto gira in quest’ordine.</p><ol class="sgiro">${posti.map((id,i)=>`<li><b>${i+1}</b> ${H.esc(S.gioc?.[id]?.nome||'?')}</li>`).join('')}</ol><div class="nav2"><button type="button" id="sconfno">Sistemo i posti</button><button type="button" class="pri" id="sconfsi">Sì, avvia</button></div></div>`;d.hidden=false;
-  const fine=v=>{d.hidden=true;res(v);if(!v)location.hash='#gioca'};$('#sconfsi').onclick=()=>fine(true);$('#sconfno').onclick=()=>fine(false)})}
+  const ord=posti.slice(),nome=id=>H.esc(S.gioc?.[id]?.nome||'?');
+  d.innerHTML=`<div class="scin"><h3>Siete seduti così?</h3><p class="mut sm">In senso orario. Il numero è quello che ognuno vedrà sulla carta, e il voto gira in quest’ordine. Se qualcuno è al posto sbagliato, tieni premuto ⠿ e trascinalo qui.</p><ol class="sgiro tav"></ol><div class="nav2"><button type="button" id="sconfno">Annulla</button><button type="button" class="pri" id="sconfsi">Sì, mostra la formazione</button></div></div>`;d.hidden=false;
+  const ol=d.querySelector('.sgiro'),lista_=()=>{ol.innerHTML=ord.map((id,i)=>`<li><button type="button" class="tdrag" data-drag="${i}" aria-label="Sposta ${nome(id)}: trascina, oppure frecce su e giù">⠿</button><b>${i+1}</b> <span class="tn">${nome(id)}</span></li>`).join('')};lista_();
+  trascinabile(ol,(k,j)=>{const [m]=ord.splice(k,1);ord.splice(j,0,m);lista_()},true);
+  const fine=v=>{d.hidden=true;if(v&&ord.some((id,i)=>id!==posti[i]))salvaOrdine(ord);res(v?ord:null)};$('#sconfsi').onclick=()=>fine(true);$('#sconfno').onclick=()=>fine(false)})}
+/* l'ordine sistemato nella finestra torna anche nella lobby (il narratore resta dov'era) */
+function salvaOrdine(ord){const g=nomi(),base=Math.min(...g.map(x=>x.pos)),q=ord.slice(),full=g.map(x=>x.id===S.narr||!ord.includes(x.id)?x.id:q.shift()),up={};
+  full.forEach((id,i)=>{if(g.find(x=>x.id===id).pos!==base+i)up[id+'/pos']=base+i});if(Object.keys(up).length)net.patch('gioc',up)}
 /** un giocatore propone all'host la combinazione che ha provato */
 export async function proponi(c){await net.set('proposte/'+cid,{...c,nome:io()?.nome||'?',t:Date.now()});H.toast('Proposta mandata all’host')}
 /** dal narratore */
@@ -163,7 +170,7 @@ function disegna(){if(trascina){daRidisegnare=true;return}daRidisegnare=false;H.
     const props=Object.entries(S.proposte||{}).filter(([,x])=>x?.n).sort((a,b)=>a[1].t-b[1].t);
     const nums=(()=>{let num=0;return g.map(x=>x.id===S.narr?0:++num)})(),mioNum=nums[g.findIndex(x=>x.id===cid)],hn=S.gioc?.[S.host]?.nome;
     const altriHost=g.filter(x=>x.id!==cid&&!x.noTel);
-    corpo=(host?'':`<p class="cap ordine">${narr?`<b>Ci sei, ${H.esc(io().nome)}: fai tu il narratore.</b> Quando ${hn?H.esc(hn):'l’host'} avvia la partita, sul tuo telefono si apre la schermata del narratore.`:`<b>Ci sei, ${H.esc(io().nome)}!</b> ${mioNum?`Per ora sei il numero <b>${mioNum}</b>. `:''}${hn?H.esc(hn)+' ('+ico('host','host')+', chi organizza)':'L’host'} mette i nomi come siete seduti e sceglie i ruoli: poi la partita parte da sola sul tuo telefono.`}</p>`)+`<h3 class="gh">Al tavolo (${g.length})</h3>
+    corpo=(H.tappe?.(0)||'')+(host?'':`<p class="cap ordine">${narr?`<b>Ci sei, ${H.esc(io().nome)}: fai tu il narratore.</b> Quando ${hn?H.esc(hn):'l’host'} avvia la partita, sul tuo telefono si apre la schermata del narratore.`:`<b>Ci sei, ${H.esc(io().nome)}!</b> ${mioNum?`Per ora sei il numero <b>${mioNum}</b>. `:''}${hn?H.esc(hn)+' ('+ico('host','host')+', chi organizza)':'L’host'} mette i nomi come siete seduti e sceglie i ruoli. Poi sul tuo telefono vedrai le carte in gioco e, subito dopo, la tua.`}</p>`)+`<h3 class="gh">Al tavolo (${g.length})</h3>
       ${host?`<p class="cap ordine"><b>I numeri delle carte seguono quest’ordine.</b> Metti i nomi come siete seduti, in senso orario: tieni premuto ${'<span class="tdrag-i" aria-hidden="true">⠿</span>'} e trascina. Poi tocca <b>narra</b> accanto a chi fa il narratore.</p>`:''}
       <ol class="tav${host?' ed':''}">${nums.map((nn,k)=>[g[k],k,nn]).map(([x,k,nn])=>`<li class="${x.id===S.narr?'nr':''}${x.id===cid?' me':''}" data-k="${k}">${host?`<button type="button" class="tdrag" data-drag="${k}" aria-label="Sposta ${H.esc(x.nome)}: trascina, oppure frecce su e giù">⠿</button>`:''}<span class="tnum">${nn||'—'}</span><span class="tn">${H.esc(x.nome)}${x.noTel?' '+ico('notel','senza telefono'):''}${x.id===cid?' <i>(tu)</i>':''}${x.id===S.host?' '+ico('host','host'):''}</span>${x.id===S.narr&&!host?'<span class="tg">narratore</span>':''}
         ${host?`<span class="tb">${x.noTel?'':`<button type="button" class="bnarr" data-narr="${x.id}" aria-label="Narratore" aria-pressed="${x.id===S.narr}">${ico('narratore')}<span>${x.id===S.narr?'narratore':'narra'}</span></button>`}${x.id!==cid?`<button type="button" data-via="${x.id}" aria-label="Togli ${H.esc(x.nome)}">✕</button>`:''}</span>`:''}</li>`).join('')}</ol>
@@ -175,10 +182,10 @@ function disegna(){if(trascina){daRidisegnare=true;return}daRidisegnare=false;H.
       ${!host?`<button type="button" id="sprova" style="width:100%;margin-top:8px">Prova le combinazioni e proponi</button>`:''}`;
     if(host)corpo+=`<label class="ck" style="margin-top:10px"><input type="checkbox" id="ssuoni" ${S.suoni!==false?'checked':''}> ${ico('ululato')} Suoni della notte sui telefoni dei giocatori</label><p class="mut sm" style="margin:2px 0 0">Si attivano quando ognuno scopre la carta: poi il telefono si può bloccare.</p>`;
   }else if(p.stato==='formazione'||p.stato==='gioco'){
-    if(narr)corpo=`<p class="cap">Sei il narratore di questa partita.</p><button type="button" class="pri" id="snarr" style="width:100%">Apri la schermata del narratore</button>`;
+    if(narr)corpo=(p.stato==='formazione'?H.tappe?.(2)||'':'')+`<p class="cap">Sei il narratore di questa partita.</p><button type="button" class="pri" id="snarr" style="width:100%">Apri la schermata del narratore</button>`;
     if(host&&p.stato==='formazione')corpo+=`<button type="button" id="sannulla" style="width:100%;margin-top:8px">Annulla l’avvio e torna al tavolo</button>`;
-    else if(seat)corpo=p.stato==='formazione'?`<p class="cap"><b>Ecco la formazione.</b> Guardatela insieme: la tua carta arriva quando il narratore avvia la partita.</p>`:`<p class="cap">Partita in corso: sei il numero <b>${seat}</b>.</p>`;
-    else corpo=`<p class="cap">Partita in corso: sei arrivato dopo, entri dalla prossima.</p>`;
+    else if(seat)corpo=p.stato==='formazione'?`${H.tappe?.(2)||''}<p class="cap"><b>Ecco la formazione.</b> Guardatela insieme: la tua carta arriva quando il narratore preme “Dai le carte”.</p>`:`<p class="cap">Partita in corso: sei il numero <b>${seat}</b>.</p>`;
+    else if(!narr)corpo=`<p class="cap">Partita in corso: sei arrivato dopo, entri dalla prossima.</p>`;
   }else if(p.stato==='fine'){const e=p.esito||{};
     corpo=`<div class="box win" style="margin:0"><h3>${H.esc(e.t||'Fine partita')}</h3>${e.chi?.length?`<p class="mut">Vincono: ${e.chi.map(H.esc).join(', ')}</p>`:''}
       ${e.ruoli?`<details><summary class="mut sm">Chi era chi</summary><ul class="chi">${e.ruoli.map(x=>`<li>${H.esc(x.n)}: <b>${H.esc(H.nomeRuolo(x.r))}</b></li>`).join('')}</ul></details>`:''}</div>
