@@ -270,3 +270,8 @@ label.ck>.ico{flex:none;top:0;width:1.6em;height:1.6em}
 /* l'etichetta resta su una riga, così icona e testo sono un unico blocco centrato */
 button:not(.vch):not(.pp):has(> .ico){white-space:nowrap}
 .nav2>button:has(> .ico){font-size:min(15px,4vw)}
+/* la carta appena arrivata prende tutto lo schermo (app.js: cartaGrande) */
+body.carta-grande{overflow:hidden}
+body.carta-grande #mine{position:fixed;inset:0;z-index:80;overflow-y:auto;margin:0;padding:calc(18px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));background:radial-gradient(120% 80% at 50% 0%,#16224a 0%,#070c1f 70%)}
+body.carta-grande #mine .seg{display:none}
+body.carta-grande #cartaVista{display:block;width:100%;max-width:420px;margin:18px auto 0}

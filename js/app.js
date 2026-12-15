@@ -1,10 +1,10 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=92';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=92';
-import * as SER from './serata.js?v=92';
-import * as SUONO from './suono.js?v=92';
-import * as VAL from './valutazione.js?v=92';
-import * as SALA from './sala.js?v=92'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=93';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=93';
+import * as SER from './serata.js?v=93';
+import * as SUONO from './suono.js?v=93';
+import * as VAL from './valutazione.js?v=93';
+import * as SALA from './sala.js?v=93'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -66,8 +66,8 @@ function renderMine(){const m=st.get('mine',null),g=m&&dec(m.code);if(!g)return;
   (mineTab==='ruoli'?`<div class="pg"><p class="lead">${g.n} giocatori: ${grp.map(([k])=>`<b style="color:${TCL[k]}">${lab(k)}</b>`).join(' · ')}.</p>
     <p class="mut sm">Tocca una carta per leggerla bene. Chi ce l’ha lo scoprirete giocando.</p>
     ${grp.map(([k,t,ids])=>`<h3 class="gh" style="color:${TCL[k]}">${t}</h3><div class="g3">${ids.map(id=>{const r=RB[id];return `<button type="button" class="mc" data-sheet="${id}"><span class="im">${art(r,'m')}</span><span class="nm" style="background:${TC[r.f]}">${r.n}</span>${cnt[id]>1?`<span class="cnt">×${cnt[id]}</span>`:''}</button>`}).join('')}</div>`).join('')}
-    ${mineLock?'<p class="cap">La tua carta arriva quando il narratore fa calare la notte.</p>':'<button type="button" class="big1" data-tab="mia">Vai alla tua carta →</button>'}</div>`
-  :playerCard(role,m.seat,mates))}
+    ${mineLock?'<p class="cap">La tua carta arriva quando il narratore avvia la partita.</p>':'<button type="button" class="big1" data-tab="mia">Vai alla tua carta →</button>'}</div>`
+  :playerCard(role,m.seat,mates)+(document.body.classList.contains('carta-grande')?'<button type="button" class="pri big1" id="cartaVista">Ho visto la mia carta</button>':''))}
 /* carta aperta a tutto schermo, con frecce per sfogliare */
 let sheetList=[];
 function openSheet(id){let el=$('#sheet');if(!el){el=document.createElement('div');el.id='sheet';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');document.body.append(el)}
@@ -76,6 +76,9 @@ function openSheet(id){let el=$('#sheet');if(!el){el=document.createElement('div
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-sheet],[data-close]');if(b){const L=b.closest('[data-list]');if(L)sheetList=L.dataset.list.split(',');if(b.dataset.close!=null){$('#sheet').hidden=true}else openSheet(b.dataset.sheet);return}
   if(ev.target.id==='sheet')ev.target.hidden=true});
 addEventListener('keydown',ev=>{const el=$('#sheet');if(el&&!el.hidden&&ev.key==='Escape')el.hidden=true});
+/* all'avvio della partita la carta prende tutto lo schermo finché il giocatore non dice di averla vista */
+function cartaGrande(on){document.body.classList.toggle('carta-grande',on);if(on)scrollTo(0,0)}
+$('#mine').addEventListener('click',ev=>{if(ev.target.closest('#cartaVista')){cartaGrande(false);renderMine();$('#mine').scrollIntoView({block:'start'});return}});
 $('#mine').addEventListener('click',ev=>{const b=ev.target.closest('[data-tab]');if(!b)return;mineTab=b.dataset.tab;renderMine();$('#mine').scrollIntoView({block:'start'})});
 $('#jf').addEventListener('submit',ev=>{ev.preventDefault();showMine($('#code').value,+$('#seat').value)});
 document.addEventListener('click',ev=>{const e=ev.target.closest('[data-eye]');if(e){const on=!st.get('priv',false);st.set('priv',on);e.setAttribute('aria-pressed',on);e.closest('.tc').classList.toggle('priv',on);return}
@@ -590,7 +593,7 @@ const mine=st.get('mine',null);if(mine&&dec(mine.code)){$('#code').value=fmt(min
 /* serata condivisa: la carta del giocatore e la partita del narratore arrivano dalla rete */
 SALA.init({esc,toast,SER,VAL,loadQR,route,aggiorna:()=>{if(location.hash==='#master')salaMaster()},nomeRuolo:id=>RB[id]?.n||id,
   setMine(code,seat){if(!code){st.set('mine',null);$('#mine').innerHTML='';return}const m=st.get('mine',null);if(m?.code===clean(code)&&m.seat===seat&&$('#mine').innerHTML)return;st.set('mine',{code:clean(code),seat});$('#code').value=fmt(code);$('#seat').value=seat;mineTab='ruoli';renderMine()},
-  setLock(v){if(mineLock===v)return;mineLock=v;if(!v&&st.get('mine',null))mineTab='mia';if(st.get('mine',null))renderMine()},
+  setLock(v){if(mineLock===v)return;const era=mineLock;mineLock=v;if(!v&&st.get('mine',null)){mineTab='mia';if(era)cartaGrande(true)}if(st.get('mine',null))renderMine()}, // la carta arriva: si apre da sola sopra tutto
   avviaNarratore(code,names,sala){if(G?.sala&&G.sala.codice===sala.codice&&G.sala.k===sala.k)return;G=newState(deck(dec(code)).map(r=>r.id),names);G.code=code;G.sala=sala;G.phase='lobby';SER.prepara(G.base);save();draw();location.hash='#master'},
   annullata(){if(G?.sala&&G.phase==='lobby'){G=null;st.set('game',null);draw();if(location.hash==='#master')location.hash='#gioca'}}, // l'host ha annullato l'avvio
   vaiAlTavolo(){if(G?.sala){G=null;st.set('game',null);draw()}if(location.hash!=='#gioca')location.hash='#gioca'},
