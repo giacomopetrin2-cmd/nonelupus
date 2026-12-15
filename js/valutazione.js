@@ -2,8 +2,8 @@
 // I punteggi vengono da serata.js (punti sopra le attese, STATISTICA.md §5); qui ci sono solo la classifica di sempre,
 // l'etichetta "sopra / nella / sotto la media", l'importazione da un altro telefono e l'HTML.
 // Stile: classi proprie con prefisso "val-", colori presi dal testo (currentColor), così regge qualunque tema.
-import * as SER from './serata.js?v=79';
-import {RB} from './ruoli.js?v=79';
+import * as SER from './serata.js?v=80';
+import {RB} from './ruoli.js?v=80';
 
 /** quante deviazioni standard servono perché un risultato non sia "solo fortuna" (≈ 7% di falsi positivi per lato) */
 export const SOGLIA=1.5;

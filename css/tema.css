@@ -223,3 +223,20 @@ label{font-weight:700;color:var(--mut2)}
 .vch.vdead{opacity:.55}
 .vseq small{opacity:.6;font-weight:700}
 .vseq .varr{opacity:.45;font-weight:400}
+
+/* ---------- un telefono solo (#pass): stesse schermate per tutti, sempre blu notte, mai un colore di fazione ---------- */
+#pass{position:fixed;inset:0;z-index:90;background:#0c1424;display:grid;place-items:center;padding:20px 16px calc(20px + env(safe-area-inset-bottom));overflow:auto;text-align:center;overscroll-behavior:contain}
+#pass[hidden]{display:none}
+html.passing,html.passing body{overflow:hidden}
+#pass .pin{width:min(100%,360px);display:flex;flex-direction:column;align-items:center;gap:10px;animation:pfade .35s ease-out both}
+#pass .pk{margin:0;font:800 13px var(--ui);letter-spacing:.16em;text-transform:uppercase;color:var(--mut2)}
+#pass h2{margin:0;font:900 clamp(38px,12vw,58px)/1.02 var(--ui);color:var(--osso);word-break:break-word}
+#pass .pri{width:100%;margin-top:18px}
+#pass .pcnt{margin:0 0 8px;font:800 13px var(--ui);color:var(--mut2)}
+#pass .pcd{font:900 140px/1 var(--ui);color:var(--osso);animation:ppop .8s ease-out both}
+#pass .pstop{margin-top:34px;background:none;color:var(--mut2);font:600 13px var(--ui);text-decoration:underline;min-height:40px}
+#pass .pcard .cw{width:min(100%,calc((100dvh - 150px)*5/8),330px);margin:0 auto}
+#pass .pcard .pri{margin-top:6px}
+#pass details{width:100%;margin-top:14px}#pass .chips{justify-content:center;margin-top:8px}
+@keyframes pfade{from{opacity:0}to{opacity:1}}
+@keyframes ppop{0%{transform:scale(.6);opacity:0}25%{transform:scale(1.05);opacity:1}100%{transform:scale(1);opacity:.9}}

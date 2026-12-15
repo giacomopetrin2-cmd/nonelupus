@@ -1,11 +1,11 @@
 // La serata: una lobby che dura tutta la sera. L'host la crea, tutti entrano una volta con il loro nome,
 // l'host mette i posti in senso orario e sceglie il narratore, poi i ruoli e avvia. A fine partita si torna qui.
 // Stato condiviso (rete.js), sotto serate/<codice>:
-//   host, t, gioc:{cid:{nome,t,pos}} (pos = ordine al tavolo in senso orario: niente array condivisi, così chi entra insieme non si sovrascrive), narr:cid,
+//   host, t, gioc:{cid:{nome,t,pos,noTel}} (noTel: aggiunto dall'host, senza telefono: vede la carta sul telefono del narratore, che lo passa) (pos = ordine al tavolo in senso orario: niente array condivisi, così chi entra insieme non si sovrascrive), narr:cid,
 //   p:{k, stato:'lobby'|'formazione'|'gioco'|'fine', codice, posti:[cid] (senza narratore), esito:{t,s,chi:[nomi]}},
 //   proposte:{cid:{nome,n,l,sp,vill,t}} (combinazioni proposte dai giocatori all'host),
 //   referti:{id:referto}  → ogni telefono li unisce al proprio storico, così la classifica della serata è la stessa per tutti.
-import {apri,leggi,online} from './rete.js?v=79';
+import {apri,leggi,online} from './rete.js?v=80';
 
 const $=s=>document.querySelector(s);
 // Firebase può restituire un elenco come oggetto {0:…,1:…}: lo rileggo sempre come array
@@ -21,7 +21,7 @@ export const cid=(()=>{let c=L('cid');if(!c){c=nuovoCodice()+nuovoCodice();W('ci
 let H=null,net=null,S=null,codice=null,stato={ok:false},mostraClass=false,ultimoP=null;
 const io=()=>S?.gioc?.[cid];
 const sonoHost=()=>S?.host===cid;
-const nomi=()=>Object.entries(S?.gioc||{}).filter(([,g])=>g?.nome).sort((a,b)=>(a[1].pos??a[1].t)-(b[1].pos??b[1].t)).map(([id,g])=>({id,nome:g.nome,pos:g.pos??g.t}));
+const nomi=()=>Object.entries(S?.gioc||{}).filter(([,g])=>g?.nome).sort((a,b)=>(a[1].pos??a[1].t)-(b[1].pos??b[1].t)).map(([id,g])=>({id,nome:g.nome,pos:g.pos??g.t,noTel:!!g.noTel}));
 export const attiva=()=>!!codice;
 export const info=()=>S&&codice?{codice,host:sonoHost(),narr:S.narr===cid,giocatori:nomi(),narratore:S.narr,p:S.p?{...S.p,posti:lista(S.p.posti)}:null}:null;
 
@@ -61,13 +61,17 @@ function reagisci(prima){if(!S)return;
   const p=S.p||{},seat=lista(p.posti).indexOf(cid)+1,chiave=[p.k,p.stato,seat,S.narr===cid].join('|');if(chiave===ultimoP)return;ultimoP=chiave; // si riapplica anche se cambia il mio posto (telefono cambiato) o il narratore
   if((p.stato==='formazione'||p.stato==='gioco')&&p.codice){
     if(seat){H.setMine(p.codice,seat);H.setLock(p.stato==='formazione');if(p.stato==='formazione')H.vaiAlTavolo()} // chi faceva il narratore prima torna a giocare
-    if(S.narr===cid&&p.stato==='formazione')H.avviaNarratore(p.codice,lista(p.posti).map(id=>S.gioc?.[id]?.nome||'?'),{codice,k:p.k});
+    if(S.narr===cid&&p.stato==='formazione')H.avviaNarratore(p.codice,lista(p.posti).map(id=>S.gioc?.[id]?.nome||'?'),{codice,k:p.k,noTel:lista(p.posti).map((id,i)=>S.gioc?.[id]?.noTel?i:-1).filter(i=>i>=0)});
   }else{H.setLock(false);if(p.stato==='lobby'){H.setMine(null);H.annullata?.()}} // al tavolo la carta della partita prima sparisce
   if(p.stato==='gioco'&&seat&&prima?.p?.stato==='formazione'){navigator.vibrate?.(200);H.toast('La notte cala: scopri la tua carta')}
 }
 
 /* ---------- azioni dell'host ---------- */
 const sposta=(k,d)=>{const g=nomi(),j=k+d;if(j<0||j>=g.length)return;let a=g[k].pos,b=g[j].pos;if(a===b)b=a+d;net.patch('gioc',{[g[k].id+'/pos']:b,[g[j].id+'/pos']:a})};
+/* chi non ha il telefono (o l'ha scarico): l'host lo mette al tavolo a mano, con un id che nessun telefono avrà mai */
+let apertoNT=false;
+async function aggiungiSenza(nome){nome=nome.trim();if(!nome){H.toast('Scrivi il nome');return false}if(nomi().some(x=>x.nome.trim().toLowerCase()===nome.toLowerCase())){H.toast('C’è già qualcuno con questo nome');return false}
+  const t=Date.now();await net.patch('gioc/x'+nuovoCodice(),{nome,t,pos:t,noTel:true});return true}
 const togli=id=>{net.set('gioc/'+id,null);if(S.narr===id)net.set('narr',null)};
 export function prontoPerRuoli(){const g=nomi();return sonoHost()&&S.narr&&g.length-1>=4}
 /** chiamato dalla preparazione del narratore quando l'host preme "Avvia": pubblica la partita */
@@ -115,9 +119,10 @@ function disegna(){H.aggiorna?.();const el=$('#sala');if(!el)return;const man=$(
     const props=Object.entries(S.proposte||{}).filter(([,x])=>x?.n).sort((a,b)=>a[1].t-b[1].t);
     corpo=`<h3 class="gh">Al tavolo (${g.length})</h3>
       <p class="mut sm" style="margin-top:0">${host?'Metti i nomi nell’ordine in cui siete seduti, in senso orario, e tocca 🎙️ per scegliere il narratore.':'L’host sistema i posti e sceglie il narratore.'}</p>
-      <ol class="tav">${g.map((x,k)=>`<li class="${x.id===S.narr?'nr':''}"><span class="tn">${H.esc(x.nome)}${x.id===cid?' <i>(tu)</i>':''}${x.id===S.host?' 👑':''}</span>${x.id===S.narr?'<span class="tg">narratore</span>':''}
-        ${host?`<span class="tb"><button type="button" data-su="${k}" aria-label="Su">↑</button><button type="button" data-giu="${k}" aria-label="Giù">↓</button><button type="button" data-narr="${x.id}" aria-label="Narratore" aria-pressed="${x.id===S.narr}">🎙️</button>${x.id!==cid?`<button type="button" data-host="${x.id}" aria-label="Fallo host">👑</button><button type="button" data-via="${x.id}" aria-label="Togli">✕</button>`:''}</span>`:''}</li>`).join('')}</ol>
-      ${host?`<button type="button" class="pri" id="sruoli" style="width:100%" ${prontoPerRuoli()?'':'disabled'}>${!S.narr?'Scegli prima il narratore':g.length-1<4?'Servono almeno 5 persone (4 giocatori + narratore)':`Scegli i ruoli · ${g.length-1} giocatori`}</button>`
+      <ol class="tav">${g.map((x,k)=>`<li class="${x.id===S.narr?'nr':''}"><span class="tn">${H.esc(x.nome)}${x.noTel?' <i title="senza telefono">📵</i>':''}${x.id===cid?' <i>(tu)</i>':''}${x.id===S.host?' 👑':''}</span>${x.id===S.narr?'<span class="tg">narratore</span>':''}
+        ${host?`<span class="tb"><button type="button" data-su="${k}" aria-label="Su">↑</button><button type="button" data-giu="${k}" aria-label="Giù">↓</button>${x.noTel?'':`<button type="button" data-narr="${x.id}" aria-label="Narratore" aria-pressed="${x.id===S.narr}">🎙️</button>`}${x.id!==cid?`${x.noTel?'':`<button type="button" data-host="${x.id}" aria-label="Fallo host">👑</button>`}<button type="button" data-via="${x.id}" aria-label="Togli">✕</button>`:''}</span>`:''}</li>`).join('')}</ol>
+      ${host?`<details class="more" id="sntd"${apertoNT?' open':''}><summary class="mut sm">Qualcuno non ha il telefono, o è scarico?</summary><p class="mut sm" style="margin:6px 0">Aggiungilo qui con il nome: la sua carta la vedrà sul telefono del narratore, che glielo passa prima della notte. Se poi entra con il suo telefono e lo stesso nome, prende questo posto.</p><div class="row"><input id="snt" type="text" maxlength="16" autocomplete="off" placeholder="nome"><button type="button" id="sntok" style="flex:0 0 auto">Aggiungi 📵</button></div></details>
+      <button type="button" class="pri" id="sruoli" style="width:100%" ${prontoPerRuoli()?'':'disabled'}>${!S.narr?'Scegli prima il narratore':g.length-1<4?'Servono almeno 5 persone (4 giocatori + narratore)':`Scegli i ruoli · ${g.length-1} giocatori`}</button>`
         :`<p class="cap">${nn?`Narratore: <b>${H.esc(nn)}</b>. `:''}Aspetta che l’host scelga i ruoli e avvii la partita.</p>`}
       ${props.length?`<h3 class="gh">Proposte</h3><ul class="prop">${props.map(([id,x])=>`<li><div><b>${H.esc(x.nome)}</b> propone: ${H.titolo(x.l,x.sp)}<div class="mut sm">${x.n} giocatori${x.vill!=null?` · villaggio ${x.vill}%`:''}${x.n!==g.length-1?' · <b>numero diverso dal tavolo</b>':''}</div></div>${host?`<button type="button" data-usa="${id}">Usa</button>`:id===cid?`<button type="button" data-ritira="${id}">Ritira</button>`:''}</li>`).join('')}</ul>`:''}
       ${!host?`<button type="button" id="sprova" style="width:100%;margin-top:8px">Prova le combinazioni e proponi</button>`:''}`;
@@ -140,6 +145,8 @@ function disegna(){H.aggiorna?.();const el=$('#sala');if(!el)return;const man=$(
   on('#sprendi',()=>net.set('host',cid));
   for(const b of el.querySelectorAll('[data-host]'))b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Passa?';return}net.set('host',b.dataset.host)};
   on('#sruoli',()=>H.preparaRuoli(g.length-1));
+  on('#sntok',()=>{aggiungiSenza($('#snt').value).then(ok=>{if(ok&&$('#snt'))$('#snt').value=''})});
+  {const d=$('#sntd');if(d)d.ontoggle=()=>{apertoNT=d.open}}
   on('#sprova',()=>H.preparaRuoli(g.length-1,true));
   for(const b of el.querySelectorAll('[data-usa]'))b.onclick=()=>{const x=S.proposte?.[b.dataset.usa];if(x)H.usaProposta({...x,n:g.length-1})};
   for(const b of el.querySelectorAll('[data-ritira]'))b.onclick=()=>net.set('proposte/'+b.dataset.ritira,null);
