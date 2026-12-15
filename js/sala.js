@@ -5,8 +5,8 @@
 //   p:{k, stato:'lobby'|'formazione'|'gioco'|'fine', codice, posti:[cid] (senza narratore), esito:{t,s,chi:[nomi]}},
 //   proposte:{cid:{nome,n,l,sp,vill,t}} (combinazioni proposte dai giocatori all'host),
 //   referti:{id:referto}  → ogni telefono li unisce al proprio storico, così la classifica della serata è la stessa per tutti.
-import {apri,leggi,online} from './rete.js?v=103';
-import * as SUONO from './suono.js?v=103';
+import {apri,leggi,online} from './rete.js?v=104';
+import * as SUONO from './suono.js?v=104';
 
 const $=s=>document.querySelector(s);
 // Firebase può restituire un elenco come oggetto {0:…,1:…}: lo rileggo sempre come array
@@ -85,7 +85,12 @@ export async function avvia(codicePartita,n){
   avviando=true;try{
   const posti=nomi().map(x=>x.id).filter(id=>id!==S.narr);
   if(posti.length!==n){H.toast(`Al tavolo ci sono ${posti.length} giocatori, ma hai preparato i ruoli per ${n}: porta i giocatori a ${posti.length} oppure aspetta chi manca`);return false}
+  if(!(await confermaPosti(posti)))return false;
   await net.set('p',{k:(S.p?.k||0)+1,stato:'formazione',codice:codicePartita,posti});net.set('proposte',null);return true}finally{avviando=false}}
+/* prima di avviare: l'host controlla che i numeri delle carte seguano il giro del tavolo */
+function confermaPosti(posti){return new Promise(res=>{let d=$('#sconf');if(!d){d=document.createElement('div');d.id='sconf';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');document.body.append(d)}
+  d.innerHTML=`<div class="scin"><h3>Siete seduti così?</h3><p class="mut sm">In senso orario. Il numero è quello che ognuno vedrà sulla carta, e il voto gira in quest’ordine.</p><ol class="sgiro">${posti.map((id,i)=>`<li><b>${i+1}</b> ${H.esc(S.gioc?.[id]?.nome||'?')}</li>`).join('')}</ol><div class="nav2"><button type="button" id="sconfno">Sistemo i posti</button><button type="button" class="pri" id="sconfsi">Sì, avvia</button></div></div>`;d.hidden=false;
+  const fine=v=>{d.hidden=true;res(v);if(!v)location.hash='#gioca'};$('#sconfsi').onclick=()=>fine(true);$('#sconfno').onclick=()=>fine(false)})}
 /** un giocatore propone all'host la combinazione che ha provato */
 export async function proponi(c){await net.set('proposte/'+cid,{...c,nome:io()?.nome||'?',t:Date.now()});H.toast('Proposta mandata all’host')}
 /** dal narratore */
@@ -104,8 +109,6 @@ export const notte=(n,cosa)=>{if(!net)return;const N=S?.p?.notte,t=typeof N?.t==
   if(cosa==='ultimo')return net.set('p/notte/fine',Math.max(oraServer()+8000,(t??oraServer())+45000)); // sfuma ~8 s dopo l'apertura dell'ultimo ruolo
   if(cosa==='riprendi'){if(typeof N?.fine==='number'&&N.fine>oraServer()+1500)return net.set('p/notte/fine',null);scrittoA=Date.now();return net.set('p/notte',{n,t:{'.sv':'timestamp'}})}
   if(cosa==='alba'&&N&&(typeof N.fine!=='number'||N.fine>oraServer()))return net.set('p/notte/fine',{'.sv':'timestamp'})};
-/** dal narratore in partita: l'ordine del tavolo sistemato al voto (indici dei posti) torna nella lobby, così vale anche per le prossime partite */
-export function ordinaTavolo(idx){const posti=lista(S?.p?.posti);if(!net||!posti.length)return;const t=Date.now(),up={};idx.forEach((i,k)=>{const id=posti[i];if(id&&S.gioc?.[id])up[id+'/pos']=t+k});net.patch('gioc',up)}
 export const allaLobby=()=>net?.patch('p',{stato:'lobby',codice:null,posti:null,esito:null});
 
 /* ---------- disegno ---------- */
@@ -135,8 +138,8 @@ function disegna(){H.aggiorna?.();try{SUONO.aggiorna({codice:S?codice:null,cid,S
     const nn=S.narr&&S.gioc[S.narr]?S.gioc[S.narr].nome:null;
     const props=Object.entries(S.proposte||{}).filter(([,x])=>x?.n).sort((a,b)=>a[1].t-b[1].t);
     corpo=`<h3 class="gh">Al tavolo (${g.length})</h3>
-      <p class="mut sm" style="margin-top:0">${host?'Metti i nomi nell’ordine in cui siete seduti, in senso orario, e tocca '+ico('narratore')+' per scegliere il narratore.':'L’host sistema i posti e sceglie il narratore.'}</p>
-      <ol class="tav">${g.map((x,k)=>`<li class="${x.id===S.narr?'nr':''}"><span class="tn">${H.esc(x.nome)}${x.noTel?' '+ico('notel','senza telefono'):''}${x.id===cid?' <i>(tu)</i>':''}${x.id===S.host?' '+ico('host','host'):''}</span>${x.id===S.narr?'<span class="tg">narratore</span>':''}
+      <p class="cap ordine">${host?'<b>I numeri delle carte seguono quest’ordine.</b> Metti i nomi come siete seduti, in senso orario, con le frecce. Poi tocca '+ico('narratore')+' per scegliere il narratore.':'<b>I numeri delle carte seguono quest’ordine:</b> l’host mette i nomi come siete seduti, in senso orario.'}</p>
+      <ol class="tav">${(()=>{let num=0;return g.map(x=>x.id===S.narr?0:++num)})().map((nn,k)=>[g[k],k,nn]).map(([x,k,nn])=>`<li class="${x.id===S.narr?'nr':''}"><span class="tnum">${nn||'—'}</span><span class="tn">${H.esc(x.nome)}${x.noTel?' '+ico('notel','senza telefono'):''}${x.id===cid?' <i>(tu)</i>':''}${x.id===S.host?' '+ico('host','host'):''}</span>${x.id===S.narr?'<span class="tg">narratore</span>':''}
         ${host?`<span class="tb"><button type="button" data-su="${k}" aria-label="Su">↑</button><button type="button" data-giu="${k}" aria-label="Giù">↓</button>${x.noTel?'':`<button type="button" data-narr="${x.id}" aria-label="Narratore" aria-pressed="${x.id===S.narr}">${ico('narratore')}</button>`}${x.id!==cid?`${x.noTel?'':`<button type="button" data-host="${x.id}" aria-label="Fallo host">${ico('host')}</button>`}<button type="button" data-via="${x.id}" aria-label="Togli">✕</button>`:''}</span>`:''}</li>`).join('')}</ol>
       ${host?`<details class="more" id="sntd"${apertoNT?' open':''}><summary class="mut sm">Qualcuno non ha il telefono, o è scarico?</summary><p class="mut sm" style="margin:6px 0">Aggiungilo qui con il nome: la sua carta la vedrà sul telefono del narratore, che glielo passa prima della notte. Se poi entra con il suo telefono e lo stesso nome, prende questo posto.</p><div class="row"><input id="snt" type="text" maxlength="16" autocomplete="off" placeholder="nome"><button type="button" id="sntok" style="flex:0 0 auto">Aggiungi ${ico('notel','senza telefono')}</button></div></details>
       <button type="button" class="pri" id="sruoli" style="width:100%;margin-top:14px" ${prontoPerRuoli()?'':'disabled'}>${!S.narr?'Scegli prima il narratore':g.length-1<4?'Servono almeno 5 persone (4 giocatori + narratore)':`Scegli i ruoli · ${g.length-1} giocatori`}</button>`

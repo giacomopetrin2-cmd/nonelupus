@@ -1,8 +1,8 @@
 // Service worker di NONè Lupus: l'app funziona anche se il Wi-Fi della festa cade.
 // Immagini e font: prima la cache (non cambiano). HTML e JS: prima la rete, la cache se manca la connessione.
 // Quando cambiano immagini o font, aumentare V (nl-v2, nl-v3…).
-const V='nl-v103';
-const CORE=['./','./index.html','./js/app.js?v=103','./js/motore.js?v=103','./js/ruoli.js?v=103','./js/sim.js?v=103','./js/serata.js?v=103','./js/valutazione.js?v=103','./js/sala.js?v=103','./js/rete.js?v=103','./js/punteggio.js?v=103','./js/suono.js?v=103','./css/tema.css?v=103','./img/sfondi/notte.webp','./img/sfondi/alba.webp','./img/sfondi/giorno.webp','./img/sfondi/forca.webp','./img/sfondi/cimitero.webp'];
+const V='nl-v104';
+const CORE=['./','./index.html','./js/app.js?v=104','./js/motore.js?v=104','./js/ruoli.js?v=104','./js/sim.js?v=104','./js/serata.js?v=104','./js/valutazione.js?v=104','./js/sala.js?v=104','./js/rete.js?v=104','./js/punteggio.js?v=104','./js/suono.js?v=104','./css/tema.css?v=104','./img/sfondi/notte.webp','./img/sfondi/alba.webp','./img/sfondi/giorno.webp','./img/sfondi/forca.webp','./img/sfondi/cimitero.webp'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{

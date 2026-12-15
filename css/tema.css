@@ -338,3 +338,16 @@ body.carta-grande #mine .cover .lg{white-space:nowrap;font-size:min(40px,12cqi)}
 /* ripasso dei ruoli della partita, sotto la propria carta */
 #mine .ripasso{display:block;width:100%;max-width:420px;margin:14px auto 0;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:var(--carta)}
 body.carta-grande #mine>.ripasso{margin:14px auto 0}
+/* lobby: numero della carta accanto a ogni nome (il narratore non ha numero) */
+.tav li::before{content:none}
+.tav .tnum{font-family:var(--ui);font-weight:900;min-width:1.6em;text-align:center;font-size:18px;color:var(--moon)}
+.tav li.nr .tnum{opacity:.4}
+.cap.ordine{margin-top:0}
+/* conferma dei posti prima di avviare */
+#sconf{position:fixed;inset:0;z-index:95;background:#070c1fee;display:grid;place-items:center;padding:16px}
+#sconf[hidden]{display:none}
+#sconf .scin{width:100%;max-width:420px;max-height:90vh;overflow:auto;background:#141a33;border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:18px}
+#sconf h3{margin:0 0 4px}
+#sconf .sgiro{list-style:none;padding:0;margin:12px 0;display:grid;gap:6px}
+#sconf .sgiro li{background:#0d1328;border-radius:10px;padding:8px 12px;font-weight:700}
+#sconf .sgiro b{display:inline-block;min-width:1.8em;color:var(--moon);font-family:var(--ui)}
