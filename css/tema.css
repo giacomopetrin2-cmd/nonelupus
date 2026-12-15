@@ -245,3 +245,15 @@ html.passing,html.passing body{overflow:hidden}
 #suonoRiattiva[hidden]{display:none}
 #suonoRitardo{position:fixed;left:8px;right:8px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:71;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.75);color:#9fe3b0;font:13px ui-monospace,monospace;pointer-events:none}
 #suonoRitardo[hidden]{display:none}
+
+/* ===== Icone a medaglione al posto delle emoji (img/icone, 15/12) ===== */
+.ico{display:inline-block;width:1.35em;height:1.35em;vertical-align:-.34em;border-radius:50%}
+button .ico{margin-right:1px}
+.tok span .ico{width:64px;height:64px;vertical-align:middle}
+.my .ico{width:22px;height:22px;vertical-align:middle}
+.mk .ico,.mk img{width:20px;height:20px;border-radius:50%;object-fit:cover;object-position:50% 22%;vertical-align:middle;margin:0 1px}
+.sc{overflow:hidden}
+.sc img{display:block;width:34px;height:34px;border-radius:50%;object-fit:cover;object-position:50% 22%}
+.ord li>span:first-child img{display:block;width:30px;height:30px;border-radius:50%;object-fit:cover;object-position:50% 22%}
+.knr img{width:24px;height:24px;border-radius:50%;object-fit:cover;object-position:50% 22%;vertical-align:middle;margin-right:4px}
+.ans .ico{width:1.5em;height:1.5em}

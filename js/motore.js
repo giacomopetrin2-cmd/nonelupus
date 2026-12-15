@@ -1,6 +1,6 @@
 // Motore delle regole di NONè Lupus. Funzioni pure sullo stato S della partita: nessun accesso al DOM.
 // Le interpretazioni dei punti non chiari del regolamento sono elencate in regolamento/DUBBI.md (D1…D24).
-import {R,RB} from './ruoli.js?v=86';
+import {R,RB} from './ruoli.js?v=87';
 
 /* Azioni notturne.
    n: quanti giocatori si indicano · self: può indicare se stesso · dead: indica un morto
@@ -41,6 +41,7 @@ export const AZ={
   angelo:{n:1,once:true,dead:true,say:'vuoi resuscitare qualcuno? Se sì, indica un morto',verb:'resuscita'},
 };
 
+const SI='<img class="ico" src="img/icone/si.webp" alt="" width="20" height="20">',NO='<img class="ico" src="img/icone/no.webp" alt="" width="20" height="20">'; // risposte al narratore
 const WOLFISH=new Set(['lupo']); // D1: nel conteggio della vittoria contano come Lupi solo i Lupi veri
 
 export function newState(roles,names=[]){
@@ -146,11 +147,11 @@ export function answer(S,id){
     let wolf=EVIL.has(r);                       // risulta “cattivo” (come al Cerbero), non solo i Lupi
     if(aliveHolders(S,'insinuo').length&&eff(S,'insinuo',T(S,'insinuo')[0])===x&&!isBlocked(S,'insinuo'))wolf=!wolf; // l'Insinuo INVERTE il risultato
     if(lie)wolf=!wolf;
-    return {evil:wolf,txt:`${nm(t[0])}: ${wolf?'👍 SÌ, è cattivo':'👎 NO, è buono'}`,sub:`${r==='criceto'?'È il Criceto Mannaro: muore all’alba (guardato dal Veggente). ':''}Ruolo vero: ${RB[r].n}${lie?' · risposta falsata dallo Spaccino':''}${x!==t[0]?' · deviato su n. '+(x+1):''}`}}
+    return {evil:wolf,txt:`${nm(t[0])}: ${wolf?SI+' SÌ, è cattivo':NO+' NO, è buono'}`,sub:`${r==='criceto'?'È il Criceto Mannaro: muore all’alba (guardato dal Veggente). ':''}Ruolo vero: ${RB[r].n}${lie?' · risposta falsata dallo Spaccino':''}${x!==t[0]?' · deviato su n. '+(x+1):''}`}}
   if(id==='strega'&&t.length){const x=eff(S,id,t[0]),r=S.role[x];return {txt:`${nm(t[0])}: ${r==='veggente'?'SÌ, è il Veggente':r==='cavaliere'||r==='cangiante'?'SÌ, è il '+RB[r].n:'NO, né Veggente né Cavaliere'}`,sub:`Ruolo vero: ${RB[r].n}`}}
-  if(id==='investigatore'&&t.length){const x=eff(S,id,t[0]),r=S.role[x];return {txt:`${nm(t[0])}: ${r==='villico'||r==='lupo'?'👎 NO, nessun ruolo speciale':'👍 SÌ, ha un ruolo speciale'}`,sub:`Ruolo vero: ${RB[r].n}`}}
-  if(id==='medium'&&t.length){const r=S.role[t[0]];return {evil:EVIL.has(r),txt:`${nm(t[0])}: ${EVIL.has(r)?'👍 SÌ, era cattivo':'👎 NO, era buono'}`,sub:`Ruolo: ${RB[r].n}`}}
-  if(id==='playlover'&&t.length===2){const x=eff(S,id,t[0]),y=eff(S,id,t[1]);const fa=team(S,x),fb=team(S,y);return {txt:fa===fb&&fa!=='x'?'👍 SÌ, stessa fazione':'👎 NO, fazioni diverse',sub:`${RB[S.role[x]].n} e ${RB[S.role[y]].n}`}}
+  if(id==='investigatore'&&t.length){const x=eff(S,id,t[0]),r=S.role[x];return {txt:`${nm(t[0])}: ${r==='villico'||r==='lupo'?NO+' NO, nessun ruolo speciale':SI+' SÌ, ha un ruolo speciale'}`,sub:`Ruolo vero: ${RB[r].n}`}}
+  if(id==='medium'&&t.length){const r=S.role[t[0]];return {evil:EVIL.has(r),txt:`${nm(t[0])}: ${EVIL.has(r)?SI+' SÌ, era cattivo':NO+' NO, era buono'}`,sub:`Ruolo: ${RB[r].n}`}}
+  if(id==='playlover'&&t.length===2){const x=eff(S,id,t[0]),y=eff(S,id,t[1]);const fa=team(S,x),fb=team(S,y);return {txt:fa===fb&&fa!=='x'?SI+' SÌ, stessa fazione':NO+' NO, fazioni diverse',sub:`${RB[S.role[x]].n} e ${RB[S.role[y]].n}`}}
   if(id==='becchino'&&a.g){const h=[...new Set([...S.base.map((r,i)=>r===a.g?i:-1),...holders(S,a.g)])].filter(i=>i>=0).filter(i=>S.base[i]===a.g||S.role[i]===a.g);const vivo=i=>S.alive[i]&&S.role[i]===a.g;return {txt:!h.length?`${RB[a.g].n}: non è in gioco`:h.some(vivo)?`${RB[a.g].n}: è VIVO`:`${RB[a.g].n}: è MORTO`}}
   if((id==='wendigo'||id==='boia')&&t.length&&a.g){const x=eff(S,id,t[0]),ok=S.role[x]===a.g;
     return {txt:ok?`Ha indovinato: ${nm(x)} è ${RB[a.g].n}`:`Sbagliato: ${nm(x)} non è ${RB[a.g].n}`,sub:id==='boia'?(ok?'Il bersaglio morirà all’alba.':'Il Boia morirà all’alba.'):(ok?'Il bersaglio morirà all’alba.':'Non succede niente.')}}

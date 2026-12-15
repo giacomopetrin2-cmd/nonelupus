@@ -5,8 +5,8 @@
 //   p:{k, stato:'lobby'|'formazione'|'gioco'|'fine', codice, posti:[cid] (senza narratore), esito:{t,s,chi:[nomi]}},
 //   proposte:{cid:{nome,n,l,sp,vill,t}} (combinazioni proposte dai giocatori all'host),
 //   referti:{id:referto}  → ogni telefono li unisce al proprio storico, così la classifica della serata è la stessa per tutti.
-import {apri,leggi,online} from './rete.js?v=86';
-import * as SUONO from './suono.js?v=86';
+import {apri,leggi,online} from './rete.js?v=87';
+import * as SUONO from './suono.js?v=87';
 
 const $=s=>document.querySelector(s);
 // Firebase può restituire un elenco come oggetto {0:…,1:…}: lo rileggo sempre come array
@@ -20,6 +20,7 @@ export const linkSerata=c=>location.origin+location.pathname+'#serata='+c;
 export const cid=(()=>{let c=L('cid');if(!c){c=nuovoCodice()+nuovoCodice();W('cid',c)}return c})();
 
 let H=null,net=null,S=null,codice=null,stato={ok:false},mostraClass=false,ultimoP=null;
+const ico=(n,a='')=>`<img class="ico" src="img/icone/${n}.webp" alt="${a}" width="20" height="20" decoding="async">`; // icone a medaglione (img/icone), al posto delle emoji
 const io=()=>S?.gioc?.[cid];
 const sonoHost=()=>S?.host===cid;
 const nomi=()=>Object.entries(S?.gioc||{}).filter(([,g])=>g?.nome).sort((a,b)=>(a[1].pos??a[1].t)-(b[1].pos??b[1].t)).map(([id,g])=>({id,nome:g.nome,pos:g.pos??g.t,noTel:!!g.noTel}));
@@ -56,7 +57,7 @@ async function lascia(){const n=net;if(!n||!S)return;/* tengo la connessione anc
 function esci(silenzioso){net?.close();net=null;S=null;codice=null;W('serata',null);H.setLock(false);if(!silenzioso)disegna()}
 
 /* quando cambia lo stato condiviso: unisci i referti, prepara la carta o la partita del narratore */
-function reagisci(prima){if(!S)return;
+function reagisci(prima){if(!S)return;if(scrittoA&&typeof S.p?.notte?.t==='number'&&Math.abs(S.p.notte.t-scrittoA)<30000){offOra=S.p.notte.t-scrittoA;scrittoA=0}
   if(S.t&&L('serataDa')!==S.t)W('serataDa',S.t); // la classifica "Stasera" parte dall'inizio di questa serata, non da serate precedenti
   if(S.referti)H.SER.unisci(Object.values(S.referti));
   const p=S.p||{},seat=lista(p.posti).indexOf(cid)+1,chiave=[p.k,p.stato,seat,S.narr===cid].join('|');if(chiave===ultimoP)return;ultimoP=chiave; // si riapplica anche se cambia il mio posto (telefono cambiato) o il narratore
@@ -91,7 +92,15 @@ export async function fine(G,referto){if(!net||!S?.p)return;
   await net.set('referti/'+referto.id,referto);
   await net.patch('p',{stato:'fine',esito:{t:G.winner.t,s:G.winner.s||'',chi:G.winner.who.map(i=>G.names[i]),ruoli:G.base.map((r,i)=>({n:G.names[i],r}))}})}
 /** dal narratore: inizio (n = numero della notte) e fine (null) della notte, per i suoni su tutti i telefoni */
-export const notte=n=>{if(!net)return;if(n!=null)return net.set('p/notte',{n,t:{'.sv':'timestamp'}});if(S?.p?.notte&&S.p.notte.fine==null)return net.set('p/notte/fine',{'.sv':'timestamp'})}; // all'alba resta l'inizio: il server dei suoni sfuma dal pezzo giusto
+/** dal narratore, per i suoni della notte (il server del flusso legge p/notte = {n, t, fine}).
+ *  inizia: cala la notte · ultimo: si apre l'ultimo ruolo, il bosco sfuma (ma dura almeno 45 s) ·
+ *  riprendi: si torna indietro dall'ultimo ruolo · alba: la notte è finita (se non stava già sfumando) */
+let offOra=0,scrittoA=0;const oraServer=()=>Date.now()+offOra;
+export const notte=(n,cosa)=>{if(!net)return;const N=S?.p?.notte,t=typeof N?.t==='number'?N.t:null;
+  if(cosa==='inizia'){scrittoA=Date.now();return net.set('p/notte',{n,t:{'.sv':'timestamp'}})}
+  if(cosa==='ultimo')return net.set('p/notte/fine',Math.max(oraServer(),(t??oraServer())+45000));
+  if(cosa==='riprendi'){if(typeof N?.fine==='number'&&N.fine>oraServer()+1500)return net.set('p/notte/fine',null);scrittoA=Date.now();return net.set('p/notte',{n,t:{'.sv':'timestamp'}})}
+  if(cosa==='alba'&&N&&(typeof N.fine!=='number'||N.fine>oraServer()))return net.set('p/notte/fine',{'.sv':'timestamp'})};
 export const allaLobby=()=>net?.patch('p',{stato:'lobby',codice:null,posti:null,esito:null});
 
 /* ---------- disegno ---------- */
@@ -121,15 +130,15 @@ function disegna(){H.aggiorna?.();try{SUONO.aggiorna({codice:S?codice:null,cid,S
     const nn=S.narr&&S.gioc[S.narr]?S.gioc[S.narr].nome:null;
     const props=Object.entries(S.proposte||{}).filter(([,x])=>x?.n).sort((a,b)=>a[1].t-b[1].t);
     corpo=`<h3 class="gh">Al tavolo (${g.length})</h3>
-      <p class="mut sm" style="margin-top:0">${host?'Metti i nomi nell’ordine in cui siete seduti, in senso orario, e tocca 🎙️ per scegliere il narratore.':'L’host sistema i posti e sceglie il narratore.'}</p>
-      <ol class="tav">${g.map((x,k)=>`<li class="${x.id===S.narr?'nr':''}"><span class="tn">${H.esc(x.nome)}${x.noTel?' <i title="senza telefono">📵</i>':''}${x.id===cid?' <i>(tu)</i>':''}${x.id===S.host?' 👑':''}</span>${x.id===S.narr?'<span class="tg">narratore</span>':''}
-        ${host?`<span class="tb"><button type="button" data-su="${k}" aria-label="Su">↑</button><button type="button" data-giu="${k}" aria-label="Giù">↓</button>${x.noTel?'':`<button type="button" data-narr="${x.id}" aria-label="Narratore" aria-pressed="${x.id===S.narr}">🎙️</button>`}${x.id!==cid?`${x.noTel?'':`<button type="button" data-host="${x.id}" aria-label="Fallo host">👑</button>`}<button type="button" data-via="${x.id}" aria-label="Togli">✕</button>`:''}</span>`:''}</li>`).join('')}</ol>
-      ${host?`<details class="more" id="sntd"${apertoNT?' open':''}><summary class="mut sm">Qualcuno non ha il telefono, o è scarico?</summary><p class="mut sm" style="margin:6px 0">Aggiungilo qui con il nome: la sua carta la vedrà sul telefono del narratore, che glielo passa prima della notte. Se poi entra con il suo telefono e lo stesso nome, prende questo posto.</p><div class="row"><input id="snt" type="text" maxlength="16" autocomplete="off" placeholder="nome"><button type="button" id="sntok" style="flex:0 0 auto">Aggiungi 📵</button></div></details>
+      <p class="mut sm" style="margin-top:0">${host?'Metti i nomi nell’ordine in cui siete seduti, in senso orario, e tocca '+ico('narratore')+' per scegliere il narratore.':'L’host sistema i posti e sceglie il narratore.'}</p>
+      <ol class="tav">${g.map((x,k)=>`<li class="${x.id===S.narr?'nr':''}"><span class="tn">${H.esc(x.nome)}${x.noTel?' '+ico('notel','senza telefono'):''}${x.id===cid?' <i>(tu)</i>':''}${x.id===S.host?' '+ico('host','host'):''}</span>${x.id===S.narr?'<span class="tg">narratore</span>':''}
+        ${host?`<span class="tb"><button type="button" data-su="${k}" aria-label="Su">↑</button><button type="button" data-giu="${k}" aria-label="Giù">↓</button>${x.noTel?'':`<button type="button" data-narr="${x.id}" aria-label="Narratore" aria-pressed="${x.id===S.narr}">${ico('narratore')}</button>`}${x.id!==cid?`${x.noTel?'':`<button type="button" data-host="${x.id}" aria-label="Fallo host">${ico('host')}</button>`}<button type="button" data-via="${x.id}" aria-label="Togli">✕</button>`:''}</span>`:''}</li>`).join('')}</ol>
+      ${host?`<details class="more" id="sntd"${apertoNT?' open':''}><summary class="mut sm">Qualcuno non ha il telefono, o è scarico?</summary><p class="mut sm" style="margin:6px 0">Aggiungilo qui con il nome: la sua carta la vedrà sul telefono del narratore, che glielo passa prima della notte. Se poi entra con il suo telefono e lo stesso nome, prende questo posto.</p><div class="row"><input id="snt" type="text" maxlength="16" autocomplete="off" placeholder="nome"><button type="button" id="sntok" style="flex:0 0 auto">Aggiungi ${ico('notel','senza telefono')}</button></div></details>
       <button type="button" class="pri" id="sruoli" style="width:100%" ${prontoPerRuoli()?'':'disabled'}>${!S.narr?'Scegli prima il narratore':g.length-1<4?'Servono almeno 5 persone (4 giocatori + narratore)':`Scegli i ruoli · ${g.length-1} giocatori`}</button>`
         :`<p class="cap">${nn?`Narratore: <b>${H.esc(nn)}</b>. `:''}Aspetta che l’host scelga i ruoli e avvii la partita.</p>`}
       ${props.length?`<h3 class="gh">Proposte</h3><ul class="prop">${props.map(([id,x])=>`<li><div><b>${H.esc(x.nome)}</b> propone: ${H.titolo(x.l,x.sp)}<div class="mut sm">${x.n} giocatori${x.vill!=null?` · villaggio ${x.vill}%`:''}${x.n!==g.length-1?' · <b>numero diverso dal tavolo</b>':''}</div></div>${host?`<button type="button" data-usa="${id}">Usa</button>`:id===cid?`<button type="button" data-ritira="${id}">Ritira</button>`:''}</li>`).join('')}</ul>`:''}
       ${!host?`<button type="button" id="sprova" style="width:100%;margin-top:8px">Prova le combinazioni e proponi</button>`:''}`;
-    if(host)corpo+=`<label class="ck" style="margin-top:10px"><input type="checkbox" id="ssuoni" ${S.suoni!==false?'checked':''}> 🐺 Suoni della notte sui telefoni dei giocatori</label><p class="mut sm" style="margin:2px 0 0">Si attivano quando ognuno scopre la carta: poi il telefono si può bloccare.</p>`;
+    if(host)corpo+=`<label class="ck" style="margin-top:10px"><input type="checkbox" id="ssuoni" ${S.suoni!==false?'checked':''}> ${ico('ululato')} Suoni della notte sui telefoni dei giocatori</label><p class="mut sm" style="margin:2px 0 0">Si attivano quando ognuno scopre la carta: poi il telefono si può bloccare.</p>`;
   }else if(p.stato==='formazione'||p.stato==='gioco'){
     if(narr)corpo=`<p class="cap">Sei il narratore di questa partita.</p><button type="button" class="pri" id="snarr" style="width:100%">Apri la schermata del narratore</button>`;
     if(host&&p.stato==='formazione')corpo+=`<button type="button" id="sannulla" style="width:100%;margin-top:8px">Annulla l’avvio e torna al tavolo</button>`;
@@ -141,7 +150,7 @@ function disegna(){H.aggiorna?.();try{SUONO.aggiorna({codice:S?codice:null,cid,S
       ${host?'<button type="button" class="pri" id="slobby" style="width:100%;margin-top:12px">Torna al tavolo per la prossima</button>':'<p class="cap">L’host vi riporta al tavolo per la prossima partita.</p>'}`;
   }
   el.innerHTML=`<div class="box">${testa}${corpo}
-    <div class="nav2" style="margin-top:12px"><button type="button" id="sclass">📊 Classifica della serata</button><button type="button" id="sesci">Esci</button></div>
+    <div class="nav2" style="margin-top:12px"><button type="button" id="sclass">${ico('classifica')} Classifica della serata</button><button type="button" id="sesci">Esci</button></div>
     <div id="sclbox"></div></div>`;
   const on=(s,f)=>{const b=$(s);if(b)b.onclick=f};
   on('#sinv',()=>{const u=linkSerata(codice);if(navigator.share)navigator.share({title:'NONè Lupus',text:'Entra nella serata '+codice,url:u}).catch(()=>{});else navigator.clipboard?.writeText(u).then(()=>H.toast('Link copiato'))});

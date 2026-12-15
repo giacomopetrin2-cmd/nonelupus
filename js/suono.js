@@ -18,7 +18,7 @@ function metaSchermataBlocco() {
 function mostraBanner(v) {
   if (!banner) {
     banner = document.createElement('button'); banner.type = 'button'; banner.id = 'suonoRiattiva';
-    banner.textContent = '🔇 I suoni della notte si sono fermati · tocca per riattivarli';
+    banner.textContent = 'I suoni della notte si sono fermati · tocca per riattivarli';
     banner.onclick = () => gesto(); document.body.appendChild(banner);
   }
   banner.hidden = !v;
@@ -42,7 +42,7 @@ export function gesto() {
   if (!provato) { // la prima volta un ululato breve: conferma che il telefono suona e permette di regolare il volume
     provato = true; el.loop = false; el.src = PROVA; el.play().catch(() => {});
     el.onended = () => { el.onended = null; avviaFlusso(hls) };
-    api.toast?.('🐺 Suoni della notte attivi: tieni il volume a metà. Puoi bloccare il telefono.');
+    api.toast?.('Suoni della notte attivi: tieni il volume a metà. Puoi bloccare il telefono.');
   } else avviaFlusso(hls);
   metaSchermataBlocco();
 }
