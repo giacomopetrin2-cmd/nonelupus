@@ -9,6 +9,8 @@ export const FLUSSO = (() => { try { return localStorage.getItem('nl_flusso') } 
 const AUDIO = 'audio/flusso/';
 const PROVA = 'audio/prova.m4a';
 
+let ultimoT = -1, avanzato = 0, suonato = false;
+const fermo = () => Date.now() - avanzato; // ms da quando la diretta non avanza
 let api = null, el = null, attivo = false, modo = null, provato = false, controllo = null, banner = null, lock = null, locale = null;
 const urlFlusso = () => `${FLUSSO}/s/${api.codice}/${api.cid}.m3u8`;
 
@@ -28,13 +30,14 @@ const vuole = () => !!api?.codice && !api.narr && api.suoni && api.inGioco;
 /** chiamato al tocco su "scopri la carta" (e dalla striscia "riattiva"): l'unico momento in cui il telefono permette di far partire l'audio */
 export function gesto() {
   if (!vuole()) return;
-  if (attivo && el && !el.paused) return;
+  if (attivo && el && !el.paused && fermo() < 4000) return; // sta davvero suonando: niente da fare (se è bloccato dopo un buco di rete, riparte)
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch (e) {}
   if (!el) {
     el = new Audio(); el.preload = 'auto';
     el.crossOrigin = 'anonymous'; // scaletta (Cloudflare) e pezzi (GitHub) stanno su siti diversi: Chrome li vuole in CORS
     el.addEventListener('pause', () => { if (attivo && modo === 'hls') setTimeout(() => { if (el.paused && attivo) mostraBanner(true) }, 1500) });
     el.addEventListener('playing', () => mostraBanner(false));
+    el.addEventListener('timeupdate', () => { if (modo === 'hls' && el.currentTime !== ultimoT) { ultimoT = el.currentTime; avanzato = Date.now(); suonato = true } });
   }
   attivo = true; mostraBanner(false);
   if (!api.S?.flusso?.[api.cid]) api.set('flusso/' + api.cid, { '.sv': 'timestamp' });
@@ -49,11 +52,11 @@ export function gesto() {
 function avviaFlusso(hls) {
   if (!attivo) return;
   if (hls || modo === 'hls') {
-    modo = 'hls'; el.loop = false; el.src = urlFlusso(); el.play().catch(() => mostraBanner(true));
+    modo = 'hls'; avanzato = Date.now(); el.loop = false; el.src = urlFlusso(); el.play().catch(() => mostraBanner(true));
     // se in 12 secondi la diretta non avanza, il telefono non la sa leggere: ripiego
     const t0 = el.currentTime; clearTimeout(controllo);
     controllo = setTimeout(() => { if (attivo && modo === 'hls' && el.currentTime - t0 < 1) ripiego() }, 12000);
-    el.onerror = () => { if (modo === 'hls') ripiego() };
+    el.onerror = () => { if (modo !== 'hls') return; if (suonato) mostraBanner(true); else ripiego() }; // errore dopo aver suonato = buco di rete, non telefono incompatibile
   } else ripiego();
 }
 
@@ -67,7 +70,7 @@ async function svegliaSchermo() { try { if (attivo && modo === 'locale' && navig
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !attivo) return;
   if (modo === 'locale') { svegliaSchermo(); if (el.paused) el.play().catch(() => {}) }
-  else if (el?.paused) mostraBanner(true);
+  else if (el?.paused || fermo() > 6000) mostraBanner(true); // in pausa, o bloccato (es. il Wi-Fi è caduto a telefono bloccato)
 });
 let infoF = null;
 const info = async () => infoF || (infoF = await (await fetch(AUDIO + 'info.json')).json());
@@ -85,6 +88,8 @@ async function aggiornaLocale() {
   el.onended = () => { if (modo === 'locale' && locale === k) { el.currentTime = I.intro * I.pezzo; el.play().catch(() => {}) } };
   el.play().catch(() => {});
 }
+
+setInterval(() => { if (attivo && modo === 'hls' && document.visibilityState === 'visible' && el && (el.paused || fermo() > 8000) && banner?.hidden !== false) mostraBanner(true) }, 3000);
 
 export function spegni() {
   attivo = false; mostraBanner(false); clearTimeout(controllo);

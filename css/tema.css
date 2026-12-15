@@ -257,3 +257,16 @@ button .ico{margin-right:1px}
 .ord li>span:first-child img{display:block;width:30px;height:30px;border-radius:50%;object-fit:cover;object-position:50% 22%}
 .knr img{width:24px;height:24px;border-radius:50%;object-fit:cover;object-position:50% 22%;vertical-align:middle;margin-right:4px}
 .ans .ico{width:1.5em;height:1.5em}
+/* icona + testo: sempre centrati in verticale, mai sulla linea di base del testo */
+.ico{vertical-align:middle;position:relative;top:-.06em}
+button:not(.vch):not(.pp):has(> .ico){display:inline-flex;align-items:center;justify-content:center;gap:.5em;text-align:center}
+.nav2>button:has(> .ico),.cb>button:has(> .ico){display:flex}
+button:not(.vch):not(.pp):has(> .ico)>.ico{flex:none;top:0;margin:0;width:1.4em;height:1.4em}
+.ans:has(> .ico),.err:has(> .ico){display:flex;align-items:center;gap:10px}
+.ans>.ico,.err>.ico{flex:none;top:0;width:1.6em;height:1.6em}
+label.ck:has(> .ico){display:flex;align-items:center;gap:10px}
+label.ck>.ico{flex:none;top:0;width:1.6em;height:1.6em}
+.tn .ico{margin-left:2px}
+/* l'etichetta resta su una riga, così icona e testo sono un unico blocco centrato */
+button:not(.vch):not(.pp):has(> .ico){white-space:nowrap}
+.nav2>button:has(> .ico){font-size:min(15px,4vw)}
