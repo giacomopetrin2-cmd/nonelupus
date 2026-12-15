@@ -5,8 +5,8 @@
 //   p:{k, stato:'lobby'|'formazione'|'gioco'|'fine', codice, posti:[cid] (senza narratore), esito:{t,s,chi:[nomi]}},
 //   proposte:{cid:{nome,n,l,sp,vill,t}} (combinazioni proposte dai giocatori all'host),
 //   referti:{id:referto}  → ogni telefono li unisce al proprio storico, così la classifica della serata è la stessa per tutti.
-import {apri,leggi,online} from './rete.js?v=104';
-import * as SUONO from './suono.js?v=104';
+import {apri,leggi,online} from './rete.js?v=105';
+import * as SUONO from './suono.js?v=105';
 
 const $=s=>document.querySelector(s);
 // Firebase può restituire un elenco come oggetto {0:…,1:…}: lo rileggo sempre come array
@@ -140,7 +140,7 @@ function disegna(){H.aggiorna?.();try{SUONO.aggiorna({codice:S?codice:null,cid,S
     corpo=`<h3 class="gh">Al tavolo (${g.length})</h3>
       <p class="cap ordine">${host?'<b>I numeri delle carte seguono quest’ordine.</b> Metti i nomi come siete seduti, in senso orario, con le frecce. Poi tocca '+ico('narratore')+' per scegliere il narratore.':'<b>I numeri delle carte seguono quest’ordine:</b> l’host mette i nomi come siete seduti, in senso orario.'}</p>
       <ol class="tav">${(()=>{let num=0;return g.map(x=>x.id===S.narr?0:++num)})().map((nn,k)=>[g[k],k,nn]).map(([x,k,nn])=>`<li class="${x.id===S.narr?'nr':''}"><span class="tnum">${nn||'—'}</span><span class="tn">${H.esc(x.nome)}${x.noTel?' '+ico('notel','senza telefono'):''}${x.id===cid?' <i>(tu)</i>':''}${x.id===S.host?' '+ico('host','host'):''}</span>${x.id===S.narr?'<span class="tg">narratore</span>':''}
-        ${host?`<span class="tb"><button type="button" data-su="${k}" aria-label="Su">↑</button><button type="button" data-giu="${k}" aria-label="Giù">↓</button>${x.noTel?'':`<button type="button" data-narr="${x.id}" aria-label="Narratore" aria-pressed="${x.id===S.narr}">${ico('narratore')}</button>`}${x.id!==cid?`${x.noTel?'':`<button type="button" data-host="${x.id}" aria-label="Fallo host">${ico('host')}</button>`}<button type="button" data-via="${x.id}" aria-label="Togli">✕</button>`:''}</span>`:''}</li>`).join('')}</ol>
+        ${host?`<span class="tb"><button type="button" data-su="${k}" aria-label="Su">↑</button><button type="button" data-giu="${k}" aria-label="Giù">↓</button>${x.noTel?'':`<button type="button" class="bnarr" data-narr="${x.id}" aria-label="Narratore" aria-pressed="${x.id===S.narr}">${ico('narratore')}<small>narra</small></button>`}${x.id!==cid?`${x.noTel?'':`<button type="button" class="bhost" data-host="${x.id}" aria-label="Fallo host">${ico('host')}<small>host</small></button>`}<button type="button" data-via="${x.id}" aria-label="Togli">✕</button>`:''}</span>`:''}</li>`).join('')}</ol>
       ${host?`<details class="more" id="sntd"${apertoNT?' open':''}><summary class="mut sm">Qualcuno non ha il telefono, o è scarico?</summary><p class="mut sm" style="margin:6px 0">Aggiungilo qui con il nome: la sua carta la vedrà sul telefono del narratore, che glielo passa prima della notte. Se poi entra con il suo telefono e lo stesso nome, prende questo posto.</p><div class="row"><input id="snt" type="text" maxlength="16" autocomplete="off" placeholder="nome"><button type="button" id="sntok" style="flex:0 0 auto">Aggiungi ${ico('notel','senza telefono')}</button></div></details>
       <button type="button" class="pri" id="sruoli" style="width:100%;margin-top:14px" ${prontoPerRuoli()?'':'disabled'}>${!S.narr?'Scegli prima il narratore':g.length-1<4?'Servono almeno 5 persone (4 giocatori + narratore)':`Scegli i ruoli · ${g.length-1} giocatori`}</button>`
         :`<p class="cap">${nn?`Narratore: <b>${H.esc(nn)}</b>. `:''}Aspetta che l’host scelga i ruoli e avvii la partita.</p>`}
@@ -177,7 +177,8 @@ function disegna(){H.aggiorna?.();try{SUONO.aggiorna({codice:S?codice:null,cid,S
   on('#sclass',()=>{mostraClass=!mostraClass;disegnaClass()});
   for(const b of el.querySelectorAll('[data-su]'))b.onclick=()=>sposta(+b.dataset.su,-1);
   for(const b of el.querySelectorAll('[data-giu]'))b.onclick=()=>sposta(+b.dataset.giu,1);
-  for(const b of el.querySelectorAll('[data-narr]'))b.onclick=()=>net.set('narr',S.narr===b.dataset.narr?null:b.dataset.narr);
+  for(const b of el.querySelectorAll('[data-narr]'))b.onclick=()=>{const id=b.dataset.narr,togli=S.narr===id; // cambiare o togliere il narratore chiede un secondo tocco: un tocco sbagliato non lo sposta
+    if(S.narr&&!b.dataset.sure){b.dataset.sure=1;b.classList.add('sure');b.textContent=togli?'Togli narratore?':'Narratore lui?';return}net.set('narr',togli?null:id)};
   for(const b of el.querySelectorAll('[data-via]'))b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Togli?';return}togli(b.dataset.via)};
   disegnaClass();
   if(!$('#sqr')&&p.stato!=='gioco')mostraQR(el);

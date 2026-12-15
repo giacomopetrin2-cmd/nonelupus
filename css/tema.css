@@ -351,3 +351,8 @@ body.carta-grande #mine>.ripasso{margin:14px auto 0}
 #sconf .sgiro{list-style:none;padding:0;margin:12px 0;display:grid;gap:6px}
 #sconf .sgiro li{background:#0d1328;border-radius:10px;padding:8px 12px;font-weight:700}
 #sconf .sgiro b{display:inline-block;min-width:1.8em;color:var(--moon);font-family:var(--ui)}
+/* lobby: narratore e host si distinguono anche a colpo d'occhio, con la scritta sotto l'icona */
+.tav .tb .bnarr,.tav .tb .bhost{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1;padding:3px 6px}
+.tav .tb .bnarr small,.tav .tb .bhost small{font:800 9px var(--ui);text-transform:uppercase;letter-spacing:.04em;opacity:.8;margin-top:2px}
+.tav .tb .bnarr[aria-pressed=true]{background:var(--moon);color:var(--k)}
+.tav .tb .sure{font:800 11px var(--ui);background:var(--moon);color:var(--k)}
