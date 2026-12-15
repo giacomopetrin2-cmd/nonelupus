@@ -1,7 +1,7 @@
 // Rete della serata: uno stato condiviso per codice serata, letto e scritto da tutti i telefoni.
 // Con Firebase Realtime Database usa solo l'API REST (niente SDK): lettura in streaming (EventSource) e scritture con fetch.
 // Senza indirizzo del database usa una versione finta su localStorage, che funziona solo tra schede dello stesso browser (per le prove).
-export const DB_URL=''; // es. 'https://nonelupus-default-rtdb.europe-west1.firebasedatabase.app' (dal firebaseConfig: databaseURL)
+export const DB_URL='https://nonelupus-default-rtdb.europe-west1.firebasedatabase.app'; // progetto Firebase "nonelupus" (Realtime Database, Belgio). Regole: solo serate/<6 caratteri> leggibile e scrivibile // es. 'https://nonelupus-default-rtdb.europe-west1.firebasedatabase.app' (dal firebaseConfig: databaseURL)
 const dbUrl=()=>{try{return localStorage.getItem('nl_db')||DB_URL}catch(e){return DB_URL}};
 export const online=()=>!!dbUrl();
 
