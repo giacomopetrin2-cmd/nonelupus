@@ -3,7 +3,7 @@
 // Ogni partita simulata produce un "referto" con lo stesso schema che l'app dovrebbe salvare (vedi regolamento/STATISTICA.md §6),
 // così classifica e analisi funzionano allo stesso modo su partite simulate e partite vere.
 // Usato dall'app (schermata Serata) e dagli script in statistica/ (jsc -m statistica/<script>.mjs).
-import {AZ,newState,steps,dawn,winCheck,answer,aliveHolders,holders,team,mulberry,eff} from './motore.js?v=94';
+import {AZ,newState,steps,dawn,winCheck,answer,aliveHolders,holders,team,mulberry,eff} from './motore.js?v=95';
 
 /* Parametri del comportamento. Quelli marcati [calibrato] si stimano sulle partite del Cerbero (calibra.mjs);
    gli altri sono ipotesi dichiarate, con analisi di sensibilità. */

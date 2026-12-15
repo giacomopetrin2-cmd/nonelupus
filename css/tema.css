@@ -275,3 +275,29 @@ body.carta-grande{overflow:hidden}
 body.carta-grande #mine{position:fixed;inset:0;z-index:80;overflow-y:auto;margin:0;padding:calc(18px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));background:radial-gradient(120% 80% at 50% 0%,#16224a 0%,#070c1f 70%)}
 body.carta-grande #mine .seg{display:none}
 body.carta-grande #cartaVista{display:block;width:100%;max-width:420px;margin:18px auto 0}
+
+/* ===== Revisione dell'impaginazione (15/12, 375 e 360 px) ===== */
+/* link a forma di pulsante ("Vai alla Serata"): testo al centro, in verticale e in orizzontale, senza sottolineatura */
+a.big1{display:flex!important;align-items:center;justify-content:center;text-align:center;text-decoration:none;padding:0 20px;box-sizing:border-box}
+/* avvisi gialli: testo centrato e respiro uguale sopra e sotto */
+.cap{text-align:center;padding:12px 16px;margin:12px 0;line-height:1.4}
+/* pulsanti su due righe: righe bilanciate; l'azione principale prende più spazio così va meno a capo */
+button{text-wrap:balance;line-height:1.2}
+/* due pulsanti affiancati con l'azione principale: la principale va sopra, a tutta larghezza, così nessuno dei due va a capo */
+.nav2:has(>.pri){flex-wrap:wrap}
+.nav2>.pri{order:-1;flex:1 1 100%}
+/* timer: l'etichetta non va a capo; se non c'è posto i comandi scendono sotto, a destra */
+.clock{flex-wrap:wrap;row-gap:8px}
+.clock .mut{white-space:nowrap}
+.clock .cb{margin-left:auto}
+/* chip: stessa altezza accese e spente, fondo pieno così si leggono anche sopra il quadro dipinto */
+.chip{min-height:40px}
+.chip[aria-pressed=true],.chip.pri{min-height:40px}
+.chip:not([aria-pressed=true]):not(.pri){background:#26222f}
+/* classifica: i pulsanti in fondo come gli altri dell'app */
+.val .val-bot{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.val .val-bot button{flex:1 1 140px;min-height:46px;border:0;border-radius:99px;background:#26222f;color:var(--carta);font:800 14px var(--ui)}
+/* preparazione: "Consigliata per N" su una riga */
+.alt2 button{white-space:nowrap;font-size:14px}
+/* pulsanti principali a tutta larghezza: il testo resta su una riga anche a 360 px */
+.big1,button.pri:not(.chip){font-size:min(17px,4.3vw);letter-spacing:0}

@@ -1,10 +1,10 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=94';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=94';
-import * as SER from './serata.js?v=94';
-import * as SUONO from './suono.js?v=94';
-import * as VAL from './valutazione.js?v=94';
-import * as SALA from './sala.js?v=94'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=95';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=95';
+import * as SER from './serata.js?v=95';
+import * as SUONO from './suono.js?v=95';
+import * as VAL from './valutazione.js?v=95';
+import * as SALA from './sala.js?v=95'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -114,7 +114,7 @@ function drawM(){queueMicrotask(()=>{if(location.hash==='#master'&&!G)salaMaster
 ms.n=Math.max(4,Math.min(30,ms.n));if(ms.l<1)toast('Serve almeno un Lupo: è l’unico che uccide ogni notte. Il Vampiro gioca con i Lupi ma non uccide.');ms.l=Math.max(1,Math.min(ms.n-1,ms.l));
   $('#nv').textContent=ms.n;$('#lv').textContent=ms.l;const s=cnt(),v=ms.n-ms.l-s;
   $('#sl').textContent=ms.l;$('#ss').textContent=s;$('#sv').textContent=v;
-  const rec=suggest(ms.n).l;$('#lhint').textContent=ms.l===rec?`Per ${ms.n} giocatori: ${rec} lupi, giusto.`:`Per ${ms.n} giocatori di solito ${rec} lupi.`;
+  const rec=suggest(ms.n).l;const lw=rec===1?'1 lupo':`${rec} lupi`;$('#lhint').textContent=ms.l===rec?`Per ${ms.n} giocatori: ${lw}, giusto.`:`Per ${ms.n} giocatori di solito ${lw}.`;
   $('#merr').textContent=v<0?`Troppi ruoli: togline ${-v} o aggiungi giocatori.`:'';$('#mk').disabled=v<0;drawPresets();drawPick();drawAdv();drawSteps();st.set('ms',ms)}
 /* stima con il simulatore (tarato sul Cerbero) + ritocchi consigliati */
 const simCache=new Map();
@@ -179,7 +179,7 @@ function salaMaster(){let b=$('#msala');if(!b){b=document.createElement('div');b
   if(!s||G){b.hidden=true;b.innerHTML='';return}
   const n=s.giocatori.length-1,stato=s.p?.stato||'lobby',nn=s.giocatori.find(x=>x.id===s.narratore)?.nome;b.hidden=false;
   if(stato==='lobby'){$('#setup').hidden=false;const diff=ms.n!==n;
-    b.innerHTML=`<div class="box"><h2>${s.host?'Prepara la partita della serata':'Prova le combinazioni'}</h2><p class="mut" style="margin:0">${s.host?(nn?`Al tavolo siete ${n} giocatori più il narratore (<b>${esc(nn)}</b>). Scegli i ruoli e alla fine premi “Avvia la partita”.`:'Prima scegli il narratore al tavolo, nella scheda Serata.'):`Qui provi le combinazioni come vuoi e, se ne trovi una buona, la proponi all’host con l’ultimo pulsante. Non crei una partita.`}</p>${diff&&n>=1?`<p class="cap">Al tavolo adesso siete ${n} giocatori più il narratore, qui ne stai preparando ${ms.n}${s.host?': per avviare i numeri devono coincidere.':'.'} <button type="button" class="chip" id="mtav">Usa ${n}</button></p>`:''}</div>`;
+    b.innerHTML=`<div class="box"><h2>${s.host?'La partita della serata':'Prova le combinazioni'}</h2><p class="mut" style="margin:0">${s.host?(nn?`Al tavolo siete ${n} giocatori più il narratore (<b>${esc(nn)}</b>). Scegli i ruoli e alla fine premi “Avvia la partita”.`:'Prima scegli il narratore al tavolo, nella scheda Serata.'):`Qui provi le combinazioni come vuoi e, se ne trovi una buona, la proponi all’host con l’ultimo pulsante. Non crei una partita.`}</p>${diff&&n>=1?`<p class="cap">Al tavolo adesso siete ${n} giocatori più il narratore, qui ne stai preparando ${ms.n}${s.host?': per avviare i numeri devono coincidere.':'.'} <button type="button" class="chip" id="mtav">Usa ${n}</button></p>`:''}</div>`;
     const u=$('#mtav');if(u)u.onclick=()=>{ms.n=n;drawM();salaMaster()};
     if(s.host&&!nn)$('#setup').hidden=true}
   else{$('#setup').hidden=true;b.innerHTML=`<div class="box"><h2>Partita in corso</h2><p class="mut">Il narratore è <b>${esc(nn||'?')}</b>: questa schermata è sua. La tua carta è nella scheda Serata.</p><a class="big1" href="#gioca" style="display:block;text-align:center">Vai alla Serata</a></div>`}}
