@@ -317,3 +317,12 @@ body.carta-grande #mine .cover .lg{white-space:nowrap;font-size:min(40px,12cqi)}
 #mine .pg>.gh{margin:18px 0 10px}
 #mine .pg>.big1,#mine .pg>.cap{margin-bottom:0}
 #mine .pg .g3{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+
+/* ===== Altoparlante: muto del giocatore (sulla carta, accanto all'occhio) e del narratore (in alto, accanto a Esci) ===== */
+.sono{right:62px} /* accanto all'occhio: a sinistra c'è il numero di posto */
+.sono[hidden]{display:none}
+.sono .cs{fill:currentColor;stroke:none}
+.sono[aria-pressed=true] .on{display:none}
+.hudb{display:flex;align-items:center;gap:10px;flex:none}
+.hud .sono{position:static;border:0;box-shadow:none;background:rgba(255,255,255,.08);color:var(--carta)} /* come "Esci": discreto finché è acceso */
+.hud .sono[aria-pressed=true]{background:var(--moon);color:var(--k)} /* spento per tutti: si nota, così il narratore non se lo dimentica */

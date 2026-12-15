@@ -11,6 +11,7 @@ const PROVA = 'audio/prova.m4a';
 
 let ultimoT = -1, avanzato = 0, suonato = false;
 const fermo = () => Date.now() - avanzato; // ms da quando la diretta non avanza
+let muto = (() => { try { return localStorage.getItem('nl_muto') === '1' } catch (e) {} })() || false; // muto: il giocatore ha spento i suoni sul SUO telefono
 let api = null, el = null, attivo = false, modo = null, provato = false, controllo = null, banner = null, lock = null, locale = null;
 const urlFlusso = () => `${FLUSSO}/s/${api.codice}/${api.cid}.m3u8`;
 
@@ -25,7 +26,18 @@ function mostraBanner(v) {
   }
   banner.hidden = !v;
 }
-const vuole = () => !!api?.codice && !api.narr && api.suoni && api.inGioco;
+// puo: il telefono fa parte dei suoni della partita. vuole: e deve partire adesso.
+// Se il narratore spegne i suoni per tutti, la diretta resta aperta e il server manda silenzio: così, quando li riaccende, ripartono da soli anche sui telefoni bloccati.
+const puo = () => !!api?.codice && !api.narr && api.inGioco;
+const vuole = () => puo() && api.suoni && !muto;
+/** il giocatore spegne o riaccende i suoni sul suo telefono (il tocco riaccende la diretta) */
+export function muta(v) {
+  muto = !!v; try { localStorage.setItem('nl_muto', muto ? '1' : '') } catch (e) {}
+  if (muto) { if (attivo) spegni(true) } else gesto();
+}
+export const eMuto = () => muto;
+/** il tasto del giocatore ha senso solo in partita, con i suoni accesi dal narratore */
+export const tastoVisibile = () => puo() && !!api.suoni;
 
 /** chiamato al tocco su "scopri la carta" (e dalla striscia "riattiva"): l'unico momento in cui il telefono permette di far partire l'audio */
 export function gesto() {
@@ -77,7 +89,7 @@ const info = async () => infoF || (infoF = await (await fetch(AUDIO + 'info.json
 function silenzioLoop() { el.onended = null; el.loop = true; el.src = AUDIO + 'sil.aac'; el.play().catch(() => {}) }
 async function aggiornaLocale() {
   if (modo !== 'locale' || !attivo) return;
-  const N = api.inGioco ? api.S?.p?.notte : null, k = N && typeof N.t === 'number' ? `${N.n}|${N.t}|${N.fine || ''}` : null;
+  const N = api.inGioco && api.suoni ? api.S?.p?.notte : null, k = N && typeof N.t === 'number' ? `${N.n}|${N.t}|${N.fine || ''}` : null;
   if (k === locale) return; locale = k;
   if (!k || typeof N.fine === 'number') return silenzioLoop(); // giorno, o alba: silenzio
   const I = await info(), F = api.S.flusso || {}, devs = Object.keys(F).sort((a, b) => (F[a] - F[b]) || (a < b ? -1 : 1));
@@ -91,17 +103,17 @@ async function aggiornaLocale() {
 
 setInterval(() => { if (attivo && modo === 'hls' && document.visibilityState === 'visible' && el && (el.paused || fermo() > 8000) && banner?.hidden !== false) mostraBanner(true) }, 3000);
 
-export function spegni() {
+export function spegni(tieni) { // tieni: resta tra chi ascolta (muto del singolo), così gli altri non cambiano programma
   attivo = false; mostraBanner(false); clearTimeout(controllo);
   if (el) { el.onended = null; el.onerror = null; el.pause(); el.removeAttribute('src'); el.load() }
   lock?.release?.(); lock = null; modo = null; locale = null;
-  if (api?.codice) api.set('flusso/' + api.cid, null);
+  if (api?.codice && !tieni) api.set('flusso/' + api.cid, null);
 }
 
 /** chiamato da sala.js a ogni cambiamento della serata */
 export function aggiorna(a) {
   api = a;
-  if (attivo && !vuole()) return spegni(); // uscito dalla serata, diventato narratore, suoni spenti dall'host
+  if (attivo && !puo()) return spegni(); // uscito dalla serata, diventato narratore, partita finita
   if (attivo && modo === 'locale') aggiornaLocale();
 }
 /* misura del ritardo (si accende aprendo l'app con ?ritardo=1, si spegne con ?ritardo=0): ora del pezzo che suona contro ora attuale.
@@ -119,4 +131,4 @@ setInterval(() => {
   misura.textContent = `🔊 ritardo del suono: ${r} · ${notte} · ${modo || ''}${el?.paused ? ' · IN PAUSA' : ''}`;
 }, 500);
 export const stato = () => ({ attivo, modo, paused: el?.paused, src: el?.src, t: el?.currentTime, banner: banner ? !banner.hidden : false });
-window.nlSuono = { stato, gesto, spegni, el: () => el };
+window.nlSuono = { stato, gesto, spegni, muta, el: () => el };
