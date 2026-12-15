@@ -329,3 +329,9 @@ body.carta-grande #mine .cover .lg{white-space:nowrap;font-size:min(40px,12cqi)}
 /* passo "Partita" del narratore: etichette delle due file (proposte dei giocatori, formazioni pronte) */
 #presets .sez{margin:14px 0 6px;font:800 12px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--mut2)}
 #presets .sez:first-child{margin-top:14px}
+
+/* carta in mano del giocatore (#mine) e carta del passaggio del telefono (#pass): fascia del nome e riga della squadra neutre,
+   uguali per tutti, così dal riflesso dello schermo non si capisce la squadra. Altrove restano nel colore della squadra (TC). */
+#mine .tc h3,#pass .tc h3{background:var(--bg)}
+#mine .tc .fz,#pass .tc .fz{color:#4a5268!important}
+#mine .tc .bk h4,#pass .tc .bk h4{color:var(--bg)!important}

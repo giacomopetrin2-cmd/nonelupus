@@ -1,10 +1,10 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=99';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=99';
-import * as SER from './serata.js?v=99';
-import * as SUONO from './suono.js?v=99';
-import * as VAL from './valutazione.js?v=99';
-import * as SALA from './sala.js?v=99'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=100';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=100';
+import * as SER from './serata.js?v=100';
+import * as SUONO from './suono.js?v=100';
+import * as VAL from './valutazione.js?v=100';
+import * as SALA from './sala.js?v=100'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -115,7 +115,8 @@ function drawPick(){const kc=ms.sp.cavaliere||ms.sp.cangiante,k=ptab;
   $('#pick').innerHTML=`<div class="rgrid">${SP.filter(r=>inT(r,k)).map(r=>{const c=r.id==='cavaliere'?kc||0:ms.sp[r.id]||0,id=r.id==='cavaliere'&&ms.sp.cangiante?'cangiante':r.id;return `<button type="button" class="rt" data-r="${r.id}" aria-pressed="${c>0}"><span class="art"><img src="${ART[id]}" alt="" loading="lazy" style="filter:brightness(${LUM[id]||1})"><span class="inf" data-sheet="${id}" aria-label="Cosa fa ${RB[id].n}">i</span><span class="rck">${r.id==='massoni'&&c?'×'+c:'✓'}</span></span><span class="nm">${r.id==='massoni'?'Massoni':RB[id].n}</span></button>`}).join('')}</div>${k==='v'&&kc?`<div class="kmode"><span>Cavaliere:</span><button type="button" class="chip" data-kmode="cavaliere" aria-pressed="${!!ms.sp.cavaliere}">Normale</button><button type="button" class="chip" data-kmode="cangiante" aria-pressed="${!!ms.sp.cangiante}">Cangiante</button><small class="mut">${ms.sp.cangiante?'Può proteggersi da solo, mai la stessa persona due notti di fila.':'Non può proteggere se stesso.'}</small></div>`:''}`}
 /* preparazione in 4 passi: giocatori, partita pronta, ruoli, controllo. Barra fissa in basso con il riepilogo */
 let mstep=0;const MST=['Giocatori','Partita','Ruoli','Controllo'];
-function drawSteps(){const s=cnt(),v=ms.n-ms.l-s,ok=v>=0&&ms.l>=1,sm=ok?simOf(ms.n,ms.l,ms.sp):null;
+function drawSteps(){if(mstep===1)drawPresets(); // le proposte arrivano dalla serata anche dopo il primo disegno
+  const s=cnt(),v=ms.n-ms.l-s,ok=v>=0&&ms.l>=1,sm=ok?simOf(ms.n,ms.l,ms.sp):null;
   $('#mst').innerHTML=MST.map((t,i)=>`<li><button type="button" data-s="${i}" class="${i<mstep?'done':''}"${i===mstep?' aria-current="step"':''}><i>${i+1}</i>${t}</button></li>`).join('');
   for(const p of document.querySelectorAll('#setup .pane'))p.classList.toggle('on',+p.dataset.p===mstep);
   $('#msum').innerHTML=`<span><b>${ms.l}</b> lupi · <b>${s}</b> speciali · <b>${Math.max(0,v)}</b> villici</span>${sm?`<span class="mb"><i style="--p:${sm.villaggio}%"></i>villaggio ${sm.villaggio}%</span>`:''}`;
@@ -602,7 +603,7 @@ addEventListener('hashchange',route);route();drawM();drawR();
 if(G&&(!G.role||!dec(G.code||'')))G=null;draw();passFix();
 const mine=st.get('mine',null);if(mine&&dec(mine.code)){$('#code').value=fmt(mine.code);$('#seat').value=mine.seat;renderMine()}
 /* serata condivisa: la carta del giocatore e la partita del narratore arrivano dalla rete */
-SALA.init({esc,toast,SER,VAL,loadQR,route,aggiorna:()=>{if(location.hash==='#master'){salaMaster();if(mstep===1)drawPresets()}queueMicrotask(tastiSuono)},nomeRuolo:id=>RB[id]?.n||id,
+SALA.init({esc,toast,SER,VAL,loadQR,route,aggiorna:()=>{if(location.hash==='#master'){salaMaster();drawPresets()}queueMicrotask(tastiSuono)},nomeRuolo:id=>RB[id]?.n||id,
   setMine(code,seat){if(!code){cartaGrande(false);st.set('mine',null);$('#mine').innerHTML='';return}const m=st.get('mine',null);if(m?.code===clean(code)&&m.seat===seat&&$('#mine').innerHTML)return;st.set('mine',{code:clean(code),seat});$('#code').value=fmt(code);$('#seat').value=seat;mineTab='ruoli';renderMine()},
   setLock(v){if(mineLock===v)return;const era=mineLock;mineLock=v;if(v)cartaGrande(false);if(!v&&st.get('mine',null)){mineTab='mia';if(era)cartaGrande(true)}if(st.get('mine',null))renderMine()}, // la carta arriva: si apre da sola sopra tutto
   avviaNarratore(code,names,sala){if(G?.sala&&G.sala.codice===sala.codice&&G.sala.k===sala.k)return;G=newState(deck(dec(code)).map(r=>r.id),names);G.code=code;G.sala=sala;G.phase='lobby';SER.prepara(G.base);save();draw();location.hash='#master'},

@@ -49,4 +49,4 @@ export const WIN={v:'Con il Villaggio: quando sono stati eliminati tutti i Lupi 
 // luminosità: fattore per portare tutte le illustrazioni allo stesso livello (vincolo anti-riflesso)
 export const LUM={prostituta:1.2,cavnero:1.05,illusionista:1.11,uncino:1.08,strega:1.12,ammaestratore:1.11,cavbassotto:1.12,spaccino:1.06,matto:1.03,boia:1.02,rosicone:0.92,becchino:1.03,bassotto:1.03,giustiziere:1.02,wendigo:1.02,cavaliere:1.02,ludopatico:0.98,mitomane:0.97,criceto:0.97,investigatore:0.97,massoni:0.96,ape:0.96,piromane:0.95,lupo:0.93,villico:0.96,indemoniato:0.95,playlover:0.9,trainer:0.94,angelo:0.88,medium:1.04,vampiro:1.16,avvochad:1.04,cangiante:0.98};
 export const ART=Object.fromEntries(R.map(r=>[r.id,`img/${r.id}.webp`]));
-export const TC={l:'#7a2a24',v:'#24426e',s:'#523070',x:'#6b5112'}; // colore della squadra: cartiglio del nome e riga sotto
+export const TC={l:'#9b3a32',v:'#2f5689',s:'#6a3d8f',x:'#87661a'}; // colore della squadra (palette B, più accesa): cartiglio del nome e riga sotto. Sulla carta in mano del giocatore è neutro (tema.css)
