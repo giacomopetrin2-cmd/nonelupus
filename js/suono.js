@@ -11,7 +11,10 @@ const PROVA = 'audio/prova.m4a';
 
 let ultimoT = -1, avanzato = 0, suonato = false;
 const fermo = () => Date.now() - avanzato; // ms da quando la diretta non avanza
-let muto = (() => { try { return localStorage.getItem('nl_muto') === '1' } catch (e) {} })() || false; // muto: il giocatore ha spento i suoni sul SUO telefono
+// muto: il giocatore ha spento i suoni sul SUO telefono, solo per questa partita (alla prossima ripartono accesi)
+const partita = () => `${api?.codice}:${api?.S?.p?.k}`;
+let mutoIn = (() => { try { return localStorage.getItem('nl_muto') || '' } catch (e) { return '' } })();
+const mutoOra = () => !!mutoIn && mutoIn === partita();
 let api = null, el = null, attivo = false, modo = null, provato = false, controllo = null, banner = null, lock = null, locale = null;
 const urlFlusso = () => `${FLUSSO}/s/${api.codice}/${api.cid}.m3u8`;
 
@@ -29,13 +32,13 @@ function mostraBanner(v) {
 // puo: il telefono fa parte dei suoni della partita. vuole: e deve partire adesso.
 // Se il narratore spegne i suoni per tutti, la diretta resta aperta e il server manda silenzio: così, quando li riaccende, ripartono da soli anche sui telefoni bloccati.
 const puo = () => !!api?.codice && !api.narr && api.inGioco;
-const vuole = () => puo() && api.suoni && !muto;
+const vuole = () => puo() && api.suoni && !mutoOra();
 /** il giocatore spegne o riaccende i suoni sul suo telefono (il tocco riaccende la diretta) */
 export function muta(v) {
-  muto = !!v; try { localStorage.setItem('nl_muto', muto ? '1' : '') } catch (e) {}
-  if (muto) { if (attivo) spegni(true) } else gesto();
+  mutoIn = v ? partita() : ''; try { localStorage.setItem('nl_muto', mutoIn) } catch (e) {}
+  if (v) { if (attivo) spegni(true) } else gesto();
 }
-export const eMuto = () => muto;
+export const eMuto = () => mutoOra();
 /** il tasto del giocatore ha senso solo in partita, con i suoni accesi dal narratore */
 export const tastoVisibile = () => puo() && !!api.suoni;
 

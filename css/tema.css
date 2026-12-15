@@ -335,3 +335,6 @@ body.carta-grande #mine .cover .lg{white-space:nowrap;font-size:min(40px,12cqi)}
 #mine .tc h3,#pass .tc h3{background:var(--bg)}
 #mine .tc .fz,#pass .tc .fz{color:#4a5268!important}
 #mine .tc .bk h4,#pass .tc .bk h4{color:var(--bg)!important}
+/* ripasso dei ruoli della partita, sotto la propria carta */
+#mine .ripasso{display:block;width:100%;max-width:420px;margin:14px auto 0;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:var(--carta)}
+body.carta-grande #mine>.ripasso{margin:14px auto 0}

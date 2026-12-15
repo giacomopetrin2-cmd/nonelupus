@@ -1,6 +1,6 @@
 // Motore delle regole di NONè Lupus. Funzioni pure sullo stato S della partita: nessun accesso al DOM.
 // Le interpretazioni dei punti non chiari del regolamento sono elencate in regolamento/DUBBI.md (D1…D24).
-import {R,RB} from './ruoli.js?v=100';
+import {R,RB} from './ruoli.js?v=101';
 
 /* Azioni notturne.
    n: quanti giocatori si indicano · self: può indicare se stesso · dead: indica un morto
@@ -98,11 +98,12 @@ export function steps(S){
   for(const id of callOrder(S)){const r=RB[id];
     if(r.w==='Prima notte'&&n!==1&&!(r.id==='avvochad'&&S.client==null))continue;
     if(r.w==='Seconda notte'&&n!==2)continue;
-    if(r.w==='Una volta'&&S.used[r.id]!=null&&S.used[r.id]!==n)continue;
     const live=aliveHolders(S,r.id);
+    // chi ha già usato il suo potere unico si chiama lo stesso a vuoto: se smettesse di essere chiamato, il tavolo capirebbe che l'ha usato
+    const usato=r.w==='Una volta'&&S.used[r.id]!=null&&S.used[r.id]!==n;
     if(!live.length&&!S.callDead)continue;
-    if(!live.length&&r.id==='lupo')continue;
-    out.push({id:r.id,fake:!live.length});
+    if(usato&&!S.callDead)continue;
+    out.push({id:r.id,fake:!live.length||usato,usato:usato&&!!live.length});
   }
   return out;
 }

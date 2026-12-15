@@ -1,10 +1,10 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=100';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=100';
-import * as SER from './serata.js?v=100';
-import * as SUONO from './suono.js?v=100';
-import * as VAL from './valutazione.js?v=100';
-import * as SALA from './sala.js?v=100'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=101';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=101';
+import * as SER from './serata.js?v=101';
+import * as SUONO from './suono.js?v=101';
+import * as VAL from './valutazione.js?v=101';
+import * as SALA from './sala.js?v=101'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -26,7 +26,7 @@ const fmt=c=>clean(c).match(/.{1,4}/g).join('-');
 /* ---------- card ---------- */
 /* immagini: size 'm' = miniatura 200×300 (img/m), 'hi' = da caricare subito (la propria carta) */
 // versione delle immagini cambiate dopo la pubblicazione, per non vedere quelle vecchie in cache
-const IMGV={cavaliere:3,cangiante:2,rosicone:2,illusionista:2,indemoniato:2,villico:2,ludopatico:2,boia:4,investigatore:2};
+const IMGV={criceto:2,mitomane:2,playlover:2,cavaliere:3,cangiante:2,rosicone:2,illusionista:2,indemoniato:2,villico:2,ludopatico:2,boia:4,investigatore:2};
 const ico=(n,a='')=>`<img class="ico" src="img/icone/${n}.webp" alt="${a}" width="20" height="20" decoding="async">`; // icone a medaglione (img/icone), al posto delle emoji
 export function art(r,size){if(!ART[r.id])return `<span aria-hidden="true">${r.e}</span>`;
   const iv=IMGV[r.id]?`?i=${IMGV[r.id]}`:'',src=(size==='m'?`img/m/${r.id}.jpg`:ART[r.id])+iv,load=size==='hi'?'loading="eager" fetchpriority="high"':'loading="lazy"';
@@ -72,7 +72,7 @@ function renderMine(){const m=st.get('mine',null),g=m&&dec(m.code);if(!g)return;
     <p class="mut sm">Tocca una carta per leggerla bene. Chi ce l’ha lo scoprirete giocando.</p>
     ${grp.map(([k,t,ids])=>`<h3 class="gh" style="color:${TCL[k]}">${t}</h3><div class="g3">${ids.map(id=>{const r=RB[id];return `<button type="button" class="mc" data-sheet="${id}"><span class="im">${art(r,'m')}</span><span class="nm" style="background:${TC[r.f]}">${r.n}</span>${cnt[id]>1?`<span class="cnt">×${cnt[id]}</span>`:''}</button>`}).join('')}</div>`).join('')}
     ${mineLock?'<p class="cap">La tua carta arriva quando il narratore avvia la partita.</p>':'<button type="button" class="big1" data-tab="mia">Vai alla tua carta →</button>'}</div>`
-  :playerCard(role,m.seat,mates)+(document.body.classList.contains('carta-grande')?'<button type="button" class="pri big1" id="cartaVista">Ho visto la mia carta</button>':''));tastiSuono()}
+  :playerCard(role,m.seat,mates)+`<button type="button" class="big1 ripasso" data-sheet="${sheetList[0]}">Ripassa i ruoli di questa partita</button>`+(document.body.classList.contains('carta-grande')?'<button type="button" class="pri big1" id="cartaVista">Ho visto la mia carta</button>':''));tastiSuono()}
 /* carta aperta a tutto schermo, con frecce per sfogliare */
 let sheetList=[];
 function openSheet(id){let el=$('#sheet');if(!el){el=document.createElement('div');el.id='sheet';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');document.body.append(el)}
@@ -262,11 +262,11 @@ function drawNight(){
   <div class="box step">
     <div class="stp">
       <div class="tok${s.fake||!needPick?' still':''}" id="tok" style="--tc:${TC[r.f]}" aria-hidden="true">${art(r)}</div>
-      <div><h3>${title}</h3><div class="mut">${s.fake?'Tutti morti':`Chi è: ${who.map(nm).join(', ')}`}</div></div>
+      <div><h3>${title}</h3><div class="mut">${s.usato?'Ha già usato il potere':s.fake?'Tutti morti':`Chi è: ${who.map(nm).join(', ')}`}</div></div>
     </div>
     ${G.step===0?'<div class="say">“Tutti occhi chiusi. È notte.”</div>':''}
     <div class="say">“Che ${il(s.id)} ${plural?'aprano':'apra'} gli occhi: ${az.say}.”</div>
-    ${s.fake?`<p class="mut">È morto: chiamalo lo stesso, aspetta qualche secondo e vai avanti.</p>`:blocked?`<div class="ans">${ico('magia')} Bloccato dall’Illusionista: fagli fare la scelta, ma non avrà effetto.</div>`:''}
+    ${s.usato?`<p class="mut">Il potere è già stato usato: chiamalo lo stesso, aspetta qualche secondo e vai avanti. Così nessuno capisce che l’ha usato.</p>`:s.fake?`<p class="mut">${s.id==='lupo'?'Sono morti tutti: chiamali lo stesso, aspetta qualche secondo e vai avanti.':'È morto: chiamalo lo stesso, aspetta qualche secondo e vai avanti.'}</p>`:blocked?`<div class="ans">${ico('magia')} Bloccato dall’Illusionista: fagli fare la scelta, ma non avrà effetto.</div>`:''}
     ${needPick&&!s.fake?`<p class="mut sm">${az.n===2?'Trascina il gettone (o tocca) sui due giocatori indicati':'Trascina il gettone sul giocatore indicato, oppure toccalo'}${az.dead?' (solo morti)':''}.</p>`:''}
     ${extra}
     ${ans&&!s.fake?`<div class="ans">${ans.txt}${ans.sub?`<small>${ans.sub}</small>`:''}</div>`:''}
