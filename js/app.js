@@ -1,10 +1,10 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=98';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=98';
-import * as SER from './serata.js?v=98';
-import * as SUONO from './suono.js?v=98';
-import * as VAL from './valutazione.js?v=98';
-import * as SALA from './sala.js?v=98'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=99';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=99';
+import * as SER from './serata.js?v=99';
+import * as SUONO from './suono.js?v=99';
+import * as VAL from './valutazione.js?v=99';
+import * as SALA from './sala.js?v=99'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -99,11 +99,14 @@ const ms=st.get('ms',{n:10,l:2,sp:{}});
 /* titolo di una formazione = chi sono i cattivi (Lupi + alleati · solitari); sotto, i buoni */
 export function formTitle(l,sp){const ids=Object.keys(sp),al=ids.filter(id=>RB[id].f==='l'),so=ids.filter(id=>RB[id].f==='s');
   return `${l} ${l===1?'Lupo':'Lupi'}${al.map(id=>' + '+RB[id].n).join('')}${so.map(id=>' · '+RB[id].n).join('')}`}
-function drawPresets(){const ok=PRESETS.map((P,i)=>[P,i]).filter(([P])=>ms.n>=P.min&&ms.n<=P.max);
-  $('#presets').innerHTML=`<div class="rail">${ok.map(([P,i])=>{const sp=presetFor(P,ms.n),l=presetWolves(P,ms.n),ids=Object.keys(sp),good=ids.filter(id=>RB[id].f==='v'||RB[id].f==='x');
+/* proposte dei giocatori della serata (solo l'host le vede qui): stessa carta dei preset, si applicano con un tocco */
+function cartaProposta([id,x]){const sp=x.sp||{},ids=Object.keys(sp),good=ids.filter(k=>RB[k]&&(RB[k].f==='v'||RB[k].f==='x')),ns=Object.values(sp).reduce((a,b)=>a+b,0);
+  return `<button type="button" class="pre prop" data-p="pr:${esc(id)}"><span class="row1"><i class="lvd">Proposta di ${esc(x.nome||'?')}</i><small>${x.l} ${x.l===1?'lupo':'lupi'} + ${ns} speciali</small></span><b>${formTitle(x.l,sp)}</b><span class="faces">${['lupo',...ids].filter(k=>ART[k]).slice(0,7).map(k=>`<img src="${ART[k]}" alt="" loading="lazy">`).join('')}</span><span class="tags">${good.map(k=>`<i class="g">${RB[k].n}${sp[k]>1?' ×'+sp[k]:''}</i>`).join('')}</span><span class="mut">${x.n!==ms.n?`Pensata per ${x.n} giocatori: per ${ms.n} il resto sono villici`:x.vill!=null?`Villaggio ${x.vill}%`:''}</span></button>`}
+function drawPresets(){const ok=PRESETS.map((P,i)=>[P,i]).filter(([P])=>ms.n>=P.min&&ms.n<=P.max),sl=SALA.info(),props=sl?.host&&sl.p?.stato!=='gioco'?sl.proposte||[]:[];
+  $('#presets').innerHTML=(props.length?`<p class="sez">Proposte dei giocatori</p><div class="rail">${props.map(cartaProposta).join('')}</div><p class="sez">Formazioni pronte</p>`:'')+`<div class="rail">${ok.map(([P,i])=>{const sp=presetFor(P,ms.n),l=presetWolves(P,ms.n),ids=Object.keys(sp),good=ids.filter(id=>RB[id].f==='v'||RB[id].f==='x');
     return `<button type="button" class="pre" data-p="${i}"><span class="row1"><i class="lvd d${P.diff}">${['','Facile','Media','Difficile'][P.diff]}</i><small>${l} lupi + ${Object.values(sp).reduce((a,b)=>a+b,0)} speciali</small></span><b>${formTitle(l,sp)}</b><span class="faces">${['lupo',...ids].slice(0,7).map(id=>`<img src="${ART[id]}" alt="" loading="lazy">`).join('')}</span><span class="tags">${good.map(id=>`<i class="g">${RB[id].n}${sp[id]>1?' ×'+sp[id]:''}</i>`).join('')}</span><span class="mut">${P.d}</span></button>`}).join('')||'<p class="mut">Nessuna partita pronta per questo numero di giocatori.</p>'}</div><div class="alt2"><button type="button" class="chip pri" data-p="s">★ Consigliata per ${ms.n}</button><button type="button" class="chip" data-p="x">Da zero</button></div>`}
 $('#presets').addEventListener('click',ev=>{const b=ev.target.closest('[data-p]');if(!b)return;const p=b.dataset.p;
-  if(p==='s'){const s=suggest(ms.n);ms.l=s.l;ms.sp={...s.sp}}else if(p==='x')ms.sp={};else{ms.l=presetWolves(PRESETS[+p],ms.n);ms.sp=presetFor(PRESETS[+p],ms.n)}mstep=2;drawM();scrollTo(0,0)});
+  if(p.startsWith('pr:')){const x=(SALA.info()?.proposte||[]).find(([id])=>id===p.slice(3))?.[1];if(!x)return drawPresets();ms.l=x.l;ms.sp={...(x.sp||{})}}else if(p==='s'){const s=suggest(ms.n);ms.l=s.l;ms.sp={...s.sp}}else if(p==='x')ms.sp={};else{ms.l=presetWolves(PRESETS[+p],ms.n);ms.sp=presetFor(PRESETS[+p],ms.n)}mstep=2;drawM();scrollTo(0,0)});
 const cnt=()=>Object.values(ms.sp).reduce((a,b)=>a+b,0);
 let ptab='l';
 const PT={l:'Con i Lupi',v:'Villaggio',s:'Solitari'},inT=(r,k)=>r.id!=='cangiante'&&(k==='s'?r.f==='s'||r.f==='x':r.f===k);
@@ -185,6 +188,7 @@ function salaMaster(){let b=$('#msala');if(!b){b=document.createElement('div');b
   if(s&&G&&!G.sala){G=null;st.set('game',null);return draw()}
   if(!s||G){b.hidden=true;b.innerHTML='';return}
   const n=s.giocatori.length-1,stato=s.p?.stato||'lobby',nn=s.giocatori.find(x=>x.id===s.narratore)?.nome;b.hidden=false;
+  if(stato==='lobby'&&!s.host&&n>=4&&ms.n!==n){ms.n=n;return drawM()} // chi propone lo fa per questo tavolo: il numero segue chi è seduto
   if(stato==='lobby'){$('#setup').hidden=false;const diff=ms.n!==n;
     b.innerHTML=`<div class="box"><h2>${s.host?'La partita della serata':'Prova le combinazioni'}</h2><p class="mut" style="margin:0">${s.host?(nn?`Al tavolo siete ${n} giocatori più il narratore (<b>${esc(nn)}</b>). Scegli i ruoli e alla fine premi “Avvia la partita”.`:'Prima scegli il narratore al tavolo, nella scheda Serata.'):`Qui provi le combinazioni come vuoi e, se ne trovi una buona, la proponi all’host con l’ultimo pulsante. Non crei una partita.`}</p>${diff&&n>=1?`<p class="cap">Al tavolo adesso siete ${n} giocatori più il narratore, qui ne stai preparando ${ms.n}${s.host?': per avviare i numeri devono coincidere.':'.'} <button type="button" class="chip" id="mtav">Usa ${n}</button></p>`:''}</div>`;
     const u=$('#mtav');if(u)u.onclick=()=>{ms.n=n;drawM();salaMaster()};
@@ -598,7 +602,7 @@ addEventListener('hashchange',route);route();drawM();drawR();
 if(G&&(!G.role||!dec(G.code||'')))G=null;draw();passFix();
 const mine=st.get('mine',null);if(mine&&dec(mine.code)){$('#code').value=fmt(mine.code);$('#seat').value=mine.seat;renderMine()}
 /* serata condivisa: la carta del giocatore e la partita del narratore arrivano dalla rete */
-SALA.init({esc,toast,SER,VAL,loadQR,route,aggiorna:()=>{if(location.hash==='#master')salaMaster();queueMicrotask(tastiSuono)},nomeRuolo:id=>RB[id]?.n||id,
+SALA.init({esc,toast,SER,VAL,loadQR,route,aggiorna:()=>{if(location.hash==='#master'){salaMaster();if(mstep===1)drawPresets()}queueMicrotask(tastiSuono)},nomeRuolo:id=>RB[id]?.n||id,
   setMine(code,seat){if(!code){cartaGrande(false);st.set('mine',null);$('#mine').innerHTML='';return}const m=st.get('mine',null);if(m?.code===clean(code)&&m.seat===seat&&$('#mine').innerHTML)return;st.set('mine',{code:clean(code),seat});$('#code').value=fmt(code);$('#seat').value=seat;mineTab='ruoli';renderMine()},
   setLock(v){if(mineLock===v)return;const era=mineLock;mineLock=v;if(v)cartaGrande(false);if(!v&&st.get('mine',null)){mineTab='mia';if(era)cartaGrande(true)}if(st.get('mine',null))renderMine()}, // la carta arriva: si apre da sola sopra tutto
   avviaNarratore(code,names,sala){if(G?.sala&&G.sala.codice===sala.codice&&G.sala.k===sala.k)return;G=newState(deck(dec(code)).map(r=>r.id),names);G.code=code;G.sala=sala;G.phase='lobby';SER.prepara(G.base);save();draw();location.hash='#master'},

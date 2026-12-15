@@ -326,3 +326,6 @@ body.carta-grande #mine .cover .lg{white-space:nowrap;font-size:min(40px,12cqi)}
 .hudb{display:flex;align-items:center;gap:10px;flex:none}
 .hud .sono{position:static;border:0;box-shadow:none;background:rgba(255,255,255,.08);color:var(--carta)} /* come "Esci": discreto finché è acceso */
 .hud .sono[aria-pressed=true]{background:var(--moon);color:var(--k)} /* spento per tutti: si nota, così il narratore non se lo dimentica */
+/* passo "Partita" del narratore: etichette delle due file (proposte dei giocatori, formazioni pronte) */
+#presets .sez{margin:14px 0 6px;font:800 12px var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--mut2)}
+#presets .sez:first-child{margin-top:14px}

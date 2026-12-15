@@ -5,8 +5,8 @@
 //   p:{k, stato:'lobby'|'formazione'|'gioco'|'fine', codice, posti:[cid] (senza narratore), esito:{t,s,chi:[nomi]}},
 //   proposte:{cid:{nome,n,l,sp,vill,t}} (combinazioni proposte dai giocatori all'host),
 //   referti:{id:referto}  → ogni telefono li unisce al proprio storico, così la classifica della serata è la stessa per tutti.
-import {apri,leggi,online} from './rete.js?v=98';
-import * as SUONO from './suono.js?v=98';
+import {apri,leggi,online} from './rete.js?v=99';
+import * as SUONO from './suono.js?v=99';
 
 const $=s=>document.querySelector(s);
 // Firebase può restituire un elenco come oggetto {0:…,1:…}: lo rileggo sempre come array
@@ -25,7 +25,7 @@ const io=()=>S?.gioc?.[cid];
 const sonoHost=()=>S?.host===cid;
 const nomi=()=>Object.entries(S?.gioc||{}).filter(([,g])=>g?.nome).sort((a,b)=>(a[1].pos??a[1].t)-(b[1].pos??b[1].t)).map(([id,g])=>({id,nome:g.nome,pos:g.pos??g.t,noTel:!!g.noTel}));
 export const attiva=()=>!!codice;
-export const info=()=>S&&codice?{codice,host:sonoHost(),suoni:S.suoni!==false,narr:S.narr===cid,giocatori:nomi(),narratore:S.narr,p:S.p?{...S.p,posti:lista(S.p.posti)}:null}:null;
+export const info=()=>S&&codice?{codice,host:sonoHost(),suoni:S.suoni!==false,proposte:Object.entries(S.proposte||{}).filter(([,x])=>x?.n).sort((a,b)=>a[1].t-b[1].t),narr:S.narr===cid,giocatori:nomi(),narratore:S.narr,p:S.p?{...S.p,posti:lista(S.p.posti)}:null}:null;
 
 export function init(hooks){H=hooks;document.addEventListener('change',ev=>{if(ev.target.id==='ssuoni'&&net&&sonoHost())net.set('suoni',ev.target.checked?null:false)});const c=L('serata');if(c)entra(c,null,true);else disegna();
   addEventListener('hashchange',()=>{const h=location.hash;if(h.startsWith('#serata=')){const c=pulisci(h.slice(8));history.replaceState(null,'','#gioca');H.route();preparaIngresso(c)}});
