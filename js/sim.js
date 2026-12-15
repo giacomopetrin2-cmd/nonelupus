@@ -3,7 +3,7 @@
 // Ogni partita simulata produce un "referto" con lo stesso schema che l'app dovrebbe salvare (vedi regolamento/STATISTICA.md §6),
 // così classifica e analisi funzionano allo stesso modo su partite simulate e partite vere.
 // Usato dall'app (schermata Serata) e dagli script in statistica/ (jsc -m statistica/<script>.mjs).
-import {AZ,newState,steps,dawn,winCheck,answer,aliveHolders,holders,team,mulberry,eff} from './motore.js?v=60';
+import {AZ,newState,steps,dawn,winCheck,answer,aliveHolders,holders,team,mulberry,eff} from './motore.js?v=70';
 
 /* Parametri del comportamento. Quelli marcati [calibrato] si stimano sulle partite del Cerbero (calibra.mjs);
    gli altri sono ipotesi dichiarate, con analisi di sensibilità. */
@@ -32,9 +32,21 @@ const alive=S=>S.alive.map((a,i)=>a?i:-1).filter(i=>i>=0);
 const dead=S=>S.alive.map((a,i)=>a?-1:i).filter(i=>i>=0);
 const isWolf=(S,i)=>S.role[i]==='lupo';
 const pick=(a,r)=>a.length?a[Math.floor(r()*a.length)]:null;
-const gauss=r=>{let u=0,v=0;while(!u)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
-function softPick(cands,score,r){ // sceglie con probabilità ∝ exp(score)
-  if(!cands.length)return null;const m=Math.max(...cands.map(score));const w=cands.map(c=>Math.exp(score(c)-m));
+/* Matematica identica su ogni telefono. Math.exp, Math.log e Math.cos possono differire nell'ultima cifra tra Safari e Chrome
+   (e perfino sullo stesso motore quando il codice viene ottimizzato): con un solo flusso casuale per migliaia di partite
+   una differenza minima cambia tutte le partite successive, e le attese non coincidono tra telefoni. Qui si usano solo
+   + − × ÷ e Math.sqrt, che IEEE 754 arrotonda in modo esatto ovunque. */
+const LN2H=6.93147180369123816490e-01,LN2L=1.90821492927058770002e-10,INVLN2=1.44269504088896338700e+00;
+const POW2=(()=>{const a=new Float64Array(2099);let v=1;for(let k=0;k<=1023;k++){a[k+1075]=v;v*=2}v=1;for(let k=0;k>=-1075;k--){a[k+1075]=v;v/=2}return a})();
+export function dexp(x){if(x!==x)return NaN;if(x>709)return Infinity;if(x<-745)return 0;
+  const k=Math.round(x*INVLN2),r=(x-k*LN2H)-k*LN2L;let t=1,s=1;for(let i=1;i<=14;i++){t=t*r/i;s+=t}return s*POW2[k+1075]}
+export function dlog(x){if(!(x>0))return x===0?-Infinity:NaN;let e=0;while(x>=2){x/=2;e++}while(x<1){x*=2;e--}if(x>1.4142135623730951){x/=2;e++}
+  const z=(x-1)/(x+1),z2=z*z;let t=z,s=z;for(let i=3;i<=41;i+=2){t*=z2;s+=t/i}return 2*s+e*LN2H+e*LN2L}
+export function dcos2pi(v){let w=v-Math.round(v);if(w<0)w=-w;let sg=1;if(w>0.25){w=0.5-w;sg=-1}
+  const a=2*Math.PI*w,a2=a*a;let t=1,s=1;for(let i=2;i<=22;i+=2){t=-t*a2/((i-1)*i);s+=t}return sg*s}
+export const gauss=r=>{let u=0,v=0;while(!u)u=r();v=r();return Math.sqrt(-2*dlog(u))*dcos2pi(v)};
+export function softPick(cands,score,r){ // sceglie con probabilità ∝ exp(score)
+  if(!cands.length)return null;const m=Math.max(...cands.map(score));const w=cands.map(c=>dexp(score(c)-m));
   let t=r()*w.reduce((a,b)=>a+b,0);for(let k=0;k<cands.length;k++){t-=w[k];if(t<=0)return cands[k]}return cands.at(-1)}
 // cause di morte dell'app (testo di dawn) → codice
 export function causa(why){
@@ -99,7 +111,8 @@ export function playGame(roles,p=P0,r=Math.random){ // p.bias[i]: bravura del gi
       if(isWolf(S,v))return wolfTarget;
       const c=al.filter(j=>j!==v);
       return softPick(c,j=>p.beta*z[j]+priv(v,j,isDead),r)}
-    const ord=al.slice().sort((a,b)=>tally[b]-tally[a]||r()-.5);
+    const kk=al.map(()=>r()); // spareggio casuale con chiavi estratte prima: il sort non consuma estrazioni (dipenderebbe dal browser)
+    const ord=al.map((x,q)=>[x,kk[q]]).sort((a,b)=>tally[b[0]]-tally[a[0]]||a[1]-b[1]).map(x=>x[0]);
     if(!tally[ord[0]])return null;
     const cand=ord.slice(0,2);if(cand.length<2)return cand[0];
     ev.push({t:'G'+S.night,k:'ballottaggio',cand:cand.slice()});
@@ -108,7 +121,7 @@ export function playGame(roles,p=P0,r=Math.random){ // p.bias[i]: bravura del gi
       for(const v of al){const wgt=v===mayor?2:1;let c;
         if(cand.includes(v))c=cand[0]===v?1:0;
         else if(isWolf(S,v)){const a=wolfSide(cand[0]),b=wolfSide(cand[1]);c=a&&!b?1:b&&!a?0:(z[cand[0]]>z[cand[1]]?0:1)}
-        else{const x=(1+p.convergi*k)*(p.beta*(z[cand[0]]-z[cand[1]])+priv(v,cand[0],false)-priv(v,cand[1],false));c=r()<1/(1+Math.exp(-x))?0:1}
+        else{const x=(1+p.convergi*k)*(p.beta*(z[cand[0]]-z[cand[1]])+priv(v,cand[0],false)-priv(v,cand[1],false));c=r()<1/(1+dexp(-x))?0:1}
         s[c]+=wgt}
       if(s[0]!==s[1])return cand[s[0]>s[1]?0:1];
       ev.push({t:'G'+S.night,k:'parità'})}

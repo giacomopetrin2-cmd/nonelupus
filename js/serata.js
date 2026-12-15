@@ -1,8 +1,8 @@
 // Serata di NONè Lupus: referto di ogni partita, storico e classifica "sopra le attese".
 // Metodo, formule e test: regolamento/STATISTICA.md (§5 classifica, §6 referto). Nessun accesso al DOM all'import:
 // lo usano sia l'app sia gli script in statistica/ (jsc).
-import {playGame,P0,shuffle} from './sim.js?v=60';
-import {mulberry,newState,team,answer,isBlocked} from './motore.js?v=60';
+import {playGame,P0,shuffle} from './sim.js?v=70';
+import {mulberry,newState,team,answer,isBlocked} from './motore.js?v=70';
 
 /* ---------------- punteggio ---------------- */
 export const PESI={esito:1,linciaggio:0.5,ruolo:0.5,scala:10};
@@ -25,10 +25,10 @@ export function misure(g,i){
 }
 /** attese per una formazione: medie per ruolo su partite simulate con giocatori tutti uguali (in memoria e nel telefono) */
 const mem=new Map();
-const chiave=ruoli=>'v7|'+ruoli.slice().sort().join(',');
+const chiave=ruoli=>'v8|'+ruoli.slice().sort().join(','); // v8: simulatore con matematica identica su ogni telefono e un seme per partita
 function calcolo(ruoli,runs,p,seed){ // simulazione a pezzi: step(n) avanza di n partite, fine() salva le medie
-  const r=mulberry(seed),acc={};let k=0;
-  return {step(n){for(const end=Math.min(runs,k+n);k<end;k++){const g=playGame(shuffle(ruoli,r),p,r);
+  const acc={};let k=0;   // un seme per ogni partita: il risultato non dipende da come si spezza il calcolo, ed è uguale su ogni telefono
+  return {step(n){for(const end=Math.min(runs,k+n);k<end;k++){const r=mulberry((seed+Math.imul(k+1,0x9E3779B1))>>>0),g=playGame(shuffle(ruoli,r),p,r);
       for(let i=0;i<g.n;i++){const ro=g.ruoli[i],m=misure(g,i),a=acc[ro]||(acc[ro]={n:0,vinto:0,lin:0,x:0});a.n++;a.vinto+=m.vinto;a.lin+=m.lin;a.x+=m.x||0}}
       return k>=runs},
     fine(key){const out={};for(const [ro,a] of Object.entries(acc))out[ro]={pVince:a.vinto/a.n,pLinciato:a.lin/a.n,x:a.x/a.n};
@@ -55,8 +55,11 @@ export function prepara(ruoli){
     dopo(vai);
   }catch(e){lavoro=null}
 }
+/** attese di una partita: quelle scritte nel referto dal narratore (così tutti i telefoni vedono gli stessi punti), altrimenti calcolate qui */
+export function attesePartita(g){const A=g?.attese,ok=v=>Number.isFinite(v?.pVince)&&Number.isFinite(v?.pLinciato)&&Number.isFinite(v?.x);
+  return A&&typeof A==='object'&&g.ruoli.every(ro=>ok(A[ro]))?A:attese(g.ruoli)}
 /** punti di ogni giocatore in una partita. Si usano i ruoli di partenza: le attese sono quelle di inizio partita. */
-export function punti(g,A=attese(g.ruoli)){
+export function punti(g,A=attesePartita(g)){
   return g.ruoli.map((ro,i)=>{const m=misure(g,i),e=A[ro]||{pVince:0,pLinciato:0,x:0};
     const esito=m.vinto-e.pVince,linciaggio=-(m.lin-e.pLinciato),ruolo=m.x==null?0:(PESO_RUOLO[ro]||0)*(m.x-e.x);
     const squadra=PESI.scala*PESI.esito*esito,tu=PESI.scala*(PESI.linciaggio*linciaggio+PESI.ruolo*ruolo); // squadra: quasi tutta fortuna; tu: linciaggio e giocate del ruolo
@@ -101,8 +104,9 @@ export function morte(G,i,cause='',why=''){
 export const ballottaggio=(G,cand)=>ev(G).push({t:'G'+G.night,k:'ballottaggio',cand:cand.slice()});
 export const parita=G=>ev(G).push({t:'G'+G.night,k:'parità'});
 export const resurrezione=(G,i,t=(G.phase==='day'?'G':'N')+G.night)=>ev(G).push({t,k:'resurrezione',i});
+const attesePer=ruoli=>{try{const A=attese(ruoli);return Object.fromEntries([...new Set(ruoli)].filter(ro=>A[ro]).map(ro=>[ro,A[ro]]))}catch(e){return undefined}};
 export function referto(G){
-  return {id:G.refId||(G.refId=Date.now()),data:new Date(G.refId).toISOString(),n:G.n,nomi:G.names.slice(0,G.n),ruoli:G.base.slice(),ruoliFinali:G.role.slice(),
+  return {attese:attesePer(G.base),id:G.refId||(G.refId=Date.now()),data:new Date(G.refId).toISOString(),n:G.n,nomi:G.names.slice(0,G.n),ruoli:G.base.slice(),ruoliFinali:G.role.slice(),
     sindaco:G.mayor??null,vincitore:G.winner?.id??null,vincenti:G.winner?.who||[],notti:G.night,eventi:(G.ev||[]).slice(),hist:G.hist||[],gruppo:'nostro'};
 }
 export function fine(G){if(!G?.winner)return;const r=referto(G),s=storico();const k=s.findIndex(x=>x.id===r.id);if(k>=0)s[k]=r;else s.push(r);scrivi('storico',s);
@@ -117,9 +121,11 @@ export const storico=()=>leggi('storico',[]);
 export function serata(){const da=leggi('serataDa',0)||Date.now()-12*3600e3;return storico().filter(g=>g.id>=da&&g.vincitore&&g.vincitore!=='nessuno')}
 export const nuovaSerata=()=>scrivi('serataDa',Date.now());
 /** unisce allo storico partite esportate da un altro telefono (senza doppioni, per id). Restituisce quante sono nuove. */
-export function unisci(partite){const s=storico(),ids=new Set(s.map(g=>g.id));let nuove=0;
-  for(const g of partite||[])if(g&&g.id!=null&&Array.isArray(g.ruoli)&&Array.isArray(g.eventi)&&!ids.has(g.id)){s.push(g);ids.add(g.id);nuove++}
-  if(nuove){s.sort((a,b)=>a.id-b.id);scrivi('storico',s)}return {nuove,totali:s.length}}
+export function unisci(partite){const s=storico(),ids=new Set(s.map(g=>g.id));let nuove=0,agg=0;
+  for(const g of partite||[])if(g&&g.id!=null&&Array.isArray(g.ruoli)&&Array.isArray(g.eventi)){
+    if(!ids.has(g.id)){s.push(g);ids.add(g.id);nuove++}
+    else if(g.attese&&typeof g.attese==='object'){const k=s.findIndex(x=>x.id===g.id);if(k>=0&&!s[k].attese){s[k]={...s[k],attese:g.attese};agg++}}} // le attese del narratore valgono per tutti
+  if(nuove||agg){s.sort((a,b)=>a.id-b.id);scrivi('storico',s)}return {nuove,aggiornate:agg,totali:s.length}}
 export const esporta=(tutto=true)=>JSON.stringify({app:'NONè Lupus',versione:1,esportato:new Date().toISOString(),partite:tutto?storico():serata()});
 
 /* ---------------- schermata ---------------- */
