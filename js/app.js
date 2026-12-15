@@ -1,10 +1,10 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=91';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=91';
-import * as SER from './serata.js?v=91';
-import * as SUONO from './suono.js?v=91';
-import * as VAL from './valutazione.js?v=91';
-import * as SALA from './sala.js?v=91'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=92';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=92';
+import * as SER from './serata.js?v=92';
+import * as SUONO from './suono.js?v=92';
+import * as VAL from './valutazione.js?v=92';
+import * as SALA from './sala.js?v=92'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -166,7 +166,7 @@ function draw(){
   clearTimeout(timer);
   if(!G){$('#setup').hidden=false;$('#game').innerHTML='';drawPass();return}
   $('#setup').hidden=true;
-  ({lobby:drawLobby,night:drawNight,mayor:drawMayor,dawn:drawDawn,day:drawDay,rosicone:drawRosicone,end:drawEnd})[G.phase]();if(G.sala){const st=G.phase==='night'&&(G.night>0||G.suonoVia)?(G.step>=S().length-1?'u':'n'):null,pr=G.suonoS??null;if(st!==pr){G.suonoS=st;/* suoni della notte: n = notte, u = ultimo ruolo (il bosco comincia a sfumare), null = giorno */if(!pr)SALA.notte(G.night,st==='u'?'iniziaUltimo':'inizia');else if(st==='u')SALA.notte(G.night,'ultimo');if(pr==='u'&&st==='n')SALA.notte(G.night,'riprendi');if(!st)SALA.notte(G.night,'alba')}}save();sceneNow();salaMaster()}
+  ({lobby:drawLobby,carte:drawCarte,night:drawNight,mayor:drawMayor,dawn:drawDawn,day:drawDay,rosicone:drawRosicone,end:drawEnd})[G.phase]();if(G.sala){const st=G.phase==='night'?(G.step>=S().length-1?'u':'n'):null,pr=G.suonoS??null;if(st!==pr){G.suonoS=st;/* suoni della notte: n = notte, u = ultimo ruolo (il bosco comincia a sfumare), null = giorno */if(!pr)SALA.notte(G.night,st==='u'?'iniziaUltimo':'inizia');else if(st==='u')SALA.notte(G.night,'ultimo');if(pr==='u'&&st==='n')SALA.notte(G.night,'riprendi');if(!st)SALA.notte(G.night,'alba')}}save();sceneNow();salaMaster()}
 const pcBtn='<div class="nav2"><button type="button" id="pcarta">'+ico('notel')+' Mostra la carta a un giocatore</button></div>'; // per chi non ha il telefono o non ricorda la carta
 const passFix=()=>{if(!G?.pass){if($('#pass')&&!$('#pass').hidden)drawPass();return}if(G.pass.stage!=='fine'&&G.pass.stage!=='scegli')G.pass.stage='pass';try{history.pushState({nlpass:1},'')}catch(e){}drawPass()}; // dopo una ricarica: mai la carta
 /* scheda Narratore dentro una serata: spiega cosa si fa qui e blocca il numero di giocatori su quelli al tavolo */
@@ -181,7 +181,7 @@ function salaMaster(){let b=$('#msala');if(!b){b=document.createElement('div');b
     if(s.host&&!nn)$('#setup').hidden=true}
   else{$('#setup').hidden=true;b.innerHTML=`<div class="box"><h2>Partita in corso</h2><p class="mut">Il narratore è <b>${esc(nn||'?')}</b>: questa schermata è sua. La tua carta è nella scheda Serata.</p><a class="big1" href="#gioca" style="display:block;text-align:center">Vai alla Serata</a></div>`}}
 // scena dipinta dietro l'interfaccia (css/tema.css): una per fase, caricata solo quando serve
-const SCN={lobby:'notte',night:'notte',mayor:'giorno',dawn:'alba',day:'giorno',rosicone:'forca',end:'giorno'};
+const SCN={lobby:'notte',carte:'notte',night:'notte',mayor:'giorno',dawn:'alba',day:'giorno',rosicone:'forca',end:'giorno'};
 function scene(k){const s=document.getElementById('scene');if(!s||s.dataset.k===k)return;s.dataset.k=k;for(const b of s.querySelectorAll('.bg')){if(b.dataset.k===k&&!b.style.backgroundImage)b.style.backgroundImage=`url(img/sfondi/${k}.webp)`;b.classList.toggle('on',b.dataset.k===k)}}
 function sceneNow(){let k='notte';if(location.hash.slice(1)==='master'&&G){k=SCN[G.phase]||'notte';if(G.phase==='day'&&G.vote&&G.vote.stage&&G.vote.stage!=='talk')k='forca'}scene(k)}
 const succBox=()=>''; // se il sindaco muore non c'è successore: da quel momento tutti i voti valgono 1
@@ -213,7 +213,7 @@ function drawLobby(){
   <p class="mut sm">${knowMode()==='cerbero'?'I Lupi vedono chi è il loro alleato, lui invece non sa chi sono i Lupi.':'Lupi e alleato aprono gli occhi insieme e si riconoscono.'}</p>
   <div class="cap">Consiglio: <b>${knowTip().m==='cerbero'?'Regola Cerbero':'Si vedono tutti'}</b>, perché ${knowTip().why}</div>
   <details class="more"><summary class="mut sm">Avanzate: ruolo per ruolo</summary><div class="kn">${allies().map(id=>`<label class="knr"><span>${art(RB[id],'m')} ${RB[id].n}</span><select data-know="${id}">${KNOW.map(([k,t])=>`<option value="${k}"${know(id)===k?' selected':''}>${t}</option>`).join('')}</select></label>`).join('')}</div></details>`:''}
-  <div class="nav2"><button type="button" id="quit">Annulla</button><button type="button" class="pri" id="go">Inizia: cala la notte</button></div></div>
+  <div class="nav2"><button type="button" id="quit">Annulla</button><button type="button" class="pri" id="go">${G.sala?'Avvia: le carte ai giocatori':'Inizia: cala la notte'}</button></div></div>
   <div class="box"><h2>Ordine della notte</h2><p class="mut" style="margin-top:0">Chi viene chiamato e quando, per i ruoli di questa partita. Di default segue la gerarchia qui sotto; puoi spostare un ruolo con le frecce.${G.order?' <button type="button" id="ordreset" class="chip">Ripristina</button>':''}</p>${orderList()}</div>`;
   if(G.sala||uno)return;
   $('#cp').onclick=()=>navigator.clipboard.writeText(fmt(G.code)).then(()=>$('#cp').textContent='Copiato',()=>$('#cp').textContent='Copia non riuscita');
@@ -280,11 +280,16 @@ function drawIntro(list){const s=list[G.step],r=RB[s.id],who=aliveHolders(G,s.id
   if(s.id==='cavbassotto'){const b=aliveHolders(G,'bassotto');note+=`<div class="cap">Mostragli il Bassotto: ${b.length?b.map(nm).join(', '):'nessun Bassotto in gioco'}.</div>`}
   $('#game').innerHTML=hud('Notte 0 · presentazione',`Passo ${G.step+1} di ${list.length} · nessuno agisce stanotte`)+strip(list)+`<div class="box step">
     <div class="stp"><div class="tok still" style="--tc:${TC[r.f]}" aria-hidden="true">${art(r)}</div><div><h3>${title}</h3><div class="mut">Chi è: ${who.map(nm).join(', ')}</div></div></div>
-    ${G.step===0&&G.sala&&!G.suonoVia?'<button type="button" class="pri" id="suonovia" style="width:100%;margin:4px 0 10px">Tutti hanno visto la carta: inizia la notte</button><p class="mut sm" style="margin:-4px 0 10px">Fa partire i suoni della notte sui telefoni. Parte da sola anche al primo “Avanti”.</p>':''}
     ${G.step===0?'<div class="say">“Tutti occhi chiusi. È notte.”</div>':''}
     <div class="say">“Che ${il(s.id)} ${grp?'aprano':'apra'} gli occhi${grp?' e si riconoscano':' e si faccia vedere da me'}.”</div>${note}
     <div class="say end">“Grazie mille: ${grp?'potete':'può'} tornare a dormire.”</div>
     <div class="nav2"><button type="button" id="back" ${G.step===0?'disabled':''}>← Indietro</button><button type="button" class="pri" id="next">${G.step===list.length-1?'Fine della presentazione →':'Avanti →'}</button></div>${pcBtn}</div>`+board([],{dim:who})}
+/* serata: le carte sono arrivate sui telefoni, tutti le guardano; quando hanno visto, il narratore fa calare la notte 0 */
+function drawCarte(){$('#game').innerHTML=hud('Le carte','Prima della notte')+`<div class="box step">
+    <div class="say">“Guardate tutti la vostra carta, senza farla vedere a nessuno. Leggete bene cosa fa il vostro ruolo.”</div>
+    <div class="say">“Ditemi quando avete visto tutti.”</div>
+    <p class="mut sm">Chi non vede la carta o l’ha persa può guardarla sul tuo telefono.</p>
+    <div class="nav2"><button type="button" class="pri" id="carteok">Tutti hanno visto: cala la notte</button></div>${pcBtn}</div>`+board([])}
 function drawMayor(){const sel=G.mayor!=null?[G.mayor]:[];
   $('#game').innerHTML=hud('Giorno 0','Elezione del sindaco')+`<div class="box step"><div class="stp"><div class="tok" id="tok" style="--tc:#6b5112"><span>${ico('sindaco')}</span></div><div><h3>Chi è il sindaco?</h3><div class="mut">Il villaggio si sveglia e vota il sindaco: il suo voto vale doppio. Trascina la medaglia sull’eletto, oppure toccalo.</div></div></div>
   <div class="nav2"><button type="button" id="nomayor">Niente sindaco</button><button type="button" class="pri" id="mayorok" ${sel.length?'':'disabled'}>Conferma${sel.length?' '+nm(sel[0]):''} → Notte 1</button></div>${pcBtn}</div>`+board(sel)}
@@ -425,7 +430,7 @@ addEventListener('popstate',()=>{if(!G?.pass)return;try{history.pushState({nlpas
 document.addEventListener('visibilitychange',()=>{if(document.hidden)passCover()});
 addEventListener('pagehide',passCover);
 /* inizio della notte 0 (anche dopo il giro del telefono) */
-function cala(){if(G.sala)SALA.iniziaNotte();G.phase='night';G.night=0;G.step=0;G.act={};drawPass();draw();if(location.hash!=='#master')location.hash='#master'}
+function cala(){if(G.sala)SALA.iniziaNotte();G.phase=G.sala?'carte':'night';G.night=0;G.step=0;G.act={};drawPass();draw();if(location.hash!=='#master')location.hash='#master'}
 function telBox(){const o=[[0,'Ognuno sul suo telefono'],['sc','Alcuni senza telefono'],[1,'Un telefono solo per tutti']];
   const L=passList(),sel=G.passSel||[];
   return `<div class="box"><h2>Le carte</h2><div class="chips">${o.map(([k,t])=>`<button type="button" class="chip" data-ute="${k}" aria-pressed="${G.unTel===k}">${t}</button>`).join('')}</div>
@@ -495,8 +500,8 @@ $('#game').addEventListener('click',async ev=>{const b=ev.target.closest('button
   if(b.dataset.pd!=null){G.pending[+b.dataset.pd].on=b.checked;return save()}
   if(b.id==='skip'){const s=cur();G.act[s.id]={skip:true};delete G.used[s.id];if(s.id==='ammaestratore')G.forced=null;G.step++;return draw()}
   if(b.id==='back'){G.step=Math.max(0,G.step-1);return draw()}
-  if(b.id==='suonovia'){G.suonoVia=true;return draw()} // notte 0: i suoni partono quando tutti hanno visto la carta, non quando arrivano le carte
-  if(b.id==='next'){if(G.night===0)G.suonoVia=true;G.step++;return draw()}
+  if(b.id==='carteok'){G.phase='night';G.step=0;return draw()} // tutti hanno visto la carta: comincia la notte 0 (e i suoni)
+  if(b.id==='next'){G.step++;return draw()}
   if(b.id==='back2'){G.phase='night';G.step=Math.max(0,S().length-1);return draw()}
   if(b.id==='sun'){SER.notte(G);const D=dawn(G),list=G.pending.filter(p=>p.on);D.apply(G);if(D.revive!=null)SER.resurrezione(G,D.revive,'N'+G.night);G.notes=[];G.act={};G.forced=null;
     await kill(list,`Notte ${G.night}`);if(!list.length)G.log.push(`Notte ${G.night}: nessun morto`);G.winner=winCheck(G);G.phase=G.winner?'end':'day';G.lynch=null;G.vote={stage:'talk',cand:[],ties:0};clock={left:0,run:false,t:null,end:0,secs:0};return draw()}

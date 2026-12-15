@@ -5,8 +5,8 @@
 //   p:{k, stato:'lobby'|'formazione'|'gioco'|'fine', codice, posti:[cid] (senza narratore), esito:{t,s,chi:[nomi]}},
 //   proposte:{cid:{nome,n,l,sp,vill,t}} (combinazioni proposte dai giocatori all'host),
 //   referti:{id:referto}  → ogni telefono li unisce al proprio storico, così la classifica della serata è la stessa per tutti.
-import {apri,leggi,online} from './rete.js?v=91';
-import * as SUONO from './suono.js?v=91';
+import {apri,leggi,online} from './rete.js?v=92';
+import * as SUONO from './suono.js?v=92';
 
 const $=s=>document.querySelector(s);
 // Firebase può restituire un elenco come oggetto {0:…,1:…}: lo rileggo sempre come array
@@ -65,7 +65,7 @@ function reagisci(prima){if(!S)return;if(scrittoA&&typeof S.p?.notte?.t==='numbe
     if(seat){H.setMine(p.codice,seat);H.setLock(p.stato==='formazione');if(p.stato==='formazione')H.vaiAlTavolo()} // chi faceva il narratore prima torna a giocare
     if(S.narr===cid&&p.stato==='formazione')H.avviaNarratore(p.codice,lista(p.posti).map(id=>S.gioc?.[id]?.nome||'?'),{codice,k:p.k,noTel:lista(p.posti).map((id,i)=>S.gioc?.[id]?.noTel?i:-1).filter(i=>i>=0)});
   }else{H.setLock(false);if(p.stato==='lobby'){H.setMine(null);H.annullata?.()}} // al tavolo la carta della partita prima sparisce
-  if(p.stato==='gioco'&&seat&&prima?.p?.stato==='formazione'){navigator.vibrate?.(200);H.toast('La notte cala: scopri la tua carta')}
+  if(p.stato==='gioco'&&seat&&prima?.p?.stato==='formazione'){navigator.vibrate?.(200);H.toast('Ecco la tua carta: guardala senza farla vedere')}
 }
 
 /* ---------- azioni dell'host ---------- */
@@ -143,7 +143,7 @@ function disegna(){H.aggiorna?.();try{SUONO.aggiorna({codice:S?codice:null,cid,S
   }else if(p.stato==='formazione'||p.stato==='gioco'){
     if(narr)corpo=`<p class="cap">Sei il narratore di questa partita.</p><button type="button" class="pri" id="snarr" style="width:100%">Apri la schermata del narratore</button>`;
     if(host&&p.stato==='formazione')corpo+=`<button type="button" id="sannulla" style="width:100%;margin-top:8px">Annulla l’avvio e torna al tavolo</button>`;
-    else if(seat)corpo=p.stato==='formazione'?`<p class="cap"><b>Ecco la formazione.</b> Guardatela insieme: la tua carta arriva quando il narratore fa calare la notte.</p>`:`<p class="cap">Partita in corso: sei il numero <b>${seat}</b>.</p>`;
+    else if(seat)corpo=p.stato==='formazione'?`<p class="cap"><b>Ecco la formazione.</b> Guardatela insieme: la tua carta arriva quando il narratore avvia la partita.</p>`:`<p class="cap">Partita in corso: sei il numero <b>${seat}</b>.</p>`;
     else corpo=`<p class="cap">Partita in corso: sei arrivato dopo, entri dalla prossima.</p>`;
   }else if(p.stato==='fine'){const e=p.esito||{};
     corpo=`<div class="box win" style="margin:0"><h3>${H.esc(e.t||'Fine partita')}</h3>${e.chi?.length?`<p class="mut">Vincono: ${e.chi.map(H.esc).join(', ')}</p>`:''}
