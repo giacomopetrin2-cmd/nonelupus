@@ -5,7 +5,8 @@
 //   p:{k, stato:'lobby'|'formazione'|'gioco'|'fine', codice, posti:[cid] (senza narratore), esito:{t,s,chi:[nomi]}},
 //   proposte:{cid:{nome,n,l,sp,vill,t}} (combinazioni proposte dai giocatori all'host),
 //   referti:{id:referto}  → ogni telefono li unisce al proprio storico, così la classifica della serata è la stessa per tutti.
-import {apri,leggi,online} from './rete.js?v=80';
+import {apri,leggi,online} from './rete.js?v=81';
+import * as SUONO from './suono.js?v=81';
 
 const $=s=>document.querySelector(s);
 // Firebase può restituire un elenco come oggetto {0:…,1:…}: lo rileggo sempre come array
@@ -89,10 +90,12 @@ export const iniziaNotte=()=>net?.set('p/stato','gioco');
 export async function fine(G,referto){if(!net||!S?.p)return;
   await net.set('referti/'+referto.id,referto);
   await net.patch('p',{stato:'fine',esito:{t:G.winner.t,s:G.winner.s||'',chi:G.winner.who.map(i=>G.names[i]),ruoli:G.base.map((r,i)=>({n:G.names[i],r}))}})}
+/** dal narratore: inizio (n = numero della notte) e fine (null) della notte, per i suoni su tutti i telefoni */
+export const notte=n=>net?.set('p/notte',n==null?null:{n,t:{'.sv':'timestamp'},seme:Math.floor(Math.random()*2**31)});
 export const allaLobby=()=>net?.patch('p',{stato:'lobby',codice:null,posti:null,esito:null});
 
 /* ---------- disegno ---------- */
-function disegna(){H.aggiorna?.();const el=$('#sala');if(!el)return;const man=$('#manuale');
+function disegna(){H.aggiorna?.();try{SUONO.aggiorna({codice,cid,set:(p,v)=>net?.set(p,v),toast:H.toast,devs:()=>Object.keys(S?.suono||{}).filter(k=>S.suono[k]&&S.gioc?.[k]).sort()},S)}catch(e){console.error('suono:',e)}const el=$('#sala');if(!el)return;const man=$('#manuale');
   if(!codice){H.setLock(false);if(man)man.hidden=false;
     const n=L('mioNome')||'';
     el.innerHTML=`<div class="box"><h2>Entra nella serata</h2>
