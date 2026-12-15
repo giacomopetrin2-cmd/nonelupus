@@ -301,3 +301,13 @@ button{text-wrap:balance;line-height:1.2}
 .alt2 button{white-space:nowrap;font-size:14px}
 /* pulsanti principali a tutta larghezza: il testo resta su una riga anche a 360 px */
 .big1,button.pri:not(.chip){font-size:min(17px,4.3vw);letter-spacing:0}
+/* carta a tutto schermo: la carta si adatta all'altezza del telefono, così carta, comandi e "Ho visto la mia carta"
+   stanno sempre tutti nello schermo; sui telefoni alti il blocco è centrato in verticale */
+body.carta-grande #mine{display:flex;flex-direction:column}
+body.carta-grande #mine>.cw{margin-top:auto}
+body.carta-grande #mine>#cartaVista{margin:18px auto auto}
+body.carta-grande #mine .tc{--riserva:270px;container-type:inline-size;margin-left:auto;margin-right:auto;
+  width:min(100%,calc((100vh - var(--riserva) - env(safe-area-inset-top) - env(safe-area-inset-bottom))*5/8));
+  width:min(100%,calc((100dvh - var(--riserva) - env(safe-area-inset-top) - env(safe-area-inset-bottom))*5/8))}
+body.carta-grande #mine .cover .lg{white-space:nowrap;font-size:min(40px,12cqi)}
+@media (max-height:740px){body.carta-grande #mine>p.mut{display:none}body.carta-grande #mine .tc{--riserva:190px}}
