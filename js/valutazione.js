@@ -2,8 +2,8 @@
 // I punteggi vengono da serata.js (punti sopra le attese, STATISTICA.md §5); qui ci sono solo la classifica di sempre,
 // l'etichetta "sopra / nella / sotto la media", l'importazione da un altro telefono e l'HTML.
 // Stile: classi proprie con prefisso "val-", colori presi dal testo (currentColor), così regge qualunque tema.
-import * as SER from './serata.js?v=75';
-import {RB} from './ruoli.js?v=75';
+import * as SER from './serata.js?v=76';
+import {RB} from './ruoli.js?v=76';
 
 /** quante deviazioni standard servono perché un risultato non sia "solo fortuna" (≈ 7% di falsi positivi per lato) */
 export const SOGLIA=1.5;
@@ -109,17 +109,19 @@ function riga(t,k,P,tot,bar){return `<details class="val-riga"><summary>
 /** cosa è stato calcolato, partita per partita, per un nome */
 function dettaglio(nome,P){const key=nome.toLowerCase();let k=0;const out=[];
   for(const g of P){k++;const i=(g.nomi||[]).findIndex(x=>(x||'').trim().toLowerCase()===key);if(i<0)continue;
-    const s=SER.punti(g)[i];if(!s)continue;const n=j=>esc(nomeIn(g,j));
+    const PS=SER.punti(g),s=PS[i];if(!s)continue;const n=j=>esc(nomeIn(g,j));
+    const tutti=v=>{const L=PS.flatMap(x=>x.votiDett||[]).filter(x=>x.conta!==false&&x.t===v.t&&x.giro===v.giro);return L.length>1&&L.every(x=>x.su===v.su)};
+    const pv0=x=>Math.abs(x)<1?'≈ 0':segno(x);
     const li=(a,b,cl='')=>`<li${cl?` class="${cl}"`:''}><span>${a}</span><span>${b}</span></li>`;
     const gio=s.momenti?.length?s.momenti.map(m=>li(`${quando(m.t)}: ${esc(m.nome)}${m.su!=null?' su '+n(m.su):''}`,segno(m.punti))).join(''):li('nessuna','','val-no');
     const vot=(s.votiDett||[]).map(v=>v.conta===false
       ?li(`${quando(v.t)}${v.giro?` (dopo ${v.giro} parità)`:''}: hai votato ${n(v.su)} contro ${n(v.contro)} · non conta: ${esc(v.perche)}`,'—','val-no')
-      :li(`${quando(v.t)}${v.giro?` (dopo ${v.giro} parità)`:''}: hai votato ${n(v.su)} contro ${n(v.contro)} · <b>${v.giusto?'giusto':'sbagliato'}</b>${v.decisivo?'<span class="val-tag">voto decisivo</span>':''}${v.fatale?'<span class="val-tag">ha fatto linciare un innocente</span>':''}${v.chiude?'<span class="val-tag">ha chiuso il voto</span>':''}`,segno(v.punti))).join('');
+      :li(`${quando(v.t)}${v.giro?` (dopo ${v.giro} parità)`:''}: hai votato ${n(v.su)} contro ${n(v.contro)} · <b>${v.giusto?'giusto':'sbagliato'}</b>${tutti(v)?', come tutti':''}${v.decisivo?'<span class="val-tag">voto decisivo</span>':''}${v.fatale?'<span class="val-tag">ha fatto linciare un innocente</span>':''}${v.chiude?'<span class="val-tag">ha chiuso il voto</span>':''}`,pv0(v.punti))).join('');
     const pv=Math.round(100*s.attesa);
     out.push(`<div class="val-pg"><h4><span>Partita ${k} · ${esc(ruoloN(s.ruolo))}</span><span>${segno(s.tot)}</span></h4><ul>
       ${li(`<b>Squadra</b>: ${s.vinto?'hai vinto':'hai perso'}; con questo ruolo e questi ruoli in gioco si vince il ${pv}% delle volte`,segno(s.squadra))}
       ${li(`<b>Linciaggi</b>: ${s.linciato?'ti hanno linciato':'non ti hanno linciato'}, rispetto a quanto capita di solito a chi ha il tuo ruolo`,segno(s.linciaggi))}
-      <li><span><b>Giocate del ruolo</b></span><span>${segno(s.giocate)}</span></li>${gio}${s.momenti?.length||Math.abs(s.giocate)>0.05?li(`meno quanto fa di solito un ${esc(ruoloN(s.ruolo))}`,segno(s.giocate-(s.momenti||[]).reduce((a,m)=>a+m.punti,0)),'val-no'):''}
+      <li><span><b>Giocate del ruolo</b></span><span>${segno(s.giocate)}</span></li>${gio}${s.momenti?.length||Math.abs(s.giocate)>0.05?li(`meno quanto fa di solito un ${esc(ruoloN(s.ruolo))} nelle notti in cui eri vivo`,segno(s.giocate-(s.momenti||[]).reduce((a,m)=>a+m.punti,0)),'val-no'):''}
       ${vot?`<li><span><b>Voto al ballottaggio</b><br><small class="val-no">conta rispetto agli altri del villaggio: se votate tutti giusto vale poco, se vedi giusto quando gli altri sbagliano vale tanto</small></span><span>${segno(s.voti)}</span></li>${vot}`:li('<b>Voto al ballottaggio</b>: nessun voto segnato','—','val-no')}
     </ul></div>`)}
   return out.join('')||'<p class="val-nota">Nessuna partita con questo nome.</p>'}
