@@ -200,3 +200,18 @@ label{font-weight:700;color:var(--mut2)}
 .prop{list-style:none;padding:0;margin:6px 0 10px;display:flex;flex-direction:column;gap:6px}
 .prop li{display:flex;align-items:center;gap:10px;background:#120e1acc;border-radius:14px;padding:10px 12px}
 .prop li>div{flex:1}
+
+/* voti al ballottaggio */
+.vball{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 8px}
+.vbox{border:2px dashed #ffffff40;border-radius:16px;padding:8px;min-height:120px;background:#120e1a99;display:flex;flex-direction:column;gap:6px}
+.vbox.tgt{border-color:var(--osso);cursor:pointer}
+.vbox.hov{background:#ffffff22;border-style:solid}
+.vhd{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.vhd b{font-family:var(--ui);font-weight:900;font-size:15px;line-height:1.1;overflow:hidden;text-overflow:ellipsis}
+.vn{font-family:var(--ui);font-weight:900;font-size:30px;line-height:1;min-width:1.2em;text-align:right}
+.vls,.vpool{display:flex;flex-wrap:wrap;gap:6px}
+.vpool{padding:8px;border-radius:14px;background:#00000033;min-height:44px}
+.vch{touch-action:none;user-select:none;-webkit-user-select:none;padding:8px 12px;border-radius:99px;font-size:15px;font-weight:800;min-height:40px;cursor:grab}
+.vch.on{background:var(--osso);color:var(--nero)}
+.vch.ghost{transform:translate(-50%,-50%)}
+.vrest{font-size:12px;padding:6px 8px;margin-top:auto}

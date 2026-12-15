@@ -1,9 +1,9 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=70';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=70';
-import * as SER from './serata.js?v=70';
-import * as VAL from './valutazione.js?v=70';
-import * as SALA from './sala.js?v=70'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=71';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=71';
+import * as SER from './serata.js?v=71';
+import * as VAL from './valutazione.js?v=71';
+import * as SALA from './sala.js?v=71'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -321,10 +321,26 @@ function drawDay(){const V=G.vote||(G.vote={stage:'talk',cand:[],ties:0});
   else if(V.stage==='nom')body=`<div class="box step"><div class="stp"><div class="tok" id="tok" style="--tc:#3a2a1a"><span>✋</span></div><div><h3>Prima votazione</h3><div class="mut">Votano <b>tutti, anche i morti</b> (i morti non parlano).${may} Tocca (o trascina la mano su) chi va al ballottaggio: di solito i due più votati.</div></div>${G.alive.some(x=>!x)?'<div class="say">“Chiudete tutti gli occhi: votano prima i morti. Ora aprite gli occhi: si va ai voti.”</div>':'<div class="say">“Si va ai voti.”</div>'}</div>
     <div class="nav2"><button type="button" id="nolynch">Nessuno</button><button type="button" class="pri" id="toball" ${V.cand.length>=2?'':'disabled'}>Ballottaggio (${V.cand.length}) →</button></div>
     ${V.cand.length===1?`<div class="nav2"><button type="button" class="red" id="direct">Linciato subito ${nm(V.cand[0])}</button></div>`:''}</div>`+board(V.cand);
-  else body=`<div class="box step"><div class="stp"><div class="tok" id="tok" style="--tc:#3a2a1a"><span>🪢</span></div><div><h3>Ballottaggio${V.ties?` · parità ${V.ties} di 3`:''}</h3><div class="mut">Tra ${V.cand.map(nm).join(' e ')}. Ognuno si difende, poi votano <b>solo i vivi</b>.${may}${V.ties>=1?' Ricorda: alla terza parità vincono i Lupi.':''} Trascina la forca sul linciato, oppure toccalo.</div></div></div>
-    ${clockBox('Difesa',30)}
+  else body=`<div class="box step"><div class="stp"><div class="tok" id="tok" style="--tc:#3a2a1a"><img src="img/linciato.webp" alt="" style="object-position:54% 34%;transform:scale(2.6);transform-origin:54% 34%" onerror="this.outerHTML='<span>🪢</span>'"></div><div><h3>Ballottaggio${V.ties?` · parità ${V.ties} di 3`:''}</h3><div class="mut">Tra ${V.cand.map(nm).join(' e ')}. Ognuno si difende, poi votano <b>solo i vivi</b>.${may}${V.ties>=1?' Ricorda: alla terza parità vincono i Lupi.':''} ${V.skipV?' Trascina la forca sul linciato, oppure toccalo.':''}</div></div></div>
+    ${clockBox('Difesa',30)}${V.skipV?'':votePanel(V)}
     <div class="nav2"><button type="button" id="tie">Parità ⚖️</button><button type="button" class="red" id="lynch" ${G.lynch!=null?'':'disabled'}>Linciato${G.lynch!=null?' '+nm(G.lynch):''}</button></div><div class="nav2"><button type="button" id="backnom">← Torna alla prima votazione</button></div></div>`+board(G.lynch!=null?[G.lynch]:[],{dim:V.cand});
   $('#game').innerHTML=hud(`Giorno ${G.night}`,V.stage==='talk'?'Discussione':V.stage==='nom'?'Prima votazione':'Ballottaggio')+succBox()+body+log()}
+/* voti al ballottaggio: il narratore mette ogni votante (vivo, non candidato) su uno dei due riquadri; il sindaco vale doppio */
+const votanti=V=>G.alive.map((a,i)=>a&&!V.cand.includes(i)?i:-1).filter(i=>i>=0);
+const peso=i=>G.mayor===i&&G.alive[i]?2:1;
+function conta(V){const c={};for(const x of V.cand)c[x]=0;for(const [v,j] of Object.entries(V.v||{}))if(j in c)c[j]+=peso(+v);return c}
+function votePanel(V){if(V.cand.length!==2)return '';const vv=V.v||(V.v={}),c=conta(V),vot=votanti(V),liberi=vot.filter(i=>vv[i]==null),fatto=!liberi.length;
+  const chip=i=>`<button type="button" class="vch${V.sel===i?' on':''}" data-vc="${i}">${esc(G.names[i]?.trim()||'n. '+(i+1))}${peso(i)>1?' 🎖️×2':''}</button>`;
+  const [a,b]=V.cand,esito=fatto?(c[a]===c[b]?'Parità: tocca “Parità ⚖️”.':`Più voti a ${nm(c[a]>c[b]?a:b)}: confermalo sotto.`):`Mancano ${liberi.length} ${liberi.length===1?'votante':'votanti'}.`;
+  return `<div class="vball">${V.cand.map(x=>`<div class="vbox${V.sel!=null?' tgt':''}" data-vb="${x}"><div class="vhd"><b>${nm(x)}</b><span class="vn">${c[x]}</span></div><div class="vls">${vot.filter(i=>vv[i]===x).map(chip).join('')}</div>${liberi.length?`<button type="button" class="vrest" data-vrest="${x}">Tutti i restanti qui</button>`:''}</div>`).join('')}</div>
+  <div class="vpool">${liberi.length?liberi.map(chip).join(''):'<span class="mut sm">Tutti hanno votato.</span>'}</div>
+  <p class="mut sm" style="margin:6px 0">Trascina ogni votante sul riquadro di chi ha votato, oppure tocca il votante e poi il riquadro. Tocca un voto già messo per toglierlo. I candidati non votano. ${esito}</p>
+  <div class="nav2"><button type="button" id="vskip">Salta i voti</button>${Object.keys(vv).length?'<button type="button" id="vclr">Azzera i voti</button>':''}</div>`}
+function vSet(V,i,j){const vv=V.v||(V.v={});if(j==null)delete vv[i];else vv[i]=j;V.sel=null;
+  const c=conta(V),[a,b]=V.cand;if(!votanti(V).some(x=>vv[x]==null))G.lynch=c[a]===c[b]?null:(c[a]>c[b]?a:b);draw()}
+/* registra nel referto i voti del giro in corso (giro = numero di parità già fatte quel giorno) */
+function vSalva(V){if(V.skipV||V.cand.length!==2)return;const vv=V.v||{},t='G'+G.night;
+  for(const [v,j] of Object.entries(vv))if(V.cand.includes(j)&&G.alive[+v])SER.voto(G,{t,k:'voto',fase:'ball',giro:V.ties,i:+v,j})}
 function drawRosicone(){const sel=G.rosicone!=null?[G.rosicone]:[];
   $('#game').innerHTML=hud(`Giorno ${G.night}`,'Il Rosicone si vendica')+`<div class="box step"><div class="stp"><div class="tok" id="tok" style="--tc:${TC.v}">${art(RB.rosicone)}</div><div><h3>Il Rosicone non ci sta!</h3><div class="mut">${nm(G.rosLinciato)} è il Rosicone: non muore. Chiedigli chi deve morire al posto suo (vale una volta sola). Annuncia solo chi muore.</div></div></div>
   <div class="nav2"><button type="button" id="nores">Non sceglie: muore lui</button><button type="button" class="red" id="res" ${sel.length?'':'disabled'}>Conferma</button></div></div>`+board(sel)+log()}
@@ -399,15 +415,19 @@ $('#game').addEventListener('click',async ev=>{const b=ev.target.closest('button
     await kill(list,`Notte ${G.night}`);if(!list.length)G.log.push(`Notte ${G.night}: nessun morto`);G.winner=winCheck(G);G.phase=G.winner?'end':'day';G.lynch=null;G.vote={stage:'talk',cand:[],ties:0};clock={left:0,run:false,t:null,end:0,secs:0};return draw()}
   if(b.dataset.clk){const v=b.dataset.clk;if(v==='p'){if(clock.run){clock.run=false;clearInterval(clock.t)}else if(clock.left){clock.end=Date.now()+clock.left*1000;clock.run=true;clock.t=setInterval(tick,250)}}else if(v==='+60'){if(clock.run)clock.end+=60000;else clock.left+=60;clock.secs=clock.secs||clock.left}else clockStart(+v);return draw()}
   if(b.id==='tovote'){G.vote.stage='nom';G.vote.cand=[];return draw()}
-  if(b.id==='toball'){G.vote.stage='ball';G.lynch=null;clock={left:0,run:false,t:null,end:0,secs:0};G.log.push(`Giorno ${G.night}: ballottaggio tra ${G.vote.cand.map(nm).join(', ')}`);SER.ballottaggio(G,G.vote.cand);return draw()}
-  if(b.id==='backnom'){G.vote.stage='nom';G.lynch=null;return draw()}
+  if(b.id==='toball'){G.vote.stage='ball';G.lynch=null;G.vote.v={};G.vote.sel=null;clock={left:0,run:false,t:null,end:0,secs:0};G.log.push(`Giorno ${G.night}: ballottaggio tra ${G.vote.cand.map(nm).join(', ')}`);SER.ballottaggio(G,G.vote.cand);return draw()}
+  if(b.id==='backnom'){G.vote.stage='nom';G.lynch=null;G.vote.v={};G.vote.sel=null;return draw()}
   if(b.id==='direct'){G.lynch=G.vote.cand[0];b.id='lynch'}
-  if(b.id==='tie'){const V=G.vote;V.ties++;SER.parita(G);G.lynch=null;G.log.push(`Giorno ${G.night}: parità al ballottaggio (${V.ties} di 3)`);
+  if(b.id==='tie'){const V=G.vote;vSalva(V);V.v={};V.sel=null;V.ties++;SER.parita(G);G.lynch=null;G.log.push(`Giorno ${G.night}: parità al ballottaggio (${V.ties} di 3)`);
     if(V.ties>=3){const cr=G.alive.findIndex((a,i)=>a&&G.role[i]==='criceto');
       G.winner=cr>=0?{id:'criceto',t:'Vince il Criceto Mannaro!',s:'Stallo: avrebbero vinto i Lupi, ma il Criceto è sopravvissuto e ruba la vittoria.',who:[cr]}:{id:'lupi',t:'Stallo: vincono i Lupi!',s:'Tre parità di fila al ballottaggio: il villaggio non riesce a decidere.',who:G.role.map((r,i)=>team(G,i)==='l'?i:-1).filter(i=>i>=0)};G.phase='end';return draw()}
     clock={left:0,run:false,t:null,end:0,secs:0};return draw()}
+  if(b.dataset.vc!=null){const V=G.vote,i=+b.dataset.vc;if(V.v?.[i]!=null&&V.sel==null)return vSet(V,i,null);V.sel=V.sel===i?null:i;return draw()}
+  if(b.dataset.vrest!=null){const V=G.vote,j=+b.dataset.vrest;for(const i of votanti(V))if(V.v[i]==null)V.v[i]=j;return vSet(V,-1,null)}
+  if(b.id==='vskip'){G.vote.skipV=true;G.vote.v={};return draw()}
+  if(b.id==='vclr'){G.vote.v={};G.vote.sel=null;G.lynch=null;return draw()}
   if(b.id==='nolynch'){G.log.push(`Giorno ${G.night}: nessun linciato`);return endDay(null)}
-  if(b.id==='lynch'&&G.lynch!=null){const i=G.lynch;G.lynch=null;
+  if(b.id==='lynch'&&G.lynch!=null){const i=G.lynch;G.lynch=null;if(G.vote?.stage==='ball'){vSalva(G.vote);G.vote.v={}}
     // regola della casa: la prima volta che il Rosicone viene linciato non muore, sceglie chi muore al posto suo
     if(G.role[i]==='rosicone'&&!G.rosUsed){G.rosLinciato=i;G.phase='rosicone';G.rosicone=null;G.log.push(`Giorno ${G.night}: il villaggio lincia ${nm(i)}, ma è il Rosicone`);return draw()}
     await kill([{i}],`Linciato (giorno ${G.night})`);
@@ -426,6 +446,18 @@ $('#game').addEventListener('change',ev=>{const t=ev.target;if(t.dataset.know&&G
 /* resuscita a mano: pressione lunga su un morto (per correggere errori) */
 let lp;$('#game').addEventListener('pointerdown',ev=>{const b=ev.target.closest('.pp.dead');if(!b||!G||G.phase==='night')return;lp=setTimeout(()=>{const i=+b.dataset.pick;G.alive[i]=true;SER.resurrezione(G,i);G.log.push(`Resuscitato a mano: ${nm(i)}`);draw()},800)});
 for(const e of['pointerup','pointerleave','pointercancel'])$('#game').addEventListener(e,()=>clearTimeout(lp));
+
+/* voti al ballottaggio: tocco sul riquadro, oppure trascina il votante sul riquadro */
+$('#game').addEventListener('click',ev=>{if(ev.target.closest('button'))return;const x=ev.target.closest('[data-vb]');if(!x||!G?.vote||G.vote.sel==null)return;vSet(G.vote,G.vote.sel,+x.dataset.vb)});
+let vdr=null;
+$('#game').addEventListener('pointerdown',ev=>{const c=ev.target.closest('.vch');if(!c)return;vdr={c,i:+c.dataset.vc,x:ev.clientX,y:ev.clientY,g:null,id:ev.pointerId}});
+addEventListener('pointermove',ev=>{if(!vdr)return;if(!vdr.g){if(Math.hypot(ev.clientX-vdr.x,ev.clientY-vdr.y)<8)return;vdr.g=vdr.c.cloneNode(true);vdr.g.classList.add('ghost');document.body.append(vdr.g);try{vdr.c.setPointerCapture(vdr.id)}catch(e){}}
+  ev.preventDefault();vdr.g.style.left=ev.clientX+'px';vdr.g.style.top=ev.clientY+'px';const b=vUnder(ev);document.querySelectorAll('.vbox.hov').forEach(e=>e!==b&&e.classList.remove('hov'));b?.classList.add('hov')},{passive:false});
+addEventListener('pointerup',ev=>{if(!vdr)return;const d=vdr;vdr=null;if(!d.g)return;const b=vUnder(ev);d.g.remove();document.querySelectorAll('.vbox.hov').forEach(e=>e.classList.remove('hov'));
+  vClickStop=true;setTimeout(()=>vClickStop=false,0);if(b&&G?.vote)vSet(G.vote,d.i,+b.dataset.vb)});
+addEventListener('pointercancel',()=>{if(vdr?.g)vdr.g.remove();vdr=null});
+let vClickStop=false;addEventListener('click',ev=>{if(vClickStop&&ev.target.closest('.vch')){ev.stopPropagation();ev.preventDefault()}},true);
+function vUnder(ev){const g=vdr?.g||document.querySelector('.ghost');if(g)g.style.display='none';const e=document.elementFromPoint(ev.clientX,ev.clientY);if(g)g.style.display='';return e?.closest('.vbox')}
 
 /* trascina il gettone sul giocatore */
 let drag=null;

@@ -1,8 +1,8 @@
 // Serata di NONè Lupus: referto di ogni partita, storico e classifica "sopra le attese".
 // Metodo, formule e test: regolamento/STATISTICA.md (§5 classifica, §6 referto). Nessun accesso al DOM all'import:
 // lo usano sia l'app sia gli script in statistica/ (jsc).
-import {playGame,P0,shuffle} from './sim.js?v=70';
-import {mulberry,newState,team,answer,isBlocked} from './motore.js?v=70';
+import {playGame,P0,shuffle} from './sim.js?v=71';
+import {mulberry,newState,team,answer,isBlocked} from './motore.js?v=71';
 
 /* ---------------- punteggio ---------------- */
 export const PESI={esito:1,linciaggio:0.5,ruolo:0.5,scala:10};
@@ -102,6 +102,7 @@ export function morte(G,i,cause='',why=''){
   ev(G).push({t,k:'morte',i,c});
 }
 export const ballottaggio=(G,cand)=>ev(G).push({t:'G'+G.night,k:'ballottaggio',cand:cand.slice()});
+export const voto=(G,e)=>ev(G).push(e); // {t:'G<n>',k:'voto',fase:'ball',giro,i:votante,j:candidato}
 export const parita=G=>ev(G).push({t:'G'+G.night,k:'parità'});
 export const resurrezione=(G,i,t=(G.phase==='day'?'G':'N')+G.night)=>ev(G).push({t,k:'resurrezione',i});
 const attesePer=ruoli=>{try{const A=attese(ruoli);return Object.fromEntries([...new Set(ruoli)].filter(ro=>A[ro]).map(ro=>[ro,A[ro]]))}catch(e){return undefined}};
