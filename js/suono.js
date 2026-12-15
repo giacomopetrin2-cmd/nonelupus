@@ -32,6 +32,7 @@ export function gesto() {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch (e) {}
   if (!el) {
     el = new Audio(); el.preload = 'auto';
+    el.crossOrigin = 'anonymous'; // scaletta (Cloudflare) e pezzi (GitHub) stanno su siti diversi: Chrome li vuole in CORS
     el.addEventListener('pause', () => { if (attivo && modo === 'hls') setTimeout(() => { if (el.paused && attivo) mostraBanner(true) }, 1500) });
     el.addEventListener('playing', () => mostraBanner(false));
   }
