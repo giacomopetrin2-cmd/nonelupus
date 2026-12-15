@@ -3,7 +3,7 @@
 // Il laboratorio (statistica/punteggio-core.mjs) importa da qui: c'è una sola copia del calcolo.
 // Idea: per ogni OCCASIONE avuta (notte o giorno da vivo) si confronta quello che è successo con quello che succede
 // in media a quel ruolo in quella situazione, in partite simulate con giocatori tutti uguali (i "tassi").
-import {newState,team} from './motore.js?v=96';
+import {newState,team} from './motore.js?v=97';
 /** versione del calcolo: va nel referto; i tassi di un referto si usano solo se calcolati con la stessa versione */
 export const VERSIONE=11; // 11: Criceto come al Cerbero (motore v78): giocata del Veggente che lo guarda, Criceto nemico del villaggio nei voti
 // lato di un giocatore per la vittoria: villaggio / lupi / bassotto / il proprio ruolo (solitari)

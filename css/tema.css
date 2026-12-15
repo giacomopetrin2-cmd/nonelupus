@@ -311,3 +311,9 @@ body.carta-grande #mine .tc{--riserva:270px;container-type:inline-size;margin-le
   width:min(100%,calc((100dvh - var(--riserva) - env(safe-area-inset-top) - env(safe-area-inset-bottom))*5/8))}
 body.carta-grande #mine .cover .lg{white-space:nowrap;font-size:min(40px,12cqi)}
 @media (max-height:740px){body.carta-grande #mine>p.mut{display:none}body.carta-grande #mine .tc{--riserva:190px}}
+/* formazione e "Ruoli in partita" del giocatore: dentro un riquadro come le altre schermate, sempre 3 carte per riga */
+#mine .pg{background:var(--glass);border:1px solid #ffffff12;border-radius:26px;box-shadow:0 10px 30px #0006;padding:18px 16px 20px;margin-top:12px}
+#mine .pg>.lead{margin-top:0}
+#mine .pg>.gh{margin:18px 0 10px}
+#mine .pg>.big1,#mine .pg>.cap{margin-bottom:0}
+#mine .pg .g3{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
