@@ -13,7 +13,7 @@ const clone=v=>v==null?v:JSON.parse(JSON.stringify(v));
 
 /** apre la serata `code` e chiama cb(stato) a ogni cambiamento. Restituisce {get, set(path,val), patch(path,obj), close, stato()} */
 export function apri(code,cb){
-  let S=null,closed=false,ok=false,es=null,retry=null;const fire=()=>{if(!closed)cb(clone(S),{ok})};
+  let S=null,closed=false,ok=false,es=null,retry=null;const fire=()=>{if(closed)return;try{cb(clone(S),{ok})}catch(e){console.error('serata:',e)}}; // un errore nel disegno non deve mai bloccare l'invio al server
   const base=dbUrl();
   if(!base){ // ---- finta: localStorage + evento storage
     const K='nl_net_'+code,read=()=>{try{return JSON.parse(localStorage.getItem(K))}catch(e){return null}};

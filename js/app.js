@@ -1,9 +1,9 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=53';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=53';
-import * as SER from './serata.js?v=53';
-import * as VAL from './valutazione.js?v=53';
-import * as SALA from './sala.js?v=53'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=60';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=60';
+import * as SER from './serata.js?v=60';
+import * as VAL from './valutazione.js?v=60';
+import * as SALA from './sala.js?v=60'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -328,7 +328,7 @@ function drawDay(){const V=G.vote||(G.vote={stage:'talk',cand:[],ties:0});
 function drawRosicone(){const sel=G.rosicone!=null?[G.rosicone]:[];
   $('#game').innerHTML=hud(`Giorno ${G.night}`,'Il Rosicone si vendica')+`<div class="box step"><div class="stp"><div class="tok" id="tok" style="--tc:${TC.v}">${art(RB.rosicone)}</div><div><h3>Il Rosicone non ci sta!</h3><div class="mut">${nm(G.rosLinciato)} è il Rosicone: non muore. Chiedigli chi deve morire al posto suo (vale una volta sola). Annuncia solo chi muore.</div></div></div>
   <div class="nav2"><button type="button" id="nores">Non sceglie: muore lui</button><button type="button" class="red" id="res" ${sel.length?'':'disabled'}>Conferma</button></div></div>`+board(sel)+log()}
-function drawEnd(){const w=G.winner;SER.fine(G);if(G.sala&&G.salaFine!==G.night){G.salaFine=G.night;SALA.fine(G,SER.referto(G))}
+function drawEnd(){const w=G.winner;SER.fine(G);if(G.sala&&G.salaFine!==G.night){G.salaFine=G.night;SALA.fine(G,{...SER.referto(G),attese:(()=>{try{const A=SER.attese(G.base),o={};for(const r of new Set(G.base))if(A[r])o[r]=A[r];return o}catch(e){return null}})()})} // le attese del narratore viaggiano con il referto: tutti i telefoni contano gli stessi punti
   $('#game').innerHTML=`<div class="box win"><h3>${w.t}</h3><p>${w.s}</p>${w.who.length?`<p class="mut">Vincono: ${w.who.map(nm).join(', ')}</p>`:''}
   <div class="nav2"><button type="button" id="cont">Continua comunque</button>${G.sala?'<button type="button" class="pri" id="tavolo">Torna al tavolo</button>':'<button type="button" class="pri" id="quit">Nuova partita</button>'}</div>
   <div class="nav2"><button type="button" id="ser">📊 Classifica</button></div></div><div id="serbox"></div>`+board(w.who)+log()}
@@ -464,6 +464,7 @@ SALA.init({esc,toast,SER,VAL,loadQR,route,aggiorna:()=>{if(location.hash==='#mas
   setMine(code,seat){if(!code){st.set('mine',null);$('#mine').innerHTML='';return}const m=st.get('mine',null);if(m?.code===clean(code)&&m.seat===seat&&$('#mine').innerHTML)return;st.set('mine',{code:clean(code),seat});$('#code').value=fmt(code);$('#seat').value=seat;mineTab='ruoli';renderMine()},
   setLock(v){if(mineLock===v)return;mineLock=v;if(!v&&st.get('mine',null))mineTab='mia';if(st.get('mine',null))renderMine()},
   avviaNarratore(code,names,sala){if(G?.sala&&G.sala.codice===sala.codice&&G.sala.k===sala.k)return;G=newState(deck(dec(code)).map(r=>r.id),names);G.code=code;G.sala=sala;G.phase='lobby';SER.prepara(G.base);save();draw();location.hash='#master'},
+  annullata(){if(G?.sala&&G.phase==='lobby'){G=null;st.set('game',null);draw();if(location.hash==='#master')location.hash='#gioca'}}, // l'host ha annullato l'avvio
   vaiAlTavolo(){if(G?.sala){G=null;st.set('game',null);draw()}if(location.hash!=='#gioca')location.hash='#gioca'},
   preparaRuoli(n,prova){ms.n=n;if(ms.l<1)ms.l=1;mstep=0;if(!prova||G?.sala){G=null;st.set('game',null)}drawM();draw();location.hash='#master'},
   usaProposta(x){for(const k of Object.keys(ms.sp))delete ms.sp[k];Object.assign(ms.sp,x.sp||{});ms.l=x.l;ms.n=x.n;mstep=3;G=null;st.set('game',null);drawM();draw();location.hash='#master'},
