@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NONè Lupus · prova audio</title>
+<style>
+body{margin:0;background:#0b1430;color:#dfe6ff;font:16px/1.4 system-ui,sans-serif;padding:20px;max-width:520px}
+h1{font-size:20px;margin:0 0 6px}p{color:#a9b5d9;margin:6px 0 14px}
+button{display:block;width:100%;margin:10px 0;padding:16px;border:0;border-radius:14px;background:#22325f;color:#fff;font-size:17px}
+button.big{background:#3a4f8f;font-size:19px}#st{font-weight:600;margin:10px 0}
+#log{font:12px/1.5 ui-monospace,monospace;color:#8f9cc4;white-space:pre-wrap;margin-top:14px}
+</style></head><body>
+<h1>Prova audio a schermo spento</h1>
+<p>1) Tocca <b>Attiva</b>: parte un vento leggero.<br>2) Spegni lo schermo e appoggia il telefono.<br>3) Ogni 30 secondi dovrebbe ululare un lupo. Dal computer puoi anche premere <b>Fai ululare tutti</b>.<br>4) Dopo 2-3 minuti riaccendi e scrivi a Claude cosa hai sentito.</p>
+<button class="big" id="on">🔊 Attiva</button>
+<div id="st">Spento</div>
+<button id="tele">🐺 Fai ululare tutti (telecomando)</button>
+<button id="off">Ferma</button>
+<div id="log"></div>
+<script>
+const DB='https://nonelupus-default-rtdb.europe-west1.firebasedatabase.app/serate/PROVAU';
+const id=(localStorage.pa_id||(localStorage.pa_id=Math.random().toString(36).slice(2,7)));
+const ua=/iPhone|iPad/.test(navigator.userAgent)?'iPhone':/Android/.test(navigator.userAgent)?'Android':'altro';
+const t0=Date.now(),L=[];const log=s=>{const r=`${new Date().toLocaleTimeString()} ${s}`;L.unshift(r);document.getElementById('log').textContent=L.slice(0,40).join('\n');
+  fetch(`${DB}/log/${id}.json`,{method:'POST',body:JSON.stringify({t:Date.now(),s,ua,vis:document.visibilityState})}).catch(()=>{})};
+const st=s=>document.getElementById('st').textContent=s;
+
+// ---- suoni generati nel codice, trasformati in file WAV (così li suona un normale <audio>, che resiste meglio a schermo spento)
+function wav(buf){const d=buf.getChannelData(0),n=d.length,sr=buf.sampleRate,b=new ArrayBuffer(44+n*2),v=new DataView(b);
+  const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,d[i]))*32767,true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+const noise=(c,sec)=>{const b=c.createBuffer(1,c.sampleRate*sec,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=c.createBufferSource();s.buffer=b;return s};
+async function vento(){const S=24,c=new OfflineAudioContext(1,22050*S,22050);
+  const n=noise(c,S),f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=380;const g=c.createGain();g.gain.value=0;
+  for(let k=0;k<=S;k+=3)g.gain.linearRampToValueAtTime(.18+.14*Math.sin(k*1.3),k);n.connect(f).connect(g).connect(c.destination);n.start();
+  for(const fr of[55,82.4]){const o=c.createOscillator();o.frequency.value=fr;const og=c.createGain();og.gain.value=.05;o.connect(og).connect(c.destination);o.start()}
+  return wav(await c.startRendering())}
+async function ululato(){const S=5,c=new OfflineAudioContext(1,22050*S,22050),p=.85+Math.random()*.3;
+  const o=c.createOscillator();o.type='triangle';const f=o.frequency;f.setValueAtTime(330*p,0);f.exponentialRampToValueAtTime(620*p,.7);
+  f.setValueAtTime(620*p,2.2);f.exponentialRampToValueAtTime(380*p,3.9);
+  const lfo=c.createOscillator();lfo.frequency.value=5.5;const lg=c.createGain();lg.gain.value=9;lfo.connect(lg).connect(f);lfo.start();
+  const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=700;bp.Q.value=.7;
+  const g=c.createGain();g.gain.setValueAtTime(0,0);g.gain.linearRampToValueAtTime(.55,.5);g.gain.setValueAtTime(.5,2.6);g.gain.linearRampToValueAtTime(0,4);
+  const dl=c.createDelay(1);dl.delayTime.value=.23;const fb=c.createGain();fb.gain.value=.38;
+  o.connect(bp).connect(g);g.connect(c.destination);g.connect(dl);dl.connect(fb).connect(dl);dl.connect(c.destination);o.start();o.stop(4.2);
+  return wav(await c.startRendering())}
+
+let amb,how,urls=[],timer,es,attivo=false;
+async function attiva(){if(attivo)return;attivo=true;
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  amb=new Audio();amb.loop=true;how=new Audio();
+  // sblocco: i due lettori devono partire durante il tocco
+  const sil=wav({getChannelData:()=>new Float32Array(4410),sampleRate:22050});amb.src=sil;how.src=sil;
+  try{await Promise.all([amb.play(),how.play()])}catch(e){}
+  st('Preparo i suoni…');
+  const v=await vento();for(let i=0;i<3;i++)urls.push(await ululato());
+  amb.src=v;try{await amb.play();st('🔊 Attivo: vento in sottofondo. Ora spegni lo schermo.');log('attivato')}catch(e){st('Non riesco a suonare: '+e.message);log('errore play '+e.message)}
+  timer=setInterval(()=>ulula('timer'),30000);
+  setInterval(()=>fetch(`${DB}/vivi/${id}.json`,{method:'PUT',body:JSON.stringify({t:Date.now(),ua,vis:document.visibilityState})}).catch(()=>{}),5000);
+  let primo=true;es=new EventSource(`${DB}/tele.json`);
+  es.addEventListener('put',e=>{const d=JSON.parse(e.data);if(primo){primo=false;return}if(d.data)ulula('telecomando')});
+}
+async function ulula(da){if(!attivo)return;how.src=urls[Math.floor(Math.random()*urls.length)];
+  try{await how.play();log(`ululato (${da}) · schermo ${document.visibilityState}`)}catch(e){log(`ululato BLOCCATO (${da}): ${e.message}`)}}
+document.getElementById('on').onclick=attiva;
+document.getElementById('off').onclick=()=>{amb?.pause();how?.pause();clearInterval(timer);es?.close();attivo=false;st('Spento');log('fermato')};
+document.getElementById('tele').onclick=()=>fetch(`${DB}/tele.json`,{method:'PUT',body:JSON.stringify(Date.now())});
+document.addEventListener('visibilitychange',()=>log('schermo → '+document.visibilityState));
+</script></body></html>
