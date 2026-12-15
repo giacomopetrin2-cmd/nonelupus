@@ -1,9 +1,9 @@
 // Serata di NONè Lupus: referto di ogni partita, storico e classifica "sopra le attese".
 // Metodo, formule e test: regolamento/STATISTICA.md (§5 classifica, §6 referto). Nessun accesso al DOM all'import:
 // lo usano sia l'app sia gli script in statistica/ (jsc).
-import {playGame,P0,shuffle} from './sim.js?v=85';
-import {mulberry,newState,team,answer,isBlocked} from './motore.js?v=85';
-import * as PT from './punteggio.js?v=85';
+import {playGame,P0,shuffle} from './sim.js?v=86';
+import {mulberry,newState,team,answer,isBlocked} from './motore.js?v=86';
+import * as PT from './punteggio.js?v=86';
 
 /* ---------------- punteggio ----------------
    Dal 16/12 punteggio "Bravura" (punteggio.js, regolamento/PUNTEGGIO.md §3 e §4.1): per ogni notte e giorno da vivo,
