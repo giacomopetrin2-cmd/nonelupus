@@ -1,10 +1,10 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=107';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=107';
-import * as SER from './serata.js?v=107';
-import * as SUONO from './suono.js?v=107';
-import * as VAL from './valutazione.js?v=107';
-import * as SALA from './sala.js?v=107'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=108';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=108';
+import * as SER from './serata.js?v=108';
+import * as SUONO from './suono.js?v=108';
+import * as VAL from './valutazione.js?v=108';
+import * as SALA from './sala.js?v=108'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -215,11 +215,11 @@ function board(sel=[],{showRoles=true,deadOk=false,aliveOk=true,dim=[]}={}){
 function drawLobby(){
   if(G.unTel==null){const nt=G.sala?.noTel?.length||0;G.unTel=!nt?0:nt>=G.role.length?1:'sc';G.passSel=(G.sala?.noTel||[]).slice()}
   const uno=!G.sala&&G.unTel===1;
-  $('#game').innerHTML=telBox()+(G.sala?`<div class="box"><h2>Formazione sui telefoni</h2><p class="mut" style="margin-top:0">Tutti i giocatori vedono adesso le carte in gioco. Prendetevi il tempo che serve: quando premi “Inizia” ognuno riceve la sua carta.</p>
+  $('#game').innerHTML=telBox()+(G.sala?`<div class="box"><h2>Formazione sui telefoni</h2><p class="mut" style="margin-top:0">Tutti i giocatori vedono adesso le carte in gioco. Prendetevi il tempo che serve: quando premi “Avvia: le carte ai giocatori” ognuno riceve la sua carta.</p>
   <p class="mut sm">Al tavolo, in senso orario: ${G.names.map((x,i)=>`${i+1}. ${esc(x)}${(G.sala.noTel||[]).includes(i)?' '+ico('notel','senza telefono'):''}`).join(' · ')}</p></div><div class="box"><h2>Impostazioni</h2>`:(uno?'':`<div class="box"><h2>Codice partita</h2><div class="big">${fmt(G.code)}</div>
   <div class="qrb"><div id="qr" aria-label="QR code per entrare"></div><p class="mut sm">Inquadratelo con la fotocamera: si apre il sito con il codice già inserito, basta scrivere il proprio numero.</p></div>
   <div class="row"><button type="button" id="cp">Copia codice</button><button type="button" id="sh">Manda il link</button></div>
-  <p class="mut">Mandalo nel gruppo o dillo a voce. Assegna i numeri da 1 a ${G.n} <b>in senso orario</b> (conta per l’Appestato e lo Spaccino): ognuno apre “La mia card”, inserisce codice e numero e guarda solo il suo.</p></div>`)+`
+  <p class="mut">Mandalo nel gruppo o dillo a voce. Assegna i numeri da 1 a ${G.n} <b>in senso orario</b> (conta per l’Appestato e lo Spaccino): ognuno apre il sito e, nella scheda Serata, in “Senza serata: codice partita” inserisce codice e numero e guarda solo il suo.</p></div>`)+`
   <div class="box"><h2>I nomi dei giocatori</h2><p class="mut" style="margin-top:0">Scrivili in ordine di posto, in senso orario: durante la partita vedi i nomi, non i numeri.${uno?' Con un telefono solo servono per dire a chi passarlo.':''} Restano salvati per le partite dopo.</p><div class="seats">${G.role.map((r,i)=>`<label>N. ${i+1}<input type="text" data-nm="${i}" value="${esc(G.names[i]||'')}" autocomplete="off"></label>`).join('')}</div>`)+`
   <label class="ck"><input type="checkbox" id="rv" ${G.reveal?'checked':''}> Rivela il ruolo di chi muore</label>
   <label class="ck"><input type="checkbox" id="cd" ${G.callDead?'checked':''}> Chiama anche i ruoli morti (così nessuno capisce chi è uscito)</label>
@@ -228,7 +228,7 @@ function drawLobby(){
   <p class="mut sm">${knowMode()==='cerbero'?'I Lupi vedono chi è il loro alleato, lui invece non sa chi sono i Lupi.':'Lupi e alleato aprono gli occhi insieme e si riconoscono.'}</p>
   <div class="cap">Consiglio: <b>${knowTip().m==='cerbero'?'Regola Cerbero':'Si vedono tutti'}</b>, perché ${knowTip().why}</div>
   <details class="more"><summary class="mut sm">Avanzate: ruolo per ruolo</summary><div class="kn">${allies().map(id=>`<label class="knr"><span>${art(RB[id],'m')} ${RB[id].n}</span><select data-know="${id}">${KNOW.map(([k,t])=>`<option value="${k}"${know(id)===k?' selected':''}>${t}</option>`).join('')}</select></label>`).join('')}</div></details>`:''}
-  <div class="nav2"><button type="button" id="quit">Annulla</button><button type="button" class="pri" id="go">${G.sala?'Avvia: le carte ai giocatori':'Inizia: cala la notte'}</button></div></div>
+  </div><div class="nav2 godock"><button type="button" id="quit">Annulla</button><button type="button" class="pri" id="go">${G.sala?'Avvia: le carte ai giocatori':'Inizia: cala la notte'}</button></div>
   <div class="box"><h2>Ordine della notte</h2><p class="mut" style="margin-top:0">Chi viene chiamato e quando, per i ruoli di questa partita. Di default segue la gerarchia qui sotto; puoi spostare un ruolo con le frecce.${G.order?' <button type="button" id="ordreset" class="chip">Ripristina</button>':''}</p>${orderList()}</div>`;
   if(G.sala||uno)return;
   $('#cp').onclick=()=>navigator.clipboard.writeText(fmt(G.code)).then(()=>$('#cp').textContent='Copiato',()=>$('#cp').textContent='Copia non riuscita');
@@ -267,7 +267,7 @@ function drawNight(){
     ${G.step===0?'<div class="say">“Tutti occhi chiusi. È notte.”</div>':''}
     <div class="say">“Che ${il(s.id)} ${plural?'aprano':'apra'} gli occhi: ${az.say}.”</div>
     ${s.usato?`<p class="mut">Il potere è già stato usato: chiamalo lo stesso, aspetta qualche secondo e vai avanti. Così nessuno capisce che l’ha usato.</p>`:s.fake?`<p class="mut">${s.id==='lupo'?'Sono morti tutti: chiamali lo stesso, aspetta qualche secondo e vai avanti.':'È morto: chiamalo lo stesso, aspetta qualche secondo e vai avanti.'}</p>`:blocked?`<div class="ans">${ico('magia')} Bloccato dall’Illusionista: fagli fare la scelta, ma non avrà effetto.</div>`:''}
-    ${needPick&&!s.fake?`<p class="mut sm">${az.n===2?'Trascina il gettone (o tocca) sui due giocatori indicati':'Trascina il gettone sul giocatore indicato, oppure toccalo'}${az.dead?' (solo morti)':''}.</p>`:''}
+    ${needPick&&!s.fake?`<p class="mut sm">${az.n===2?'Tocca i due giocatori indicati qui sotto (o trascina su di loro l’immagine del ruolo)':'Tocca il giocatore indicato qui sotto (o trascina su di lui l’immagine del ruolo)'}${az.dead?' (solo morti)':''}.</p>`:''}
     ${extra}
     ${ans&&!s.fake?`<div class="ans">${ans.txt}${ans.sub?`<small>${ans.sub}</small>`:''}</div>`:''}
     <div class="say end">“Grazie mille${s.id==='lupo'?', lupacchiotti':''}: ${plural?'potete':'può'} tornare a dormire.”</div>
@@ -340,7 +340,7 @@ function tick(){if(!clock.run)return;clock.left=Math.max(0,Math.round((clock.end
   if(!clock.left){clock.run=false;clearInterval(clock.t);beep()}}
 const fmtT=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
 function beep(){try{navigator.vibrate?.([300,150,300]);const c=new AudioContext(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.25,c.currentTime);o.start();o.stop(c.currentTime+.6)}catch(e){}toast('Tempo scaduto')}
-const clockBox=(label,sec)=>`<div class="clock"><div><span class="mut sm">${label}</span><div id="clk" class="${clock.left<=30&&clock.secs?'late':''}">${fmtT(clock.secs?clock.left:sec)}</div></div><div class="cb"><button type="button" data-clk="${sec}">${clock.run?'↺ Riparti':'▶ Via'}</button><button type="button" data-clk="p">${clock.run?'⏸':'⏵'}</button><button type="button" data-clk="+60">+1 min</button></div></div>`;
+const clockBox=(label,sec)=>`<div class="clock"><div><span class="mut sm">${label}</span><div id="clk" class="${clock.left<=30&&clock.secs?'late':''}">${fmtT(clock.secs?clock.left:sec)}</div></div><div class="cb"><button type="button" data-clk="${sec}">${clock.secs?'↺ Riparti':'▶ Via'}</button>${clock.secs?`<button type="button" data-clk="p">${clock.run?'⏸ Pausa':'▶ Riprendi'}</button>`:''}<button type="button" data-clk="+60">+1 min</button></div></div>`;
 function drawDay(){const V=G.vote||(G.vote={stage:'talk',cand:[],ties:0});
   const may=G.mayor!=null&&G.alive[G.mayor]?` Il sindaco ${nm(G.mayor)} vale doppio.`:'';
   let body='';
@@ -379,9 +379,9 @@ function conta(V){const c={};for(const x of V.cand)c[x]=0;for(const [v,j] of Obj
 function votePanel(V){if(V.cand.length!==2)return '';const vv=V.v||(V.v={}),c=conta(V),vot=votanti(V),liberi=vot.filter(i=>vv[i]==null),fatto=!liberi.length;
   const chip=i=>`<button type="button" class="vch${V.sel===i?' on':''}" data-vc="${i}">${esc(G.names[i]?.trim()||'n.')} <small>${posN(i)}</small>${peso(i)>1?` ${ico('sindaco','sindaco')}×2`:''}</button>`;
   const [a,b]=V.cand,esito=fatto?(c[a]===c[b]?'Parità: tocca “Parità”.':`Più voti a ${nm(c[a]>c[b]?a:b)}: confermalo sotto.`):`Mancano ${liberi.length} ${liberi.length===1?'votante':'votanti'}.`;
-  return `${ordBox('ball')}<div class="vball">${V.cand.map(x=>`<div class="vbox${V.sel!=null?' tgt':''}" data-vb="${x}"><div class="vhd"><b>${nm(x)}</b><span class="vn">${c[x]}</span></div><div class="vls">${vot.filter(i=>vv[i]===x).sort((a,b)=>(V.qv||[]).indexOf(a)-(V.qv||[]).indexOf(b)).map(chip).join('')}</div>${liberi.length?`<button type="button" class="vrest" data-vrest="${x}">Tutti i restanti qui</button>`:''}</div>`).join('')}</div>
+  return `${ordBox('ball')}<p class="mut sm vhow"><b>Trascina ogni nome sul riquadro di chi ha votato</b> (oppure tocca il nome, poi il riquadro). Tocca un voto per toglierlo. I candidati non votano.</p><div class="vball">${V.cand.map(x=>`<div class="vbox${V.sel!=null?' tgt':''}" data-vb="${x}"><div class="vhd"><b>${nm(x)}</b><span class="vn">${c[x]}</span></div><div class="vls">${vot.filter(i=>vv[i]===x).sort((a,b)=>(V.qv||[]).indexOf(a)-(V.qv||[]).indexOf(b)).map(chip).join('')}</div>${liberi.length?`<button type="button" class="vrest" data-vrest="${x}">Tutti i restanti qui</button>`:''}</div>`).join('')}</div>
   <div class="vpool">${liberi.length?liberi.map(chip).join(''):'<span class="mut sm">Tutti hanno votato.</span>'}</div>
-  <p class="mut sm" style="margin:6px 0">Trascina ogni votante sul riquadro di chi ha votato, oppure tocca il votante e poi il riquadro. Tocca un voto già messo per toglierlo. I candidati non votano. ${esito}</p>
+  <p class="sm vstato"><b>${esito}</b></p>
   <div class="nav2"><button type="button" id="vskip">Salta i voti</button>${Object.keys(vv).length?'<button type="button" id="vclr">Azzera i voti</button>':''}</div>`}
 function vSet(V,i,j){const vv=V.v||(V.v={}),qv=V.qv||(V.qv=[]);if(i>=0){const k=qv.indexOf(i);if(k>=0)qv.splice(k,1);if(j!=null)qv.push(i)}if(j==null)delete vv[i];else vv[i]=j;V.sel=null; // qv: l'ordine in cui il narratore mette i voti = l'ordine in cui si è votato
   const c=conta(V),[a,b]=V.cand;if(!votanti(V).some(x=>vv[x]==null))G.lynch=c[a]===c[b]?null:(c[a]>c[b]?a:b);draw()}
@@ -450,7 +450,7 @@ function telBox(){const o=[[0,'Ognuno sul suo telefono'],['sc','Alcuni senza tel
   const L=passList(),sel=G.passSel||[];
   return `<div class="box"><h2>Le carte</h2><div class="chips">${o.map(([k,t])=>`<button type="button" class="chip" data-ute="${k}" aria-pressed="${G.unTel===k}">${t}</button>`).join('')}</div>
   ${G.unTel==='sc'?`<p class="mut sm" style="margin-bottom:4px">Chi vede la carta su questo telefono? Tocca i nomi${G.sala?` (${ico('notel')} = aggiunto senza telefono)`:''}.</p><div class="chips">${G.role.map((_,j)=>`<button type="button" class="chip" data-psel="${j}" aria-pressed="${sel.includes(j)}">${pName(j)}${(G.sala?.noTel||[]).includes(j)?' '+ico('notel','senza telefono'):''}</button>`).join('')}</div>`:''}
-  <p class="mut sm">${L.length?`Quando premi “Inizia” compare “Passa il telefono a …” per ${L.length===G.role.length?'ogni giocatore, in ordine di posto':L.map(pName).join(', ')}. Ognuno guarda la sua carta, la copre e passa il telefono; alla fine torna a te.`:G.sala?'Ognuno vede la carta sul proprio telefono, nella scheda Serata.':'Ognuno apre “La mia card” sul suo telefono con il codice e il numero di posto.'}</p></div>`}
+  <p class="mut sm">${L.length?`Quando premi “${G.sala?'Avvia: le carte ai giocatori':'Inizia: cala la notte'}” compare “Passa il telefono a …” per ${L.length===G.role.length?'ogni giocatore, in ordine di posto':L.map(pName).join(', ')}. Ognuno guarda la sua carta, la copre e passa il telefono; alla fine torna a te.`:G.sala?'Ognuno vede la carta sul proprio telefono, nella scheda Serata.':'Ognuno apre il sito sul suo telefono e, nella scheda Serata, scrive il codice partita e il suo numero di posto.'}</p></div>`}
 function log(){return G.log.length?`<details class="box"><summary><b>Diario</b></summary><ol class="log">${G.log.map(x=>`<li>${x}</li>`).join('')}</ol></details>`:''}
 
 /* morti con animazione */

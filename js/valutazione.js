@@ -2,8 +2,8 @@
 // I punteggi vengono da serata.js (punti sopra le attese, STATISTICA.md §5); qui ci sono solo la classifica di sempre,
 // l'etichetta "sopra / nella / sotto la media", l'importazione da un altro telefono e l'HTML.
 // Stile: classi proprie con prefisso "val-", colori presi dal testo (currentColor), così regge qualunque tema.
-import * as SER from './serata.js?v=107';
-import {RB} from './ruoli.js?v=107';
+import * as SER from './serata.js?v=108';
+import {RB} from './ruoli.js?v=108';
 
 /** quante deviazioni standard servono perché un risultato non sia "solo fortuna" (≈ 7% di falsi positivi per lato) */
 export const SOGLIA=1.5;
@@ -135,7 +135,7 @@ function htmlStasera(){const {partite:P,righe:C}=stasera();
   <p class="val-nota">${P.length} ${P.length===1?'partita':'partite'}. Punti = <b>Squadra</b> (com'è andata la tua squadra: quasi tutta fortuna) + <b>Bravura</b> (giocate del ruolo, linciaggi, voto al ballottaggio). Tocca un nome per il dettaglio.</p>
   ${C.map((t,k)=>riga(t,k,P,t.punti,barra(t.punti,baffoTot(t.partite),S))).join('')}
   <p class="val-nota">La barra è la fortuna: se la striscia non tocca la riga dello zero sei davvero sopra o sotto la media. Prima di ${MIN_PARTITE} partite non si giudica.</p>
-  ${senzaNome?'<p class="val-nota">Alcune partite non hanno i nomi: inseriscili in “Chi è seduto dove”, altrimenti i posti non si sommano tra una partita e l’altra.</p>':''}
+  ${senzaNome?'<p class="val-nota">Alcune partite non hanno i nomi: il narratore li scrive in “I nomi dei giocatori”, quando prepara la partita, altrimenti i posti non si sommano tra una partita e l’altra.</p>':''}
   <details><summary>Partita per partita</summary>${P.map((g,k)=>{const S2=SER.punti(g);return `<p><b>Partita ${k+1}</b> · vince ${esc(g.vincitore)}<br>${S2.slice().sort((a,b)=>b.tot-a.tot).map(s=>`${esc(s.nome)} (${esc(ruoloN(s.ruolo))}${s.vinto?', vince':''}${s.linciato?', linciato':''}) ${segno(s.tot,0)}`).join(' · ')}</p>`}).join('')}</details>`}
 
 function htmlSempre(){const {partite:P,righe:C,serate}=sempre();

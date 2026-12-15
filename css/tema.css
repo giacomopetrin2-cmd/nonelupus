@@ -356,3 +356,44 @@ body.carta-grande #mine>.ripasso{margin:14px auto 0}
 .tav .tb .bnarr small,.tav .tb .bhost small{font:800 9px var(--ui);text-transform:uppercase;letter-spacing:.04em;opacity:.8;margin-top:2px}
 .tav .tb .bnarr[aria-pressed=true]{background:var(--moon);color:var(--k)}
 .tav .tb .sure{font:800 11px var(--ui);background:var(--moon);color:var(--k)}
+
+/* ===== giro da utente nuovo (16/12): lobby, carta, notte, voto ===== */
+/* ingresso dal link o dal QR: si chiede solo il nome */
+.scod-in{color:var(--osso);letter-spacing:.08em}
+button.lnk{display:inline;min-height:0;padding:4px 6px;border:0;background:none;box-shadow:none;color:var(--mut);font:600 14px var(--ui);text-decoration:underline;text-underline-offset:3px}
+/* lobby: una riga per persona, maniglia per trascinare, "narra" con la scritta accanto all'icona */
+.tav li{flex-wrap:nowrap;gap:4px;padding:6px 8px 6px 4px;transition:transform .16s ease}
+.tav li.drag{transition:none;position:relative;z-index:3;background:#2a2536;box-shadow:0 12px 28px #000b}
+.tav.drg{user-select:none;-webkit-user-select:none}
+.tav li.me{background:#f3e3b31a;box-shadow:inset 0 0 0 2px #f3e3b340}
+.tav .tn{flex:1 1 0;min-width:0}
+.tav .tdrag{flex:none;width:26px;min-width:26px;min-height:42px;padding:0;border:0;border-radius:10px;background:transparent;box-shadow:none;color:var(--carta);font-size:22px;line-height:1;opacity:.65;touch-action:none;cursor:grab}
+.tav li.drag .tdrag{cursor:grabbing;opacity:1}
+.tdrag-i{display:inline-block;padding:0 3px;border-radius:6px;background:#0002;font-weight:900}
+.tav .tb{flex:none;gap:3px}
+@media (max-width:370px){.tav .tn{font-size:16px}.tav .tnum{min-width:1.3em}}
+.tav .tb .bnarr{flex-direction:row;gap:5px;min-height:38px;padding:0 9px 0 5px;font:800 13px var(--ui);text-transform:none}
+.tav .tb .bnarr .ico{width:24px;height:24px;top:0}
+.tav .tb .bnarr.sure{padding:0 10px;font:800 12px var(--ui)}
+.hostp{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.hostp .chip.sure{background:var(--moon)!important;color:var(--k)!important;font-weight:800}
+/* carta a tutto schermo: "Ho visto la mia carta" sempre dentro lo schermo (il ripasso torna dopo, nella vista normale);
+   da coperta l'unica cosa da fare è toccare la carta */
+body.carta-grande #mine .ripasso{display:none}
+.cw:has(.cover:not([hidden])) .tcb button{opacity:.35;pointer-events:none}
+/* giro della carta: a metà rotazione esatta si scambiano i lati (niente scritta a specchio), più leggero sul telefono */
+.tc .in{transition:transform .5s cubic-bezier(.45,0,.55,1);will-change:transform}
+.tc .fr,.tc .bk{transition:visibility 0s .25s}
+.tc .sd *{-webkit-backface-visibility:visible;backface-visibility:visible}
+/* titolo lungo del narratore ("Notte 0 · presentazione"): i tasti vanno sotto invece di finirci sopra */
+.hud{flex-wrap:wrap;row-gap:8px}
+.hud>div:first-child{flex:1 1 0;min-width:min-content}
+.hudb{margin-left:auto}
+/* "Avvia: le carte ai giocatori" sempre a portata di dito, come nella preparazione */
+#game .godock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom));z-index:39;width:min(100%,760px);margin:0;padding:10px 14px 12px;background:#0b0912f2;border-radius:24px 24px 0 0;box-shadow:0 -10px 30px #000a;flex-wrap:nowrap}
+#game .godock>#go{order:0;flex:1 1 auto}
+#game .godock>#quit{flex:0 0 auto}
+#game:has(#go){padding-bottom:84px}
+/* ballottaggio: le istruzioni stanno sopra i riquadri */
+.vhow{margin:10px 0 8px}
+.vstato{margin:6px 0}

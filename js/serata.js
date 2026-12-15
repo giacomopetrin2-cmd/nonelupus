@@ -1,9 +1,9 @@
 // Serata di NONè Lupus: referto di ogni partita, storico e classifica "sopra le attese".
 // Metodo, formule e test: regolamento/STATISTICA.md (§5 classifica, §6 referto). Nessun accesso al DOM all'import:
 // lo usano sia l'app sia gli script in statistica/ (jsc).
-import {playGame,P0,shuffle} from './sim.js?v=107';
-import {mulberry,newState,team,answer,isBlocked} from './motore.js?v=107';
-import * as PT from './punteggio.js?v=107';
+import {playGame,P0,shuffle} from './sim.js?v=108';
+import {mulberry,newState,team,answer,isBlocked} from './motore.js?v=108';
+import * as PT from './punteggio.js?v=108';
 
 /* ---------------- punteggio ----------------
    Dal 16/12 punteggio "Bravura" (punteggio.js, regolamento/PUNTEGGIO.md §3 e §4.1): per ogni notte e giorno da vivo,
@@ -173,7 +173,7 @@ export function html(){
   ${C.map((t,k)=>`<tr><td>${k+1}</td><td>${esc(t.nome)}</td><td ${R}>${t.vittorie} su ${t.partite}</td><td ${R}>${num(t.attese)}</td><td ${R}><b>${segno(t.punti)}</b> <span class="mut sm">±${t.margine}</span></td></tr>`).join('')}
   </tbody></table>
   <p class="mut sm">Il ± è quanto vale la fortuna con queste partite: chi è dentro il margine degli altri è praticamente pari. Una serata premia soprattutto chi ha avuto le carte giuste al momento giusto.</p>
-  ${senzaNome?'<p class="sm">Alcune partite non hanno i nomi: inseriscili in “Chi è seduto dove”, altrimenti i posti non si sommano tra una partita e l’altra.</p>':''}
+  ${senzaNome?'<p class="sm">Alcune partite non hanno i nomi: il narratore li scrive in “I nomi dei giocatori”, quando prepara la partita, altrimenti i posti non si sommano tra una partita e l’altra.</p>':''}
   <details><summary>Partita per partita</summary>${P.map((g,k)=>{const S=punti(g);return `<p class="sm"><b>Partita ${k+1}</b> · ${esc(g.vincitore)}<br>${S.slice().sort((a,b)=>b.tot-a.tot).map(s=>`${esc(s.nome)} (${esc(s.ruolo)}${s.vinto?', vince':''}${s.linciato?', linciato':''}) ${segno(Math.round(s.tot))}`).join(' · ')}</p>`}).join('')}</details>
   ${bottoni()}</div>`;
 }
