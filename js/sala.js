@@ -5,8 +5,8 @@
 //   p:{k, stato:'lobby'|'formazione'|'gioco'|'fine', codice, posti:[cid] (senza narratore), esito:{t,s,chi:[nomi]}},
 //   proposte:{cid:{nome,n,l,sp,vill,t}} (combinazioni proposte dai giocatori all'host),
 //   referti:{id:referto}  → ogni telefono li unisce al proprio storico, così la classifica della serata è la stessa per tutti.
-import {apri,leggi,online} from './rete.js?v=90';
-import * as SUONO from './suono.js?v=90';
+import {apri,leggi,online} from './rete.js?v=91';
+import * as SUONO from './suono.js?v=91';
 
 const $=s=>document.querySelector(s);
 // Firebase può restituire un elenco come oggetto {0:…,1:…}: lo rileggo sempre come array
@@ -99,7 +99,7 @@ export async function fine(G,referto){if(!net||!S?.p)return;
 let offOra=0,scrittoA=0;const oraServer=()=>Date.now()+offOra;
 export const notte=(n,cosa)=>{if(!net)return;const N=S?.p?.notte,t=typeof N?.t==='number'?N.t:null;
   if(cosa==='inizia'||cosa==='iniziaUltimo'){scrittoA=Date.now();return net.set('p/notte',{n,t:{'.sv':'timestamp'},...(cosa==='iniziaUltimo'?{fine:oraServer()+45000}:{})})} // notte con un solo ruolo: una scrittura sola, così inizio e dissolvenza non si sovrascrivono
-  if(cosa==='ultimo')return net.set('p/notte/fine',Math.max(oraServer(),(t??oraServer())+45000));
+  if(cosa==='ultimo')return net.set('p/notte/fine',Math.max(oraServer()+8000,(t??oraServer())+45000)); // sfuma ~8 s dopo l'apertura dell'ultimo ruolo
   if(cosa==='riprendi'){if(typeof N?.fine==='number'&&N.fine>oraServer()+1500)return net.set('p/notte/fine',null);scrittoA=Date.now();return net.set('p/notte',{n,t:{'.sv':'timestamp'}})}
   if(cosa==='alba'&&N&&(typeof N.fine!=='number'||N.fine>oraServer()))return net.set('p/notte/fine',{'.sv':'timestamp'})};
 export const allaLobby=()=>net?.patch('p',{stato:'lobby',codice:null,posti:null,esito:null});
@@ -135,7 +135,7 @@ function disegna(){H.aggiorna?.();try{SUONO.aggiorna({codice:S?codice:null,cid,S
       <ol class="tav">${g.map((x,k)=>`<li class="${x.id===S.narr?'nr':''}"><span class="tn">${H.esc(x.nome)}${x.noTel?' '+ico('notel','senza telefono'):''}${x.id===cid?' <i>(tu)</i>':''}${x.id===S.host?' '+ico('host','host'):''}</span>${x.id===S.narr?'<span class="tg">narratore</span>':''}
         ${host?`<span class="tb"><button type="button" data-su="${k}" aria-label="Su">↑</button><button type="button" data-giu="${k}" aria-label="Giù">↓</button>${x.noTel?'':`<button type="button" data-narr="${x.id}" aria-label="Narratore" aria-pressed="${x.id===S.narr}">${ico('narratore')}</button>`}${x.id!==cid?`${x.noTel?'':`<button type="button" data-host="${x.id}" aria-label="Fallo host">${ico('host')}</button>`}<button type="button" data-via="${x.id}" aria-label="Togli">✕</button>`:''}</span>`:''}</li>`).join('')}</ol>
       ${host?`<details class="more" id="sntd"${apertoNT?' open':''}><summary class="mut sm">Qualcuno non ha il telefono, o è scarico?</summary><p class="mut sm" style="margin:6px 0">Aggiungilo qui con il nome: la sua carta la vedrà sul telefono del narratore, che glielo passa prima della notte. Se poi entra con il suo telefono e lo stesso nome, prende questo posto.</p><div class="row"><input id="snt" type="text" maxlength="16" autocomplete="off" placeholder="nome"><button type="button" id="sntok" style="flex:0 0 auto">Aggiungi ${ico('notel','senza telefono')}</button></div></details>
-      <button type="button" class="pri" id="sruoli" style="width:100%" ${prontoPerRuoli()?'':'disabled'}>${!S.narr?'Scegli prima il narratore':g.length-1<4?'Servono almeno 5 persone (4 giocatori + narratore)':`Scegli i ruoli · ${g.length-1} giocatori`}</button>`
+      <button type="button" class="pri" id="sruoli" style="width:100%;margin-top:14px" ${prontoPerRuoli()?'':'disabled'}>${!S.narr?'Scegli prima il narratore':g.length-1<4?'Servono almeno 5 persone (4 giocatori + narratore)':`Scegli i ruoli · ${g.length-1} giocatori`}</button>`
         :`<p class="cap">${nn?`Narratore: <b>${H.esc(nn)}</b>. `:''}Aspetta che l’host scelga i ruoli e avvii la partita.</p>`}
       ${props.length?`<h3 class="gh">Proposte</h3><ul class="prop">${props.map(([id,x])=>`<li><div><b>${H.esc(x.nome)}</b> propone: ${H.titolo(x.l,x.sp)}<div class="mut sm">${x.n} giocatori${x.vill!=null?` · villaggio ${x.vill}%`:''}${x.n!==g.length-1?' · <b>numero diverso dal tavolo</b>':''}</div></div>${host?`<button type="button" data-usa="${id}">Usa</button>`:id===cid?`<button type="button" data-ritira="${id}">Ritira</button>`:''}</li>`).join('')}</ul>`:''}
       ${!host?`<button type="button" id="sprova" style="width:100%;margin-top:8px">Prova le combinazioni e proponi</button>`:''}`;
