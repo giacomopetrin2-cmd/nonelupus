@@ -215,3 +215,7 @@ label{font-weight:700;color:var(--mut2)}
 .vch.on{background:var(--osso);color:var(--nero)}
 .vch.ghost{transform:translate(-50%,-50%)}
 .vrest{font-size:12px;padding:6px 8px;margin-top:auto}
+.vord{margin:8px 0;padding:8px 10px;border-radius:14px;background:#00000033}
+.vseq{display:flex;flex-wrap:wrap;gap:4px 10px;margin:4px 0 2px;font-weight:800;font-size:14px}
+.vseq .vdead{opacity:.55}
+.vch small{opacity:.7;font-weight:700}

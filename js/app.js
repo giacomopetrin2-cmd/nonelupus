@@ -1,9 +1,9 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=72';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=72';
-import * as SER from './serata.js?v=72';
-import * as VAL from './valutazione.js?v=72';
-import * as SALA from './sala.js?v=72'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=73';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=73';
+import * as SER from './serata.js?v=73';
+import * as VAL from './valutazione.js?v=73';
+import * as SALA from './sala.js?v=73'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -319,28 +319,38 @@ function drawDay(){const V=G.vote||(G.vote={stage:'talk',cand:[],ties:0});
   if(V.stage==='talk')body=`<div class="box step"><h3>Discussione</h3>${clockBox('Tempo per parlare',(G.tmin||4)*60)}
     <div class="nav2"><button type="button" class="pri" id="tovote">Si vota →</button></div></div>`+board([]);
   else if(V.stage==='nom')body=`<div class="box step"><div class="stp"><div class="tok" id="tok" style="--tc:#3a2a1a"><span>✋</span></div><div><h3>Prima votazione</h3><div class="mut">Votano <b>tutti, anche i morti</b> (i morti non parlano).${may} Tocca (o trascina la mano su) chi va al ballottaggio: di solito i due più votati.</div></div>${G.alive.some(x=>!x)?'<div class="say">“Chiudete tutti gli occhi: votano prima i morti. Ora aprite gli occhi: si va ai voti.”</div>':'<div class="say">“Si va ai voti.”</div>'}</div>
-    <div class="nav2"><button type="button" id="nolynch">Nessuno</button><button type="button" class="pri" id="toball" ${V.cand.length>=2?'':'disabled'}>Ballottaggio (${V.cand.length}) →</button></div>
+    ${ordBox('nom')}<div class="nav2"><button type="button" id="nolynch">Nessuno</button><button type="button" class="pri" id="toball" ${V.cand.length>=2?'':'disabled'}>Ballottaggio (${V.cand.length}) →</button></div>
     ${V.cand.length===1?`<div class="nav2"><button type="button" class="red" id="direct">Linciato subito ${nm(V.cand[0])}</button></div>`:''}</div>`+board(V.cand);
   else body=`<div class="box step"><div class="stp"><div class="tok" id="tok" style="--tc:#3a2a1a"><img src="img/linciato.webp" alt="" style="object-position:54% 34%;transform:scale(2.6);transform-origin:54% 34%" onerror="this.outerHTML='<span>🪢</span>'"></div><div><h3>Ballottaggio${V.ties?` · parità ${V.ties} di 3`:''}</h3><div class="mut">Tra ${V.cand.map(nm).join(' e ')}. Ognuno si difende, poi votano <b>solo i vivi</b>.${may}${V.ties>=1?' Ricorda: alla terza parità vincono i Lupi.':''} ${V.skipV?' Trascina la forca sul linciato, oppure toccalo.':''}</div></div></div>
     ${clockBox('Difesa',30)}${V.skipV?'':votePanel(V)}
     <div class="nav2"><button type="button" id="tie">Parità ⚖️</button><button type="button" class="red" id="lynch" ${G.lynch!=null?'':'disabled'}>Linciato${G.lynch!=null?' '+nm(G.lynch):''}</button></div><div class="nav2"><button type="button" id="backnom">← Torna alla prima votazione</button></div></div>`+board(G.lynch!=null?[G.lynch]:[],{dim:V.cand});
   $('#game').innerHTML=hud(`Giorno ${G.night}`,V.stage==='talk'?'Discussione':V.stage==='nom'?'Prima votazione':'Ballottaggio')+succBox()+body+log()}
 /* voti al ballottaggio: il narratore mette ogni votante (vivo, non candidato) su uno dei due riquadri; il sindaco vale doppio */
-const votanti=V=>G.alive.map((a,i)=>a&&!V.cand.includes(i)?i:-1).filter(i=>i>=0);
+/* ordine di voto (Cerbero): prima votazione da destra a sinistra, ballottaggio da sinistra a destra.
+   Verso: -1 = numeri di posto decrescenti, +1 = crescenti (il narratore lo può invertire). Si parte dal giocatore dopo il sindaco, che così vota per ultimo;
+   senza sindaco dal posto 1. Il narratore può spostare l'inizio. Il regolamento non dice da chi si parte: è una scelta da confermare. */
+const vDir=st=>(G.vdir||{nom:-1,ball:1})[st];
+function seq(st){const V=G.vote,n=G.n||G.alive.length,d=vDir(st),dentro=i=>st==='ball'?G.alive[i]&&!V.cand.includes(i):true;
+  let s=V.st?.[st];if(s==null)s=G.mayor!=null&&G.alive[G.mayor]?(G.mayor+d+n)%n:0;
+  const out=[];for(let k=0;k<n;k++){const i=((s+d*k)%n+n)%n;if(dentro(i))out.push(i)}return out}
+const votanti=V=>seq('ball');
+function ordBox(st){const q=seq(st),d=vDir(st);if(!q.length)return '';
+  return `<div class="vord"><span class="mut sm">Ordine di voto · ${d<0?'da destra a sinistra (posti a scendere)':'da sinistra a destra (posti a salire)'}</span><div class="vseq">${q.map((i,k)=>`<span${G.alive[i]?'':' class="vdead"'}>${k+1}. ${esc(G.names[i]?.trim()||'n. '+(i+1))}</span>`).join(' ')}</div>
+  <div class="nav2"><button type="button" data-vst="${st}">Inizia dal prossimo</button><button type="button" data-vdir="${st}">Inverti il verso</button></div></div>`}
 const peso=i=>G.mayor===i&&G.alive[i]?2:1;
 function conta(V){const c={};for(const x of V.cand)c[x]=0;for(const [v,j] of Object.entries(V.v||{}))if(j in c)c[j]+=peso(+v);return c}
 function votePanel(V){if(V.cand.length!==2)return '';const vv=V.v||(V.v={}),c=conta(V),vot=votanti(V),liberi=vot.filter(i=>vv[i]==null),fatto=!liberi.length;
-  const chip=i=>`<button type="button" class="vch${V.sel===i?' on':''}" data-vc="${i}">${esc(G.names[i]?.trim()||'n. '+(i+1))}${peso(i)>1?' 🎖️×2':''}</button>`;
+  const chip=i=>`<button type="button" class="vch${V.sel===i?' on':''}" data-vc="${i}"><small>${vot.indexOf(i)+1}.</small> ${esc(G.names[i]?.trim()||'n. '+(i+1))}${peso(i)>1?' 🎖️×2':''}</button>`;
   const [a,b]=V.cand,esito=fatto?(c[a]===c[b]?'Parità: tocca “Parità ⚖️”.':`Più voti a ${nm(c[a]>c[b]?a:b)}: confermalo sotto.`):`Mancano ${liberi.length} ${liberi.length===1?'votante':'votanti'}.`;
-  return `<div class="vball">${V.cand.map(x=>`<div class="vbox${V.sel!=null?' tgt':''}" data-vb="${x}"><div class="vhd"><b>${nm(x)}</b><span class="vn">${c[x]}</span></div><div class="vls">${vot.filter(i=>vv[i]===x).map(chip).join('')}</div>${liberi.length?`<button type="button" class="vrest" data-vrest="${x}">Tutti i restanti qui</button>`:''}</div>`).join('')}</div>
+  return `${ordBox('ball')}<div class="vball">${V.cand.map(x=>`<div class="vbox${V.sel!=null?' tgt':''}" data-vb="${x}"><div class="vhd"><b>${nm(x)}</b><span class="vn">${c[x]}</span></div><div class="vls">${vot.filter(i=>vv[i]===x).map(chip).join('')}</div>${liberi.length?`<button type="button" class="vrest" data-vrest="${x}">Tutti i restanti qui</button>`:''}</div>`).join('')}</div>
   <div class="vpool">${liberi.length?liberi.map(chip).join(''):'<span class="mut sm">Tutti hanno votato.</span>'}</div>
   <p class="mut sm" style="margin:6px 0">Trascina ogni votante sul riquadro di chi ha votato, oppure tocca il votante e poi il riquadro. Tocca un voto già messo per toglierlo. I candidati non votano. ${esito}</p>
   <div class="nav2"><button type="button" id="vskip">Salta i voti</button>${Object.keys(vv).length?'<button type="button" id="vclr">Azzera i voti</button>':''}</div>`}
 function vSet(V,i,j){const vv=V.v||(V.v={});if(j==null)delete vv[i];else vv[i]=j;V.sel=null;
   const c=conta(V),[a,b]=V.cand;if(!votanti(V).some(x=>vv[x]==null))G.lynch=c[a]===c[b]?null:(c[a]>c[b]?a:b);draw()}
 /* registra nel referto i voti del giro in corso (giro = numero di parità già fatte quel giorno) */
-function vSalva(V){if(V.skipV||V.cand.length!==2)return;const vv=V.v||{},t='G'+G.night;
-  for(const [v,j] of Object.entries(vv))if(V.cand.includes(j)&&G.alive[+v])SER.voto(G,{t,k:'voto',fase:'ball',giro:V.ties,i:+v,j})}
+function vSalva(V){if(V.skipV||V.cand.length!==2)return;const vv=V.v||{},t='G'+G.night,q=seq('ball');
+  for(const [v,j] of Object.entries(vv))if(V.cand.includes(j)&&G.alive[+v])SER.voto(G,{t,k:'voto',fase:'ball',giro:V.ties,i:+v,j,ord:q.indexOf(+v)})}
 function drawRosicone(){const sel=G.rosicone!=null?[G.rosicone]:[];
   $('#game').innerHTML=hud(`Giorno ${G.night}`,'Il Rosicone si vendica')+`<div class="box step"><div class="stp"><div class="tok" id="tok" style="--tc:${TC.v}">${art(RB.rosicone)}</div><div><h3>Il Rosicone non ci sta!</h3><div class="mut">${nm(G.rosLinciato)} è il Rosicone: non muore. Chiedigli chi deve morire al posto suo (vale una volta sola). Annuncia solo chi muore.</div></div></div>
   <div class="nav2"><button type="button" id="nores">Non sceglie: muore lui</button><button type="button" class="red" id="res" ${sel.length?'':'disabled'}>Conferma</button></div></div>`+board(sel)+log()}
@@ -424,6 +434,8 @@ $('#game').addEventListener('click',async ev=>{const b=ev.target.closest('button
     clock={left:0,run:false,t:null,end:0,secs:0};return draw()}
   if(b.dataset.vc!=null){const V=G.vote,i=+b.dataset.vc;if(V.v?.[i]!=null&&V.sel==null)return vSet(V,i,null);V.sel=V.sel===i?null:i;return draw()}
   if(b.dataset.vrest!=null){const V=G.vote,j=+b.dataset.vrest;for(const i of votanti(V))if(V.v[i]==null)V.v[i]=j;return vSet(V,-1,null)}
+  if(b.dataset.vst){const st=b.dataset.vst,q=seq(st),V=G.vote;(V.st||(V.st={}))[st]=q.length>1?q[1]:q[0];return draw()}
+  if(b.dataset.vdir){const st=b.dataset.vdir;G.vdir={nom:vDir('nom'),ball:vDir('ball')};G.vdir[st]=-G.vdir[st];return draw()}
   if(b.id==='vskip'){G.vote.skipV=true;G.vote.v={};return draw()}
   if(b.id==='vclr'){G.vote.v={};G.vote.sel=null;G.lynch=null;return draw()}
   if(b.id==='nolynch'){G.log.push(`Giorno ${G.night}: nessun linciato`);return endDay(null)}

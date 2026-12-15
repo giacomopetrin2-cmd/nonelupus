@@ -3,7 +3,7 @@
 // Il laboratorio (statistica/punteggio-core.mjs) importa da qui: c'è una sola copia del calcolo.
 // Idea: per ogni OCCASIONE avuta (notte o giorno da vivo) si confronta quello che è successo con quello che succede
 // in media a quel ruolo in quella situazione, in partite simulate con giocatori tutti uguali (i "tassi").
-import {newState,team} from './motore.js?v=72';
+import {newState,team} from './motore.js?v=73';
 // lato di un giocatore per la vittoria: villaggio / lupi / bassotto / il proprio ruolo (solitari)
 const LATI=new Map();
 export function lati(ruoli){const k=ruoli.join();let v=LATI.get(k);if(!v){const S=newState(ruoli);S.night=2; // night=2: il Vampiro non conta (ruolo raro)
@@ -75,7 +75,7 @@ export function occasioni(g,P=PUNTI){
         const linc=E.find(e=>e.k==='morte'&&e.c==='linciaggio'),vinto=OPZ.duello&&cand.has(i)&&linc&&linc.i!==i&&L[linc.i]!==L[i]; // duello vinto contro un avversario
         o.push({i,tipo:'bal',key:kk,obs:cand.has(i)&&!vinto?1:0});
         const mie=G.filter(x=>x.t===t&&x.attore===i);if(mie.length||ro==='rosicone')o.push({i,tipo:'az',key:`${ro}|G`,obs:mie.reduce((a,x)=>a+pt(x),0)})}
-      for(const x of VB.filter(x=>x.t===t&&x.conta))o.push({i:x.i,tipo:'vb',key:`${g.ruoli[x.i]}|${Math.min(nA,12)}`,obs:x.obs});
+      for(const x of VB.filter(x=>x.t===t&&x.conta))o.push({i:x.i,tipo:'vb',key:`${g.ruoli[x.i]}|${Math.min(nA,12)}`,obs:x.rel});
       // prima votazione (versione E, oggi non usata: peso 0): stesse regole, solo i vivi del villaggio
       for(const e of E){if(e.k!=='voto'||e.fase!=='nom'||!alive[e.i]||!buono(e.i))continue;const cj=bersaglio(e.j);
         if(cj!==0)o.push({i:e.i,tipo:'vn',key:`${g.ruoli[e.i]}|${Math.min(nA,12)}`,obs:cj>0?1:0})}}
@@ -88,11 +88,16 @@ const parteBersaglio=(g,L,j)=>L[j]==='lupi'||NEMICI_SOLI.has(g.ruoli[j])?1:L[j]=
 /** voti al ballottaggio di un referto, con il motivo quando non contano (16/12).
  * Contano solo i voti dei vivi del villaggio nell'ultimo ballottaggio del giorno (il narratore può tornare indietro),
  * e solo se il duello è tra un nemico del villaggio e un innocente (o il Matto). obs: +1 giusto, −1 sbagliato.
- * [{t,giro,i,j,altro,conta,motivo,obs}] */
+ * Voto RELATIVO (scelta di Giacomo, 16/12): rel = obs − media degli obs dei voti che contano nello stesso giro.
+ *   Se votate tutti uguale nessuno prende niente: conta aver visto giusto quando altri sbagliavano (e viceversa).
+ * Ordine di voto (se il narratore lo segna, campo ord del voto): chi vota quando il risultato del giro è già deciso
+ *   non conta ("il risultato era già deciso"); il voto che lo chiude ha chiude:true.
+ * [{t,giro,i,j,altro,conta,motivo,obs,rel,ord,chiude}] */
+const peso=(g,i)=>i===g.sindaco?2:1;
 export function votiBallottaggio(g){
   const n=g.ruoli.length,L=lati(g.ruoli),alive=Array(n).fill(true),out=[];
   for(const [t,E] of fasi(g)){
-    if(t[0]==='G'){const ib=E.map(e=>e.k).lastIndexOf('ballottaggio'),cand=ib>=0?E[ib].cand:null;
+    if(t[0]==='G'){const ib=E.map(e=>e.k).lastIndexOf('ballottaggio'),cand=ib>=0?E[ib].cand:null,giorno=[];
       if(cand?.length===2)for(const e of E.slice(ib+1)){if(e.k!=='voto'||e.fase!=='ball'||!cand.includes(e.j))continue;
         const i=e.i,altro=cand[0]===e.j?cand[1]:cand[0],cj=parteBersaglio(g,L,e.j),ca=parteBersaglio(g,L,altro);let motivo=null;
         if(!alive[i])motivo='eri morto';
@@ -101,13 +106,20 @@ export function votiBallottaggio(g){
         else if(L[i]!=='villaggio')motivo='hai un obiettivo tuo';
         else if(cj===0||ca===0)motivo='un candidato ha una parte incerta';
         else if(cj===ca)motivo='candidati della stessa parte';
-        out.push({t,giro:e.giro??0,i,j:e.j,altro,conta:!motivo,motivo,obs:motivo?0:cj>0?1:-1})}}
+        giorno.push({t,giro:e.giro??0,i,j:e.j,altro,conta:!motivo,motivo,obs:motivo?0:cj>0?1:-1,rel:0,...(Number.isFinite(e.ord)?{ord:e.ord}:{})})}
+      const giri={};for(const x of giorno)(giri[x.giro]||(giri[x.giro]=[])).push(x);
+      for(const G of Object.values(giri)){
+        if(G.every(x=>Number.isFinite(x.ord))){const S=G.slice().sort((a,b)=>a.ord-b.ord),c={};let resto=S.reduce((a,x)=>a+peso(g,x.i),0),chiuso=false;
+          for(const x of S){if(chiuso){if(x.conta){x.conta=false;x.motivo='il risultato era già deciso';x.obs=0}continue}
+            c[x.j]=(c[x.j]||0)+peso(g,x.i);resto-=peso(g,x.i);const [a,b]=cand.map(k=>c[k]||0);if(Math.abs(a-b)>resto){chiuso=true;x.chiude=true}}}
+        const V=G.filter(x=>x.conta),m=V.length?V.reduce((a,x)=>a+x.obs,0)/V.length:0;for(const x of V)x.rel=x.obs-m}
+      out.push(...giorno)}
     for(const e of E){if(e.k==='morte')alive[e.i]=false;if(e.k==='resurrezione')alive[e.i]=true}}
   return out}
-/** punti di ogni voto al ballottaggio che conta: 10·peso·(giusto − atteso per il ruolo in quella situazione) */
+/** punti di ogni voto al ballottaggio che conta: 10·peso·(voto relativo − atteso per il ruolo in quella situazione) */
 export function puntiVoti(g,A,W=PESI_BRAVURA){
   const nA={};{const n=g.ruoli.length,alive=Array(n).fill(true);for(const [t,E] of fasi(g)){nA[t]=alive.filter(Boolean).length;for(const e of E){if(e.k==='morte')alive[e.i]=false;if(e.k==='resurrezione')alive[e.i]=true}}}
-  return votiBallottaggio(g).map(x=>x.conta?{...x,punti:10*W.vb*(x.obs-tasso(A,{tipo:'vb',key:`${g.ruoli[x.i]}|${Math.min(nA[x.t],12)}`}))}:{...x,punti:0})}
+  return votiBallottaggio(g).map(x=>x.conta?{...x,punti:10*W.vb*(x.rel-tasso(A,{tipo:'vb',key:`${g.ruoli[x.i]}|${Math.min(nA[x.t],12)}`}))}:{...x,punti:0})}
 /** tassi attesi per occasione, da partite simulate con giocatori uguali (per formazione) */
 export function nuoviTassi(){return {k:{},r:{},vin:{}}}
 export function imparaTassi(A,g,P=PUNTI){
@@ -152,14 +164,18 @@ export function legami(referti){const D={},vis={},nm=(g,i)=>{const x=(g.nomi?.[i
     out[vis[a]]={nemesi:ne&&ne[1].danni>=2?{nome:vis[ne[0]],volte:ne[1].danni}:null,custode:cu&&cu[1].aiuti>=1?{nome:vis[cu[0]],volte:cu[1].aiuti}:null}}
   return out}
 
-/** voti decisivi: nell'ultimo giro del ballottaggio che ha linciato un nemico del villaggio, i voti giusti senza i quali
-    il linciaggio non sarebbe passato (il sindaco vale doppio). PV = puntiVoti(g,…). Restituisce gli elementi di PV. */
-export function votiDecisivi(g,PV){const out=[];
+/** voti decisivi per un linciaggio di un nemico del villaggio, nell'ultimo giro del ballottaggio (il sindaco vale doppio).
+    Con l'ordine di voto: il voto giusto che ha chiuso il risultato. Senza: i voti giusti senza i quali il linciaggio non
+    sarebbe passato. PV = puntiVoti(g,…); restituisce gli elementi di PV. */
+export function votiDecisivi(g,PV,giusti=true){const out=[],ok=x=>x.conta&&(giusti?x.obs>0:x.obs<0);
   for(const m of (g.eventi||[]).filter(e=>e.k==='morte'&&e.c==='linciaggio')){const del=PV.filter(x=>x.t===m.t);if(!del.length)continue;
-    const giro=Math.max(...del.map(x=>x.giro)),ult=del.filter(x=>x.giro===giro),w=i=>i===g.sindaco?2:1;
+    const giro=Math.max(...del.map(x=>x.giro)),ult=del.filter(x=>x.giro===giro),w=i=>peso(g,i);
+    if(ult.some(x=>x.chiude)){for(const x of ult)if(x.chiude&&ok(x)&&x.j===m.i)out.push(x);continue}
     const pro=ult.filter(x=>x.j===m.i).reduce((a,x)=>a+w(x.i),0),contro=ult.filter(x=>x.j!==m.i).reduce((a,x)=>a+w(x.i),0);
-    for(const x of ult)if(x.conta&&x.obs>0&&x.j===m.i&&pro-w(x.i)<=contro)out.push(x)}
+    for(const x of ult)if(ok(x)&&x.j===m.i&&pro-w(x.i)<=contro)out.push(x)}
   return out}
+/** voti fatali (errori gravi): come i decisivi, ma hanno mandato al rogo un innocente (o il Matto) al posto di un nemico del villaggio */
+export const votiFatali=(g,PV)=>votiDecisivi(g,PV,false);
 /** nomi delle giocate per lo schermo */
 export const NOME_GIOCATA={trova:'trova un cattivo',giustiziere:'colpo del Giustiziere',salva:'salva dai Lupi',inganna:'inganna il Veggente',wendigo:'il Wendigo indovina',
   boia:'il Boia indovina','boia-errore':'il Boia sbaglia',rosicone:'vendetta del Rosicone',resuscita:'resuscita',cavnero:'il Cavaliere Nero colpisce'};

@@ -1,16 +1,16 @@
 // Serata di NONè Lupus: referto di ogni partita, storico e classifica "sopra le attese".
 // Metodo, formule e test: regolamento/STATISTICA.md (§5 classifica, §6 referto). Nessun accesso al DOM all'import:
 // lo usano sia l'app sia gli script in statistica/ (jsc).
-import {playGame,P0,shuffle} from './sim.js?v=72';
-import {mulberry,newState,team,answer,isBlocked} from './motore.js?v=72';
-import * as PT from './punteggio.js?v=72';
+import {playGame,P0,shuffle} from './sim.js?v=73';
+import {mulberry,newState,team,answer,isBlocked} from './motore.js?v=73';
+import * as PT from './punteggio.js?v=73';
 
 /* ---------------- punteggio ----------------
    Dal 16/12 punteggio "Bravura" (punteggio.js, regolamento/PUNTEGGIO.md §3 e §4.1): per ogni notte e giorno da vivo,
    quello che hai fatto meno quello che fa in media il tuo ruolo in quella situazione. Squadra (vittoria − attesa) ×10,
-   Giocate (punti fissi per giocata), Linciaggi ×5, Voto al ballottaggio ×10 (solo se il narratore ha segnato i voti). */
+   Giocate (punti fissi per giocata), Linciaggi ×5, Voto al ballottaggio relativo ×10 (solo se il narratore ha segnato i voti: conta aver visto giusto quando altri sbagliavano). */
 export const PESI=PT.PESI_BRAVURA;
-export const SD_PARTITA=12;  // dev. std. dei punti di una partita con giocatori uguali, con i voti (statistica/punteggio-lab.mjs: 9,6 senza voti)
+export const SD_PARTITA=10;  // dev. std. dei punti di una partita con giocatori uguali, con il voto relativo (statistica/punteggio-lab.mjs, scala_16dic_con_voti; 9,6 senza voti)
 const RUNS_ATTESE=10000; // con 3.000 e un solo seme l'errore Monte Carlo spostava fino a ±0,4 punti (STATISTICA.md §5.3)
 
 const squadra=(ruoli,i)=>team(newState(ruoli),i);
@@ -28,7 +28,7 @@ export function misure(g,i){
 }
 /** attese per una formazione: medie per ruolo su partite simulate con giocatori tutti uguali (in memoria e nel telefono) */
 const mem=new Map();
-const chiave=ruoli=>'v9|'+ruoli.slice().sort().join(','); // v9: con i tassi del punteggio Bravura (v8: matematica identica su ogni telefono e un seme per partita)
+const chiave=ruoli=>'v10|'+ruoli.slice().sort().join(','); // v10: voto relativo nei tassi; v9: con i tassi del punteggio Bravura (v8: matematica identica su ogni telefono e un seme per partita)
 const P_SIM={...P0,voti:true}; // registra azioni notturne e voti al ballottaggio: servono ai tassi (stesse estrazioni casuali di P0)
 const memT=new Map();
 function calcolo(ruoli,runs,p,seed){ // simulazione a pezzi: step(n) avanza di n partite, fine() salva le medie
@@ -78,14 +78,14 @@ const r2=x=>+x.toFixed(2);
 /** punti di ogni giocatore in una partita (Bravura). Si usano i ruoli di partenza.
     tot = squadra + tu; tu = giocate + linciaggi + voti. momenti = giocate fatte; voti = dettaglio dei voti al ballottaggio. */
 export function punti(g,A=attesePartita(g),T=tassiPartita(g)){
-  const B=PT.puntiBravura(g,T),PV=PT.puntiVoti(g,T),G=PT.giocate(g),dec=new Set(PT.votiDecisivi(g,PV));
+  const B=PT.puntiBravura(g,T),PV=PT.puntiVoti(g,T),G=PT.giocate(g),dec=new Set(PT.votiDecisivi(g,PV)),fat=new Set(PT.votiFatali(g,PV));
   return g.ruoli.map((ro,i)=>{const b=B[i],c=b.c,e=A[ro]||{pVince:0},lin=g.eventi.some(x=>x.k==='morte'&&x.i===i&&x.c==='linciaggio')?1:0;
     const mieiV=PV.filter(x=>x.i===i),contati=mieiV.filter(x=>x.conta);
     return {i,nome:nomeDi(g,i),ruolo:ro,vinto:b.vinto,attesa:+e.pVince.toFixed(3),linciato:lin,
       squadra:r2(b.squadra),giocate:r2(10*PESI.az*c.az),linciaggi:r2(10*(PESI.lin*c.lin+PESI.bal*c.bal)),voti:r2(10*(PESI.vb*c.vb+PESI.vn*c.vn)),
       votiGiusti:contati.filter(x=>x.obs>0).length,votiContati:contati.length,tu:r2(b.tu),tot:r2(b.tot),
       momenti:G.filter(x=>x.attore===i).map(x=>({t:x.t,cosa:x.cosa,nome:PT.NOME_GIOCATA[x.cosa]||x.cosa,su:x.bersaglio,punti:r2(10*PESI.az*(PT.PUNTI[PT.chiaveGioc(g,x)]??0))})),
-      votiDett:mieiV.map(x=>x.conta?{t:x.t,giro:x.giro,su:x.j,contro:x.altro,giusto:x.obs>0,punti:r2(x.punti),decisivo:dec.has(x)}:{t:x.t,giro:x.giro,su:x.j,contro:x.altro,conta:false,perche:x.motivo})}});
+      votiDett:mieiV.map(x=>x.conta?{t:x.t,giro:x.giro,su:x.j,contro:x.altro,giusto:x.obs>0,punti:r2(x.punti),decisivo:dec.has(x),fatale:fat.has(x),...(x.chiude?{chiude:true}:{})}:{t:x.t,giro:x.giro,su:x.j,contro:x.altro,conta:false,perche:x.motivo})}});
 }
 const nomeDi=(g,i)=>(g.nomi?.[i]||'').trim()||`n. ${i+1}`;
 /** classifica di più partite: somma dei punti per nome (senza distinzione di maiuscole) */
