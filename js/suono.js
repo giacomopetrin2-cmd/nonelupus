@@ -42,7 +42,6 @@ export function gesto() {
   if (!provato) { // la prima volta un ululato breve: conferma che il telefono suona e permette di regolare il volume
     provato = true; el.loop = false; el.src = PROVA; el.play().catch(() => {});
     el.onended = () => { el.onended = null; avviaFlusso(hls) };
-    api.toast?.('Suoni della notte attivi: tieni il volume a metà. Puoi bloccare il telefono.');
   } else avviaFlusso(hls);
   metaSchermataBlocco();
 }

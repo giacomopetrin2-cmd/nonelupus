@@ -5,8 +5,8 @@
 //   p:{k, stato:'lobby'|'formazione'|'gioco'|'fine', codice, posti:[cid] (senza narratore), esito:{t,s,chi:[nomi]}},
 //   proposte:{cid:{nome,n,l,sp,vill,t}} (combinazioni proposte dai giocatori all'host),
 //   referti:{id:referto}  → ogni telefono li unisce al proprio storico, così la classifica della serata è la stessa per tutti.
-import {apri,leggi,online} from './rete.js?v=88';
-import * as SUONO from './suono.js?v=88';
+import {apri,leggi,online} from './rete.js?v=89';
+import * as SUONO from './suono.js?v=89';
 
 const $=s=>document.querySelector(s);
 // Firebase può restituire un elenco come oggetto {0:…,1:…}: lo rileggo sempre come array
@@ -94,10 +94,11 @@ export async function fine(G,referto){if(!net||!S?.p)return;
 /** dal narratore: inizio (n = numero della notte) e fine (null) della notte, per i suoni su tutti i telefoni */
 /** dal narratore, per i suoni della notte (il server del flusso legge p/notte = {n, t, fine}).
  *  inizia: cala la notte · ultimo: si apre l'ultimo ruolo, il bosco sfuma (ma dura almeno 45 s) ·
+ *  iniziaUltimo: cala la notte direttamente sull'ultimo ruolo (o si torna alla notte dall'alba) ·
  *  riprendi: si torna indietro dall'ultimo ruolo · alba: la notte è finita (se non stava già sfumando) */
 let offOra=0,scrittoA=0;const oraServer=()=>Date.now()+offOra;
 export const notte=(n,cosa)=>{if(!net)return;const N=S?.p?.notte,t=typeof N?.t==='number'?N.t:null;
-  if(cosa==='inizia'){scrittoA=Date.now();return net.set('p/notte',{n,t:{'.sv':'timestamp'}})}
+  if(cosa==='inizia'||cosa==='iniziaUltimo'){scrittoA=Date.now();return net.set('p/notte',{n,t:{'.sv':'timestamp'},...(cosa==='iniziaUltimo'?{fine:oraServer()+45000}:{})})} // notte con un solo ruolo: una scrittura sola, così inizio e dissolvenza non si sovrascrivono
   if(cosa==='ultimo')return net.set('p/notte/fine',Math.max(oraServer(),(t??oraServer())+45000));
   if(cosa==='riprendi'){if(typeof N?.fine==='number'&&N.fine>oraServer()+1500)return net.set('p/notte/fine',null);scrittoA=Date.now();return net.set('p/notte',{n,t:{'.sv':'timestamp'}})}
   if(cosa==='alba'&&N&&(typeof N.fine!=='number'||N.fine>oraServer()))return net.set('p/notte/fine',{'.sv':'timestamp'})};
@@ -150,7 +151,7 @@ function disegna(){H.aggiorna?.();try{SUONO.aggiorna({codice:S?codice:null,cid,S
       ${host?'<button type="button" class="pri" id="slobby" style="width:100%;margin-top:12px">Torna al tavolo per la prossima</button>':'<p class="cap">L’host vi riporta al tavolo per la prossima partita.</p>'}`;
   }
   el.innerHTML=`<div class="box">${testa}${corpo}
-    <div class="nav2" style="margin-top:12px"><button type="button" id="sclass">${ico('classifica')} Classifica della serata</button><button type="button" id="sesci">Esci</button></div>
+    <div class="nav2" style="margin-top:12px"><button type="button" id="sclass">${ico('classifica')} Classifica</button><button type="button" id="sesci">Esci</button></div>
     <div id="sclbox"></div></div>`;
   const on=(s,f)=>{const b=$(s);if(b)b.onclick=f};
   on('#sinv',()=>{const u=linkSerata(codice);if(navigator.share)navigator.share({title:'NONè Lupus',text:'Entra nella serata '+codice,url:u}).catch(()=>{});else navigator.clipboard?.writeText(u).then(()=>H.toast('Link copiato'))});
