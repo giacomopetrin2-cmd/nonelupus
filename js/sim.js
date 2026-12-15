@@ -3,7 +3,7 @@
 // Ogni partita simulata produce un "referto" con lo stesso schema che l'app dovrebbe salvare (vedi regolamento/STATISTICA.md §6),
 // così classifica e analisi funzionano allo stesso modo su partite simulate e partite vere.
 // Usato dall'app (schermata Serata) e dagli script in statistica/ (jsc -m statistica/<script>.mjs).
-import {AZ,newState,steps,dawn,winCheck,answer,aliveHolders,holders,team,mulberry,eff} from './motore.js?v=71';
+import {AZ,newState,steps,dawn,winCheck,answer,aliveHolders,holders,team,mulberry,eff} from './motore.js?v=72';
 
 /* Parametri del comportamento. Quelli marcati [calibrato] si stimano sulle partite del Cerbero (calibra.mjs);
    gli altri sono ipotesi dichiarate, con analisi di sensibilità. */
@@ -62,7 +62,7 @@ export function playGame(roles,p=P0,r=Math.random){ // p.bias[i]: bravura del gi
   const seerKnow={};                   // risposte avute dal Veggente
   let claim=null,counter=null;         // Veggente dichiarato, finto Veggente
   const strega={};                     // ruoli scoperti dalla Strega, passati ai Lupi
-  const ev=[];let w=null,night=1,stalls=0,giustUsato=false;
+  const ev=[],hist=p.voti?[]:null;let w=null,night=1,stalls=0,giustUsato=false; // p.voti: registra anche azioni notturne (hist) e voti al ballottaggio, per il punteggio (punteggio.js); nessuna estrazione in più
   const mayor=pick(alive(S),r);S.mayor=mayor;
   const wolfSide=i=>S.role[i]==='lupo'||(team(S,i)==='l'&&S.role[i]!=='lupo'); // i Lupi vedono l'alleato (regola Cerbero)
   const say=(i,j,ok,K=p.trust)=>{z[j]+=(ok?1:-1)*K};
@@ -70,6 +70,7 @@ export function playGame(roles,p=P0,r=Math.random){ // p.bias[i]: bravura del gi
   for(;night<=p.maxNights&&!w;night++){
     S.night=night;S.act={};S.forced=null;
     for(const st of steps(S)){if(st.fake)continue;act(S,st.id)}
+    if(hist)hist.push({night,act:JSON.parse(JSON.stringify(S.act))});
     const D=dawn(S);D.apply(S);
     if(p.regole==='cerbero'&&!giustUsato){const g=aliveHolders(S,'giustiziere')[0];
       if(g!=null&&r()<(S.night===1?p.pSparo1:p.pSparo)){giustUsato=true;const t=softPick(alive(S).filter(j=>j!==g&&!D.deaths.some(d=>d.i===j)),j=>p.beta*z[j],r);
@@ -100,7 +101,7 @@ export function playGame(roles,p=P0,r=Math.random){ // p.bias[i]: bravura del gi
       w=winCheck(S,L)}
   }
   if(!w)w={id:'nessuno',who:[]};
-  return {n,ruoli:S.base.slice(),sindaco:mayor,vincitore:w.id,vincenti:w.who||[],notti:Math.min(night,p.maxNights),eventi:ev};
+  return {n,ruoli:S.base.slice(),sindaco:mayor,vincitore:w.id,vincenti:w.who||[],notti:Math.min(night,p.maxNights),eventi:ev,...(hist?{hist}:{})};
 
   function vote(S,al){
     const voters1=p.deadVote?al.concat(dead(S)):al;
@@ -122,7 +123,7 @@ export function playGame(roles,p=P0,r=Math.random){ // p.bias[i]: bravura del gi
         if(cand.includes(v))c=cand[0]===v?1:0;
         else if(isWolf(S,v)){const a=wolfSide(cand[0]),b=wolfSide(cand[1]);c=a&&!b?1:b&&!a?0:(z[cand[0]]>z[cand[1]]?0:1)}
         else{const x=(1+p.convergi*k)*(p.beta*(z[cand[0]]-z[cand[1]])+priv(v,cand[0],false)-priv(v,cand[1],false));c=r()<1/(1+dexp(-x))?0:1}
-        s[c]+=wgt}
+        s[c]+=wgt;if(p.voti&&!cand.includes(v))ev.push({t:'G'+S.night,k:'voto',fase:'ball',giro:k,i:v,j:cand[c]})}
       if(s[0]!==s[1])return cand[s[0]>s[1]?0:1];
       ev.push({t:'G'+S.night,k:'parità'})}
     return 'stallo';

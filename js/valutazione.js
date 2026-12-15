@@ -2,7 +2,7 @@
 // I punteggi vengono da serata.js (punti sopra le attese, STATISTICA.md §5); qui ci sono solo la classifica di sempre,
 // l'etichetta "sopra / nella / sotto la media", l'importazione da un altro telefono e l'HTML.
 // Stile: classi proprie con prefisso "val-", colori presi dal testo (currentColor), così regge qualunque tema.
-import * as SER from './serata.js?v=71';
+import * as SER from './serata.js?v=72';
 
 /** quante deviazioni standard servono perché un risultato non sia "solo fortuna" (≈ 7% di falsi positivi per lato) */
 export const SOGLIA=1.5;
@@ -75,12 +75,13 @@ const chip=et=>`<span class="val-et val-${et}">${PAROLE[et]}</span>`;
 
 function htmlStasera(){const {partite:P,righe:C}=stasera();
   if(!P.length)return `<h2 class="val-h">Classifica di stasera</h2><p class="val-nota">Nessuna partita finita stasera. La classifica si riempie da sola a fine partita.</p>`;
+  const dett=t=>t.giocate==null?'':`<div class="val-det"><span>Giocate ${segno(t.giocate)}</span> · <span>Linciaggi ${segno(t.linciaggi)}</span> · <span>Voto ${t.votiContati?segno(t.voti)+` (${t.votiGiusti} ${t.votiGiusti===1?'giusto':'giusti'} su ${t.votiContati})`:'—'}</span></div>`;
   const S=Math.max(1,...C.map(t=>Math.abs(t.punti)+baffoTot(t.partite)));
   const senzaNome=C.some(t=>/^n\. \d+$/.test(t.nome));
   return `<h2 class="val-h">Classifica di stasera</h2>
-  <p class="val-nota">${P.length} ${P.length===1?'partita':'partite'}. I punti dicono quanto avete fatto meglio (o peggio) di quello che le carte vi davano: vincere con un ruolo difficile vale di più. <b>Squadra</b> è com'è andata la vostra squadra, quasi tutta fortuna; <b>Tu</b> sono le cose tue: non farti linciare da innocente e le giocate del ruolo.</p>
+  <p class="val-nota">${P.length} ${P.length===1?'partita':'partite'}. I punti dicono quanto avete fatto meglio (o peggio) di quello che le carte vi davano: vincere con un ruolo difficile vale di più. <b>Squadra</b> è com'è andata la vostra squadra, quasi tutta fortuna; <b>Tu</b> sono le cose tue: le <b>giocate</b> del ruolo, i <b>linciaggi</b> (farsi linciare da innocente costa; andare al ballottaggio no) e il <b>voto</b> al ballottaggio, se il narratore lo segna. Da Lupo le uccisioni sono di squadra e i voti non contano: votare il compagno può servire a coprirsi.</p>
   ${C.map((t,k)=>`<div class="val-riga"><div class="val-top"><span class="val-pos">${k+1}</span><span class="val-nome">${esc(t.nome)}</span>${chip(t.et)}<span class="val-tot">${segno(t.punti)}</span></div>
-    <div class="val-det">${vinte(t.vittorie,t.partite)} (attese ${num(t.attese)}) · <span>Squadra ${segno(t.squadra)}</span> · <span>Tu ${segno(t.tu)}</span></div>${barra(t.punti,baffoTot(t.partite),S)}</div>`).join('')}
+    <div class="val-det">${vinte(t.vittorie,t.partite)} (attese ${num(t.attese)}) · <span>Squadra ${segno(t.squadra)}</span> · <span>Tu ${segno(t.tu)}</span></div>${dett(t)}${barra(t.punti,baffoTot(t.partite),S)}</div>`).join('')}
   <p class="val-nota">La barra è la fortuna: il pallino sono i tuoi punti, la striscia quanto possono spostarli le carte in ${P.length===1?'una partita':P.length+' partite'}. Solo se la striscia non tocca la riga dello zero sei davvero sopra o sotto la media; prima di ${MIN_PARTITE} partite non si giudica.</p>
   ${senzaNome?'<p class="val-nota">Alcune partite non hanno i nomi: inseriscili in “Chi è seduto dove”, altrimenti i posti non si sommano tra una partita e l’altra.</p>':''}
   <details><summary>Partita per partita</summary>${P.map((g,k)=>{const S2=SER.punti(g);return `<p><b>Partita ${k+1}</b> · vince ${esc(g.vincitore)}<br>${S2.slice().sort((a,b)=>b.tot-a.tot).map(s=>`${esc(s.nome)} (${esc(s.ruolo)}${s.vinto?', vince':''}${s.linciato?', linciato':''}) ${segno(s.tot,0)}`).join(' · ')}</p>`}).join('')}</details>`}
