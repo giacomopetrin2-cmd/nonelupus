@@ -5,7 +5,7 @@
 //   p:{k, stato:'lobby'|'formazione'|'gioco'|'fine', codice, posti:[cid] (senza narratore), esito:{t,s,chi:[nomi]}},
 //   proposte:{cid:{nome,n,l,sp,vill,t}} (combinazioni proposte dai giocatori all'host),
 //   referti:{id:referto}  → ogni telefono li unisce al proprio storico, così la classifica della serata è la stessa per tutti.
-import {apri,leggi,online} from './rete.js?v=52';
+import {apri,leggi,online} from './rete.js?v=53';
 
 const $=s=>document.querySelector(s);
 const L=k=>{try{return JSON.parse(localStorage.getItem('nl2_'+k))}catch(e){return null}};
@@ -62,7 +62,7 @@ export function prontoPerRuoli(){const g=nomi();return sonoHost()&&S.narr&&g.len
 /** chiamato dalla preparazione del narratore quando l'host preme "Avvia": pubblica la partita */
 export async function avvia(codicePartita,n){
   const posti=nomi().map(x=>x.id).filter(id=>id!==S.narr);
-  if(posti.length!==n){H.toast(`Al tavolo ci sono ${posti.length} giocatori, ma i ruoli sono ${n}: sistemali`);return false}
+  if(posti.length!==n){H.toast(`Al tavolo ci sono ${posti.length} giocatori, ma hai preparato i ruoli per ${n}: porta i giocatori a ${posti.length} oppure aspetta chi manca`);return false}
   await net.set('p',{k:(S.p?.k||0)+1,stato:'formazione',codice:codicePartita,posti});net.set('proposte',null);return true}
 /** un giocatore propone all'host la combinazione che ha provato */
 export async function proponi(c){await net.set('proposte/'+cid,{...c,nome:io()?.nome||'?',t:Date.now()});H.toast('Proposta mandata all’host')}

@@ -1,9 +1,9 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=52';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=52';
-import * as SER from './serata.js?v=52';
-import * as VAL from './valutazione.js?v=52';
-import * as SALA from './sala.js?v=52'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=53';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=53';
+import * as SER from './serata.js?v=53';
+import * as VAL from './valutazione.js?v=53';
+import * as SALA from './sala.js?v=53'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -105,7 +105,8 @@ function drawSteps(){const s=cnt(),v=ms.n-ms.l-s,ok=v>=0&&ms.l>=1,sm=ok?simOf(ms
   for(const p of document.querySelectorAll('#setup .pane'))p.classList.toggle('on',+p.dataset.p===mstep);
   $('#msum').innerHTML=`<span><b>${ms.l}</b> lupi · <b>${s}</b> speciali · <b>${Math.max(0,v)}</b> villici</span>${sm?`<span class="mb"><i style="--p:${sm.villaggio}%"></i>villaggio ${sm.villaggio}%</span>`:''}`;
   const sl=SALA.info(),nx=$('#mnext');nx.textContent=mstep<3?`Avanti · ${MST[mstep+1]}`:sl?.host?'Avvia la partita':sl&&sl.p?.stato!=='gioco'?'Proponi all’host':'Crea partita';nx.disabled=mstep===3&&$('#mk').disabled}
-function drawM(){ms.n=Math.max(4,Math.min(30,ms.n));if(ms.l<1)toast('Serve almeno un Lupo: è l’unico che uccide ogni notte. Il Vampiro gioca con i Lupi ma non uccide.');ms.l=Math.max(1,Math.min(ms.n-1,ms.l));
+function drawM(){queueMicrotask(()=>{if(location.hash==='#master'&&!G)salaMaster()}); // l'avviso sul numero del tavolo segue i cambi
+ms.n=Math.max(4,Math.min(30,ms.n));if(ms.l<1)toast('Serve almeno un Lupo: è l’unico che uccide ogni notte. Il Vampiro gioca con i Lupi ma non uccide.');ms.l=Math.max(1,Math.min(ms.n-1,ms.l));
   $('#nv').textContent=ms.n;$('#lv').textContent=ms.l;const s=cnt(),v=ms.n-ms.l-s;
   $('#sl').textContent=ms.l;$('#ss').textContent=s;$('#sv').textContent=v;
   const rec=suggest(ms.n).l;$('#lhint').textContent=ms.l===rec?`Per ${ms.n} giocatori: ${rec} lupi, giusto.`:`Per ${ms.n} giocatori di solito ${rec} lupi.`;
@@ -165,12 +166,13 @@ function draw(){
   ({lobby:drawLobby,night:drawNight,mayor:drawMayor,dawn:drawDawn,day:drawDay,rosicone:drawRosicone,end:drawEnd})[G.phase]();save();sceneNow();salaMaster()}
 /* scheda Narratore dentro una serata: spiega cosa si fa qui e blocca il numero di giocatori su quelli al tavolo */
 function salaMaster(){let b=$('#msala');if(!b){b=document.createElement('div');b.id='msala';$('#master').prepend(b)}
-  const s=SALA.info();for(const x of document.querySelectorAll('#setup [data-st="n"]'))x.disabled=!!s;
+  const s=SALA.info(); // il numero di giocatori resta libero: il controllo con il tavolo si fa solo all'avvio
   if(s&&G&&!G.sala){G=null;st.set('game',null);return draw()}
   if(!s||G){b.hidden=true;b.innerHTML='';return}
   const n=s.giocatori.length-1,stato=s.p?.stato||'lobby',nn=s.giocatori.find(x=>x.id===s.narratore)?.nome;b.hidden=false;
-  if(stato==='lobby'){if(ms.n!==n&&n>=4){ms.n=n;drawM()}$('#setup').hidden=false;
-    b.innerHTML=`<div class="box"><h2>${s.host?'Prepara la partita della serata':'Prova le combinazioni'}</h2><p class="mut" style="margin:0">${s.host?(nn?`Al tavolo siete ${n} giocatori più il narratore (<b>${esc(nn)}</b>). Scegli i ruoli e alla fine premi “Avvia la partita”.`:'Prima scegli il narratore al tavolo, nella scheda Serata.'):`Qui provi i ruoli per i ${n} giocatori al tavolo e, se ti piace una combinazione, la proponi all’host con l’ultimo pulsante. Non crei una partita.`}</p></div>`;
+  if(stato==='lobby'){$('#setup').hidden=false;const diff=ms.n!==n;
+    b.innerHTML=`<div class="box"><h2>${s.host?'Prepara la partita della serata':'Prova le combinazioni'}</h2><p class="mut" style="margin:0">${s.host?(nn?`Al tavolo siete ${n} giocatori più il narratore (<b>${esc(nn)}</b>). Scegli i ruoli e alla fine premi “Avvia la partita”.`:'Prima scegli il narratore al tavolo, nella scheda Serata.'):`Qui provi le combinazioni come vuoi e, se ne trovi una buona, la proponi all’host con l’ultimo pulsante. Non crei una partita.`}</p>${diff&&n>=1?`<p class="cap">Al tavolo adesso siete ${n} giocatori più il narratore, qui ne stai preparando ${ms.n}${s.host?': per avviare i numeri devono coincidere.':'.'} <button type="button" class="chip" id="mtav">Usa ${n}</button></p>`:''}</div>`;
+    const u=$('#mtav');if(u)u.onclick=()=>{ms.n=n;drawM();salaMaster()};
     if(s.host&&!nn)$('#setup').hidden=true}
   else{$('#setup').hidden=true;b.innerHTML=`<div class="box"><h2>Partita in corso</h2><p class="mut">Il narratore è <b>${esc(nn||'?')}</b>: questa schermata è sua. La tua carta è nella scheda Serata.</p><a class="big1" href="#gioca" style="display:block;text-align:center">Vai alla Serata</a></div>`}}
 // scena dipinta dietro l'interfaccia (css/tema.css): una per fase, caricata solo quando serve
