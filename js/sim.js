@@ -3,7 +3,7 @@
 // Ogni partita simulata produce un "referto" con lo stesso schema che l'app dovrebbe salvare (vedi regolamento/STATISTICA.md §6),
 // così classifica e analisi funzionano allo stesso modo su partite simulate e partite vere.
 // Usato dall'app (schermata Serata) e dagli script in statistica/ (jsc -m statistica/<script>.mjs).
-import {AZ,newState,steps,dawn,winCheck,answer,aliveHolders,holders,team,mulberry,eff} from './motore.js?v=77';
+import {AZ,newState,steps,dawn,winCheck,answer,aliveHolders,holders,team,mulberry,eff} from './motore.js?v=78';
 
 /* Parametri del comportamento. Quelli marcati [calibrato] si stimano sulle partite del Cerbero (calibra.mjs);
    gli altri sono ipotesi dichiarate, con analisi di sensibilità. */
@@ -51,7 +51,7 @@ export function softPick(cands,score,r){ // sceglie con probabilità ∝ exp(sco
 // cause di morte dell'app (testo di dawn) → codice
 export function causa(why){
   const W=[['Lupi','lupi'],['Giustiziere','giustiziere'],['Wendigo','wendigo'],['Boia ha sbagliato','boia-errore'],['Boia','boia'],['Ape muore','ape-muore'],['Ape','ape'],
-    ['Bassotto','bassotto'],['Piromane','piromane'],['Uncino','uncino'],['protetto sia','cavnero'],['Lupo','prostituta'],['vittima','prostituta'],['Appestato','appestato']];
+    ['Bassotto','bassotto'],['Piromane','piromane'],['Uncino','uncino'],['protetto sia','cavnero'],['Lupo','prostituta'],['vittima','prostituta'],['Appestato','appestato'],['guardato dal Veggente','veggente']];
   for(const [k,c] of W)if(why.includes(k))return c;return 'altro'}
 
 /** una partita. roles: ruoli già mescolati (uno per posto). Restituisce il referto. */

@@ -221,3 +221,5 @@ label{font-weight:700;color:var(--mut2)}
 .vch small{opacity:.7;font-weight:700}
 .vgiro{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .vch.vdead{opacity:.55}
+.vseq small{opacity:.6;font-weight:700}
+.vseq .varr{opacity:.45;font-weight:400}

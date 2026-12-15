@@ -3,7 +3,7 @@
 // Il laboratorio (statistica/punteggio-core.mjs) importa da qui: c'è una sola copia del calcolo.
 // Idea: per ogni OCCASIONE avuta (notte o giorno da vivo) si confronta quello che è successo con quello che succede
 // in media a quel ruolo in quella situazione, in partite simulate con giocatori tutti uguali (i "tassi").
-import {newState,team} from './motore.js?v=77';
+import {newState,team} from './motore.js?v=78';
 /** versione del calcolo: va nel referto; i tassi di un referto si usano solo se calcolati con la stessa versione */
 export const VERSIONE=10;
 // lato di un giocatore per la vittoria: villaggio / lupi / bassotto / il proprio ruolo (solitari)

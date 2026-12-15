@@ -1,6 +1,6 @@
 // Motore delle regole di NONè Lupus. Funzioni pure sullo stato S della partita: nessun accesso al DOM.
 // Le interpretazioni dei punti non chiari del regolamento sono elencate in regolamento/DUBBI.md (D1…D24).
-import {R,RB} from './ruoli.js?v=77';
+import {R,RB} from './ruoli.js?v=78';
 
 /* Azioni notturne.
    n: quanti giocatori si indicano · self: può indicare se stesso · dead: indica un morto
@@ -142,11 +142,11 @@ export function answer(S,id){
   const nm=i=>`n. ${i+1}${S.names[i]?' '+S.names[i]:''}`;
   const lie=corrupted(S,id)&&id==='veggente';
   if(id==='veggente'&&t.length){const x=eff(S,id,t[0]),r=S.role[x];
-    if(boosted(S)==='veggente')return {txt:`${nm(t[0])}: è ${RB[r].n}`,sub:'Potenziato dal Personal Trainer: digli il ruolo esatto.'};
+    if(boosted(S)==='veggente')return {txt:`${nm(t[0])}: è ${RB[r].n}`,sub:`Potenziato dal Personal Trainer: digli il ruolo esatto.${r==='criceto'?' Il Criceto muore all’alba (guardato dal Veggente).':''}`};
     let wolf=EVIL.has(r);                       // risulta “cattivo” (come al Cerbero), non solo i Lupi
     if(aliveHolders(S,'insinuo').length&&eff(S,'insinuo',T(S,'insinuo')[0])===x&&!isBlocked(S,'insinuo'))wolf=!wolf; // l'Insinuo INVERTE il risultato
     if(lie)wolf=!wolf;
-    return {evil:wolf,txt:`${nm(t[0])}: ${wolf?'👍 SÌ, è cattivo':'👎 NO, è buono'}`,sub:`Ruolo vero: ${RB[r].n}${lie?' · risposta falsata dallo Spaccino':''}${x!==t[0]?' · deviato su n. '+(x+1):''}`}}
+    return {evil:wolf,txt:`${nm(t[0])}: ${wolf?'👍 SÌ, è cattivo':'👎 NO, è buono'}`,sub:`${r==='criceto'?'È il Criceto Mannaro: muore all’alba (guardato dal Veggente). ':''}Ruolo vero: ${RB[r].n}${lie?' · risposta falsata dallo Spaccino':''}${x!==t[0]?' · deviato su n. '+(x+1):''}`}}
   if(id==='strega'&&t.length){const x=eff(S,id,t[0]),r=S.role[x];return {txt:`${nm(t[0])}: ${r==='veggente'?'SÌ, è il Veggente':r==='cavaliere'||r==='cangiante'?'SÌ, è il '+RB[r].n:'NO, né Veggente né Cavaliere'}`,sub:`Ruolo vero: ${RB[r].n}`}}
   if(id==='investigatore'&&t.length){const x=eff(S,id,t[0]),r=S.role[x];return {txt:`${nm(t[0])}: ${r==='villico'||r==='lupo'?'👎 NO, nessun ruolo speciale':'👍 SÌ, ha un ruolo speciale'}`,sub:`Ruolo vero: ${RB[r].n}`}}
   if(id==='medium'&&t.length){const r=S.role[t[0]];return {evil:EVIL.has(r),txt:`${nm(t[0])}: ${EVIL.has(r)?'👍 SÌ, era cattivo':'👎 NO, era buono'}`,sub:`Ruolo: ${RB[r].n}`}}
@@ -177,6 +177,7 @@ export function dawn(S){
     if(wolves){
       if(S.role[i]==='wendigo'){notes.push(`I Lupi hanno attaccato ${nm(i)}, ma il Wendigo non può essere sbranato.`);return}
       if(S.role[i]==='piromane'){notes.push(`I Lupi hanno attaccato ${nm(i)}, ma il Piromane non può essere sbranato.`);return}
+      if(S.role[i]==='criceto'){notes.push(`I Lupi hanno attaccato ${nm(i)}, ma il Criceto Mannaro non può essere sbranato.`);return} // regola del Cerbero
       if(i===cav&&boost!=='lupo'){notes.push(`Il ${RB[pid].n} ha salvato ${nm(i)} dai Lupi.`);return}
       if(i===prost&&host!=null&&team(S,host)==='v'){notes.push(`I Lupi hanno cercato la Prostituta, ma era al sicuro da ${nm(host)}.`);return}
     }else if(i===cav&&(boost==='cavaliere'||boost==='cangiante')){notes.push(`Il ${RB[pid].n} potenziato ha salvato ${nm(i)} (${why}).`);return}
@@ -195,6 +196,8 @@ export function dawn(S){
     const raw=fo!=null?fo:T(S,'lupo')[0];
     if(raw!=null&&(fo!=null||!A(S,'lupo').skip))attack(eff(S,'lupo',raw),'sbranato dai Lupi',{wolves:true});
   }
+  // Criceto Mannaro (regola del Cerbero): muore se il Veggente lo guarda, la notte stessa. Vale per chiunque abbia ora il ruolo di Veggente.
+  if(ok('veggente')){const x=eff(S,'veggente',T(S,'veggente')[0]);if(x!=null&&S.role[x]==='criceto')add(x,'guardato dal Veggente')}
   if(ok('giustiziere')&&S.used.giustiziere===S.night)attack(eff(S,'giustiziere',T(S,'giustiziere')[0]),'colpito dal Giustiziere');
   if(ok('ape')&&S.used.ape===S.night){attack(eff(S,'ape',T(S,'ape')[0]),'punto dall’Ape');const ap=aliveHolders(S,'ape')[0];ops.push(s=>s.apeDie={i:ap,night:S.night+1})}
   if(ok('bassotto')&&S.used.bassotto===S.night){const x=eff(S,'bassotto',T(S,'bassotto')[0]);
@@ -250,7 +253,7 @@ export function suggest(n){
   if(n>=8&&n<=14&&typeof PRESETS!=='undefined'){const P=PRESETS.find(x=>x.n===(n<=8?'Piccola e veloce':pick));if(P)return {l:P.l,sp:{...P.r}}}
   const l=n<=7?1:n<=11?2:n<=15?3:4; // UW e Lupus in Tabula: 2 lupi da 8 a 11, poi 3 (o 2 + un ruolo cattivo)
   const base=['veggente','cavaliere'];
-  const extra=[['medium'],['indemoniato'],['criceto'],['massoni','massoni'],['strega'],['angelo'],['matto'],['investigatore'],['rosicone'],['prostituta'],['illusionista'],['druido']];
+  const extra=[['medium'],['indemoniato'],...(n>=15?[['criceto']]:[]),['massoni','massoni'],['strega'],['angelo'],['matto'],['investigatore'],['rosicone'],['prostituta'],['illusionista'],['druido']];
   const sp=[...base];let room=n-l-Math.ceil((n-l)*0.4); // circa il 40% resta Villico semplice
   for(const e of extra){if(sp.length+e.length>room)break;sp.push(...e)}
   const c={};for(const id of sp)c[id]=(c[id]||0)+1;
@@ -324,6 +327,7 @@ export function advice(sp,n=10,l=2){
   for(const id of ['lupo',...Object.keys(sp)])for(const [m,why] of MIX[id]||[])if(!has(m)&&!seen.has(m)){seen.add(m);mix.push({id:m,why,from:id})}
   const k=Object.values(sp).reduce((a,b)=>a+b,0),vill=n-l-k;
   if(n<15&&k>vill+2)warn.push(`Tanti speciali (${k}) e pochi Villici (${vill}): sotto i 15 giocatori si consiglia circa 1 speciale per ogni Villico.`);
+  if(n<15&&has('criceto'))warn.push('Criceto Mannaro: al Cerbero lo mettono da 15 giocatori in su.');
   if(n<9)for(const id of ['wendigo','piromane','bassotto','vampiro','ludopatico'])if(has(id))warn.push(`${RB[id].n} in meno di 9 giocatori può sbilanciare tutta la partita.`);
   return {warn,mix:mix.slice(0,6)};
 }

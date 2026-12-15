@@ -1,9 +1,9 @@
 // Serata di NONè Lupus: referto di ogni partita, storico e classifica "sopra le attese".
 // Metodo, formule e test: regolamento/STATISTICA.md (§5 classifica, §6 referto). Nessun accesso al DOM all'import:
 // lo usano sia l'app sia gli script in statistica/ (jsc).
-import {playGame,P0,shuffle} from './sim.js?v=77';
-import {mulberry,newState,team,answer,isBlocked} from './motore.js?v=77';
-import * as PT from './punteggio.js?v=77';
+import {playGame,P0,shuffle} from './sim.js?v=78';
+import {mulberry,newState,team,answer,isBlocked} from './motore.js?v=78';
+import * as PT from './punteggio.js?v=78';
 
 /* ---------------- punteggio ----------------
    Dal 16/12 punteggio "Bravura" (punteggio.js, regolamento/PUNTEGGIO.md §3 e §4.1): per ogni notte e giorno da vivo,
@@ -118,7 +118,7 @@ export function notte(G){
 }
 export function causa(why=''){
   const W=[['Lupi','lupi'],['Giustiziere','giustiziere'],['Wendigo','wendigo'],['Boia ha sbagliato','boia-errore'],['Boia','boia'],['Ape muore','ape-muore'],['Ape','ape'],
-    ['Bassotto','bassotto'],['Piromane','piromane'],['Uncino','uncino'],['protetto sia','cavnero'],['Lupo','prostituta'],['vittima','prostituta'],['Appestato','appestato'],['Rosicone','rosicone'],['narratore','narratore']];
+    ['Bassotto','bassotto'],['Piromane','piromane'],['Uncino','uncino'],['protetto sia','cavnero'],['Lupo','prostituta'],['vittima','prostituta'],['Appestato','appestato'],['Rosicone','rosicone'],['guardato dal Veggente','veggente'],['narratore','narratore']];
   for(const [k,c] of W)if(why.includes(k))return c;return 'altro'}
 export function morte(G,i,cause='',why=''){
   const m=/(\d+)/.exec(cause),n=m?+m[1]:G.night;
