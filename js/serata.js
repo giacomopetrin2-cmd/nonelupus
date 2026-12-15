@@ -1,9 +1,9 @@
 // Serata di NONè Lupus: referto di ogni partita, storico e classifica "sopra le attese".
 // Metodo, formule e test: regolamento/STATISTICA.md (§5 classifica, §6 referto). Nessun accesso al DOM all'import:
 // lo usano sia l'app sia gli script in statistica/ (jsc).
-import {playGame,P0,shuffle} from './sim.js?v=78';
-import {mulberry,newState,team,answer,isBlocked} from './motore.js?v=78';
-import * as PT from './punteggio.js?v=78';
+import {playGame,P0,shuffle} from './sim.js?v=79';
+import {mulberry,newState,team,answer,isBlocked} from './motore.js?v=79';
+import * as PT from './punteggio.js?v=79';
 
 /* ---------------- punteggio ----------------
    Dal 16/12 punteggio "Bravura" (punteggio.js, regolamento/PUNTEGGIO.md §3 e §4.1): per ogni notte e giorno da vivo,
@@ -28,7 +28,7 @@ export function misure(g,i){
 }
 /** attese per una formazione: medie per ruolo su partite simulate con giocatori tutti uguali (in memoria e nel telefono) */
 const mem=new Map();
-const chiave=ruoli=>'v10|'+ruoli.slice().sort().join(','); // v10: voto relativo nei tassi; v9: con i tassi del punteggio Bravura (v8: matematica identica su ogni telefono e un seme per partita)
+const chiave=ruoli=>'v11|'+ruoli.slice().sort().join(','); // v11: Criceto come al Cerbero (motore v78); v10: voto relativo nei tassi; v9: con i tassi del punteggio Bravura (v8: matematica identica su ogni telefono e un seme per partita)
 const P_SIM={...P0,voti:true}; // registra azioni notturne e voti al ballottaggio: servono ai tassi (stesse estrazioni casuali di P0)
 const memT=new Map();
 function calcolo(ruoli,runs,p,seed){ // simulazione a pezzi: step(n) avanza di n partite, fine() salva le medie

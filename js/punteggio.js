@@ -3,9 +3,9 @@
 // Il laboratorio (statistica/punteggio-core.mjs) importa da qui: c'è una sola copia del calcolo.
 // Idea: per ogni OCCASIONE avuta (notte o giorno da vivo) si confronta quello che è successo con quello che succede
 // in media a quel ruolo in quella situazione, in partite simulate con giocatori tutti uguali (i "tassi").
-import {newState,team} from './motore.js?v=78';
+import {newState,team} from './motore.js?v=79';
 /** versione del calcolo: va nel referto; i tassi di un referto si usano solo se calcolati con la stessa versione */
-export const VERSIONE=10;
+export const VERSIONE=11; // 11: Criceto come al Cerbero (motore v78): giocata del Veggente che lo guarda, Criceto nemico del villaggio nei voti
 // lato di un giocatore per la vittoria: villaggio / lupi / bassotto / il proprio ruolo (solitari)
 const LATI=new Map();
 export function lati(ruoli){const k=ruoli.join();let v=LATI.get(k);if(!v){const S=newState(ruoli);S.night=2; // night=2: il Vampiro non conta (ruolo raro)
@@ -19,7 +19,7 @@ export function fasi(g){const m=new Map();for(const e of g.eventi||[]){if(!e.t)c
   return [...m.entries()].sort((a,b)=>ordFase(a[0])-ordFase(b[0]))}
 
 // attore di una morte, dalla causa registrata
-export const ATTORE={giustiziere:'giustiziere',wendigo:'wendigo',boia:'boia','boia-errore':'boia',piromane:'piromane',appestato:'appestato',
+export const ATTORE={veggente:'veggente',giustiziere:'giustiziere',wendigo:'wendigo',boia:'boia','boia-errore':'boia',piromane:'piromane',appestato:'appestato',
   uncino:'uncino',cavnero:'cavnero',ape:'ape','ape-muore':'ape',rosicone:'rosicone',bassotto:'bassotto',prostituta:'prostituta'};
 
 /* =====================================================================================
@@ -54,7 +54,8 @@ export const PUNTI_BASE={
   'boia:boia:b':1.0,'boia:boia-errore:c':-0.4,
   'rosicone:rosicone:c':2.5,'rosicone:rosicone:b':-1.4,
   'angelo:resuscita:b':1.1,'angelo:resuscita:c':-1.7,
-  'cavnero:cavnero:b':1.0};
+  'cavnero:cavnero:b':1.0,
+  'veggente:veggente:c':2.5}; // il Veggente guarda il Criceto e lo fa morire (v78): +25% di vittoria al villaggio a 15 giocatori, +32% a 10 (statistica/punteggio-criceto.mjs)
 export let PUNTI=PUNTI_BASE;
 export const usaPunti=P=>{PUNTI=P};
 const VUOLE_LINCIAGGIO=new Set(['matto']);
@@ -84,8 +85,8 @@ export function occasioni(g,P=PUNTI){
     for(const e of E){if(e.k==='morte')alive[e.i]=false;if(e.k==='resurrezione')alive[e.i]=true}}
   return o}
 export const TIPI=['lin','bal','az','vb','vn'];
-// per chi vota dal villaggio: +1 = linciarlo aiuta (Lupi e alleati, solitari che il villaggio deve eliminare), −1 = innocente o Matto (linciato vince), 0 = non si sa (Criceto, ruoli variabili)
-const NEMICI_SOLI=new Set(['wendigo','piromane','ludopatico','bassotto','cavbassotto']);
+// per chi vota dal villaggio: +1 = linciarlo aiuta (Lupi e alleati, solitari che il villaggio deve eliminare), −1 = innocente o Matto (linciato vince), 0 = non si sa (ruoli variabili: Mitomane, Trainer, Avvochad, Pengwin)
+const NEMICI_SOLI=new Set(['wendigo','piromane','ludopatico','bassotto','cavbassotto','criceto']); // il Criceto vivo a fine partita ruba la vittoria a tutti
 const parteBersaglio=(g,L,j)=>L[j]==='lupi'||NEMICI_SOLI.has(g.ruoli[j])?1:L[j]==='villaggio'||g.ruoli[j]==='matto'?-1:0;
 /** voti al ballottaggio di un referto, con il motivo quando non contano (16/12).
  * Contano solo i voti dei vivi del villaggio nell'ultimo ballottaggio del giorno (il narratore può tornare indietro),
@@ -179,5 +180,5 @@ export function votiDecisivi(g,PV,giusti=true){const out=[],ok=x=>x.conta&&(gius
 /** voti fatali (errori gravi): come i decisivi, ma hanno mandato al rogo un innocente (o il Matto) al posto di un nemico del villaggio */
 export const votiFatali=(g,PV)=>votiDecisivi(g,PV,false);
 /** nomi delle giocate per lo schermo */
-export const NOME_GIOCATA={trova:'trova un cattivo',giustiziere:'colpo del Giustiziere',salva:'salva dai Lupi',inganna:'inganna il Veggente',wendigo:'il Wendigo indovina',
+export const NOME_GIOCATA={veggente:'guarda il Criceto e lo fa morire',trova:'trova un cattivo',giustiziere:'colpo del Giustiziere',salva:'salva dai Lupi',inganna:'inganna il Veggente',wendigo:'il Wendigo indovina',
   boia:'il Boia indovina','boia-errore':'il Boia sbaglia',rosicone:'vendetta del Rosicone',resuscita:'resuscita',cavnero:'il Cavaliere Nero colpisce'};
