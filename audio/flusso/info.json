@@ -1,380 +1,2556 @@
 {
- "pezzo": 2.048,
- "pezzi": 117,
- "intro": 5,
- "ogni": 1,
+ "pezzo": 0.9813333333333333,
+ "pezzi": 245,
+ "intro": 10,
+ "ogni": 2,
+ "dissolvenza": 3,
+ "formato": "AAC-LC 96 kbps, 48000 Hz, mono",
  "programmi": [
   {
-   "strato": "pineta-1",
+   "strato": "pineta-1 + rane-1 + gufo-1",
    "versione": 1,
    "ululati": [
     [
-     70.43,
+     57.05,
      1
     ],
     [
-     175.24,
+     127.68,
      9
-    ],
-    [
-     214.55,
-     4
     ]
    ],
    "rumori": [
     [
-     122.23,
-     "ringhio-2"
+     32.63,
+     "zampe-2"
     ],
     [
-     187.19,
-     "respiro-2"
-    ]
-   ]
-  },
-  {
-   "strato": "gufo-1",
-   "versione": 1,
-   "ululati": [
-    [
-     27.12,
-     8
-    ],
-    [
-     103.79,
-     11
-    ]
-   ],
-   "rumori": [
-    [
-     39.53,
-     "rametto-2"
-    ],
-    [
-     60.45,
+     69.37,
      "ramo-2"
     ],
     [
-     144.85,
-     "uccello-1"
+     95.21,
+     "capriolo-2"
     ],
     [
-     200.23,
+     153.412,
+     "colombaccio-1"
+    ],
+    [
+     213.61,
      "rametto-1"
+    ],
+    [
+     229.213,
+     "corvo-2"
     ]
    ]
   },
   {
-   "strato": "ruscello-1",
+   "strato": "pineta-2 + rane-1 + grilli-campo-1",
    "versione": 1,
    "ululati": [
     [
-     22.22,
-     4
-    ],
-    [
-     75.16,
-     8
-    ],
-    [
-     169.21,
-     12
-    ],
-    [
-     219.94,
-     8
-    ]
-   ],
-   "rumori": [
-    [
-     87.12,
-     "passi-2"
-    ],
-    [
-     128.19,
-     "campana-1"
-    ],
-    [
-     156.56,
-     "assiolo-2"
-    ],
-    [
-     231.47,
-     "ringhio-vicino-2"
-    ]
-   ]
-  },
-  {
-   "strato": "vento-1",
-   "versione": 1,
-   "ululati": [
-    [
-     89.58,
-     12
-    ],
-    [
-     151.79,
-     6
-    ],
-    [
-     203.58,
-     8
-    ]
-   ],
-   "rumori": [
-    [
-     59.23,
-     "allocco-1"
-    ],
-    [
-     139.11,
-     "assiolo-2"
-    ],
-    [
-     215.97,
-     "rametto-1"
-    ]
-   ]
-  },
-  {
-   "strato": "rane-1",
-   "versione": 1,
-   "ululati": [
-    [
-     146.81,
-     3
-    ]
-   ],
-   "rumori": [
-    [
-     25.28,
-     "uccello-2"
-    ],
-    [
-     78.5,
-     "cane-2"
-    ],
-    [
-     107.04,
-     "passi-1"
-    ],
-    [
-     164.13,
-     "civetta-1"
-    ],
-    [
-     230.37,
-     "allocco-1"
-    ]
-   ]
-  },
-  {
-   "strato": "foglie-1",
-   "versione": 1,
-   "ululati": [
-    [
-     36.45,
-     5
-    ],
-    [
-     94.85,
-     7
-    ],
-    [
-     199.07,
+     121.93,
      11
+    ],
+    [
+     191.51,
+     7
     ]
    ],
    "rumori": [
     [
-     49.4,
-     "ringhio-1"
+     51.066,
+     "corvo-3"
     ],
     [
-     124.16,
-     "annusa-2"
+     111.72,
+     "ringhio-vicino-2"
     ],
     [
-     179.29,
-     "fruscio-2"
+     160.67,
+     "zampe-2"
+    ],
+    [
+     188.178,
+     "colombaccio-1"
     ]
    ]
   },
   {
-   "strato": "gufo-2",
-   "versione": 2,
+   "strato": "pineta-1 + rane-1 + grilli-campo-1",
+   "versione": 1,
    "ululati": [
     [
-     32.08,
+     22.06,
      4
     ],
     [
-     84.45,
+     62.13,
      8
     ],
     [
-     129.98,
-     9
-    ],
-    [
-     179.96,
+     185.7,
      0
     ]
    ],
    "rumori": [
     [
-     44.75,
-     "assiolo-1"
+     78.49,
+     "cinghiale-1"
     ],
     [
-     54.42,
-     "volpe-1"
+     136.38,
+     "campana-1"
     ],
     [
-     147.45,
-     "succiacapre-1"
-    ],
-    [
-     229.96,
-     "uccello-1"
-    ]
-   ]
-  },
-  {
-   "strato": "pineta-2",
-   "versione": 2,
-   "ululati": [
-    [
-     79.25,
-     5
-    ]
-   ],
-   "rumori": [
-    [
-     96.1,
-     "cinghiale-2"
-    ],
-    [
-     198.02,
+     203.99,
      "allocco-2"
     ]
    ]
   },
   {
-   "strato": "rane-2",
-   "versione": 2,
+   "strato": "pineta-2 + rane-1 + grilli-campo-1",
+   "versione": 1,
    "ululati": [
     [
-     125.87,
-     3
+     38.53,
+     2
     ],
     [
-     184.76,
-     9
+     159.68,
+     6
+    ],
+    [
+     217.55,
+     0
     ]
    ],
    "rumori": [
     [
-     24.22,
+     23.88,
+     "colombaccio-3"
+    ],
+    [
+     31.27,
+     "ringhio-vicino-1"
+    ],
+    [
+     51.853,
+     "corvo-3"
+    ],
+    [
+     81.52,
      "capriolo-2"
     ],
     [
-     113.89,
-     "fruscio-1"
+     109.22,
+     "cane-1"
     ],
     [
-     137.56,
-     "ramo-1"
+     126.882,
+     "colombaccio-1"
     ],
     [
-     211.15,
-     "rametto-2"
+     184.3,
+     "fruscio-2"
     ]
    ]
   },
   {
-   "strato": "foglie-2",
+   "strato": "pineta-1 + rane-1 + grilli-campo-1",
+   "versione": 1,
+   "ululati": [
+    [
+     89.12,
+     0
+    ]
+   ],
+   "rumori": [
+    [
+     56.39,
+     "allocco-2"
+    ],
+    [
+     133.0,
+     "succiacapre-1"
+    ]
+   ]
+  },
+  {
+   "strato": "pineta-2 + grilli-campo-1 + gufo-1",
+   "versione": 1,
+   "ululati": [
+    [
+     94.95,
+     8
+    ],
+    [
+     153.8,
+     3
+    ],
+    [
+     223.41,
+     8
+    ]
+   ],
+   "rumori": [
+    [
+     67.43,
+     "rametto-1"
+    ],
+    [
+     201.439,
+     "corvo-2"
+    ],
+    [
+     206.2,
+     "cinghiale-1"
+    ]
+   ]
+  },
+  {
+   "strato": "pineta-1 + grilli-campo-1 + gufo-1",
    "versione": 2,
    "ululati": [
     [
-     115.41,
-     9
+     29.06,
+     0
     ],
     [
-     160.12,
+     142.9,
+     8
+    ],
+    [
+     201.7,
+     13
+    ]
+   ],
+   "rumori": [
+    [
+     36.87,
+     "succiacapre-1"
+    ],
+    [
+     56.82,
+     "volpe-1"
+    ],
+    [
+     155.413,
+     "colombaccio-3"
+    ],
+    [
+     183.5,
+     "respiro-2"
+    ]
+   ]
+  },
+  {
+   "strato": "pineta-2 + grilli-campo-1 + gufo-1",
+   "versione": 2,
+   "ululati": [
+    [
+     73.06,
+     11
+    ]
+   ],
+   "rumori": [
+    [
+     113.55,
+     "ringhio-vicino-1"
+    ],
+    [
+     178.925,
+     "corvo-1"
+    ]
+   ]
+  },
+  {
+   "strato": "pineta-1 + grilli-campo-1 + gufo-1",
+   "versione": 2,
+   "ululati": [
+    [
+     78.38,
+     8
+    ],
+    [
+     137.32,
      1
     ]
    ],
    "rumori": [
     [
-     58.16,
-     "allocco-2"
+     89.22,
+     "fruscio-1"
     ],
     [
-     141.92,
+     121.42,
+     "ramo-1"
+    ],
+    [
+     163.02,
      "capriolo-2"
-    ],
-    [
-     210.98,
-     "succiacapre-1"
     ]
    ]
   },
   {
-   "strato": "ruscello-2",
+   "strato": "pineta-2 + rane-1 + gufo-1",
    "versione": 2,
    "ululati": [
     [
-     40.95,
-     4
+     111.57,
+     7
     ],
     [
-     164.99,
+     168.96,
+     1
+    ]
+   ],
+   "rumori": [
+    [
+     28.29,
+     "cinghiale-1"
+    ],
+    [
+     45.285,
+     "colombaccio-4"
+    ],
+    [
+     149.909,
+     "corvo-3"
+    ],
+    [
+     155.39,
+     "rametto-1"
+    ]
+   ]
+  },
+  {
+   "strato": "pineta-1 + rane-1 + gufo-1",
+   "versione": 2,
+   "ululati": [
+    [
+     43.81,
+     0
+    ],
+    [
+     174.59,
      7
     ]
    ],
    "rumori": [
     [
-     71.1,
-     "rametto-2"
+     77.24,
+     "allocco-2"
     ],
     [
-     86.52,
-     "persiana-1"
+     107.205,
+     "colombaccio-1"
     ],
     [
-     177.22,
+     171.201,
+     "colombaccio-3"
+    ],
+    [
+     195.02,
+     "ringhio-vicino-1"
+    ],
+    [
+     209.49,
      "passi-2"
     ]
    ]
   },
   {
-   "strato": "vento-2",
+   "strato": "pineta-2 + rane-1 + gufo-1",
    "versione": 2,
    "ululati": [
     [
-     45.71,
-     9
-    ],
-    [
-     109.5,
-     5
+     105.66,
+     4
     ]
    ],
    "rumori": [
     [
-     27.54,
+     59.526,
+     "colombaccio-4"
+    ],
+    [
+     70.362,
+     "colombaccio-2"
+    ],
+    [
+     90.43,
+     "persiana-2"
+    ],
+    [
+     122.25,
      "passi-2"
     ],
     [
-     127.02,
-     "fruscio-2"
+     138.8,
+     "capriolo-2"
     ],
     [
-     194.42,
-     "assiolo-2"
+     201.979,
+     "colombaccio-2"
+    ],
+    [
+     222.23,
+     "cinghiale-2"
     ]
    ]
   }
- ]
+ ],
+ "taglie": {
+  "6": {
+   "programmi": [
+    {
+     "strato": "pineta-1 + rane-1 + gufo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       22.06,
+       3
+      ],
+      [
+       171.7,
+       2
+      ]
+     ],
+     "rumori": [
+      [
+       32.64,
+       "volpe-1"
+      ],
+      [
+       93.52,
+       "cinghiale-2"
+      ],
+      [
+       101.975,
+       "corvo-3"
+      ],
+      [
+       157.55,
+       "fruscio-1"
+      ],
+      [
+       190.08,
+       "succiacapre-1"
+      ],
+      [
+       205.42,
+       "colombaccio-3"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + rane-1 + grilli-campo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       43.05,
+       0
+      ],
+      [
+       111.47,
+       8
+      ],
+      [
+       177.27,
+       6
+      ]
+     ],
+     "rumori": [
+      [
+       55.19,
+       "campana-1"
+      ],
+      [
+       137.35,
+       "ringhio-vicino-1"
+      ],
+      [
+       222.65,
+       "ringhio-1"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-1 + rane-1 + grilli-campo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       48.14,
+       7
+      ],
+      [
+       106.43,
+       1
+      ]
+     ],
+     "rumori": [
+      [
+       44.934,
+       "colombaccio-3"
+      ],
+      [
+       83.99,
+       "ringhio-1"
+      ],
+      [
+       122.31,
+       "zampe-2"
+      ],
+      [
+       128.19,
+       "ramo-2"
+      ],
+      [
+       147.49,
+       "respiro-2"
+      ],
+      [
+       165.167,
+       "colombaccio-1"
+      ],
+      [
+       208.22,
+       "zampe-2"
+      ],
+      [
+       233.76,
+       "rametto-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + grilli-campo-1 + gufo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       74.8,
+       1
+      ],
+      [
+       208.52,
+       6
+      ]
+     ],
+     "rumori": [
+      [
+       54.007,
+       "corvo-3"
+      ],
+      [
+       59.19,
+       "allocco-2"
+      ],
+      [
+       104.44,
+       "persiana-2"
+      ],
+      [
+       226.87,
+       "ringhio-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-1 + grilli-campo-1 + gufo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       80.3,
+       8
+      ],
+      [
+       139.55,
+       10
+      ]
+     ],
+     "rumori": [
+      [
+       84.81,
+       "cane-1"
+      ],
+      [
+       121.9,
+       "rametto-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + rane-1 + gufo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       28.84,
+       2
+      ],
+      [
+       203.14,
+       4
+      ]
+     ],
+     "rumori": [
+      [
+       35.98,
+       "cinghiale-1"
+      ],
+      [
+       67.31,
+       "passi-2"
+      ],
+      [
+       173.185,
+       "colombaccio-2"
+      ],
+      [
+       180.591,
+       "colombaccio-3"
+      ],
+      [
+       187.14,
+       "capriolo-1"
+      ]
+     ]
+    }
+   ]
+  },
+  "7": {
+   "programmi": [
+    {
+     "strato": "pineta-1 + rane-1 + gufo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       106.43,
+       5
+      ]
+     ],
+     "rumori": [
+      [
+       132.05,
+       "rametto-1"
+      ],
+      [
+       222.83,
+       "ringhio-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + rane-1 + grilli-campo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       48.41,
+       9
+      ],
+      [
+       171.7,
+       3
+      ]
+     ],
+     "rumori": [
+      [
+       24.486,
+       "colombaccio-2"
+      ],
+      [
+       69.9,
+       "volpe-1"
+      ],
+      [
+       143.18,
+       "ringhio-vicino-1"
+      ],
+      [
+       189.93,
+       "corvo-3"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-1 + rane-1 + grilli-campo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       22.06,
+       4
+      ],
+      [
+       111.51,
+       6
+      ],
+      [
+       177.01,
+       8
+      ]
+     ],
+     "rumori": [
+      [
+       44.861,
+       "colombaccio-2"
+      ],
+      [
+       55.19,
+       "ramo-2"
+      ],
+      [
+       153.96,
+       "assiolo-1"
+      ],
+      [
+       208.31,
+       "passi-1"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + grilli-campo-1 + gufo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       43.05,
+       2
+      ]
+     ],
+     "rumori": [
+      [
+       36.098,
+       "corvo-3"
+      ],
+      [
+       90.19,
+       "campana-1"
+      ],
+      [
+       124.603,
+       "colombaccio-3"
+      ],
+      [
+       193.45,
+       "capriolo-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-1 + grilli-campo-1 + gufo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       80.19,
+       7
+      ],
+      [
+       139.55,
+       5
+      ],
+      [
+       208.59,
+       8
+      ]
+     ],
+     "rumori": [
+      [
+       92.73,
+       "cinghiale-2"
+      ],
+      [
+       176.366,
+       "colombaccio-1"
+      ],
+      [
+       225.77,
+       "rametto-1"
+      ],
+      [
+       229.177,
+       "corvo-1"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + gufo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       28.84,
+       4
+      ],
+      [
+       203.14,
+       1
+      ]
+     ],
+     "rumori": [
+      [
+       40.5,
+       "rametto-1"
+      ],
+      [
+       53.23,
+       "passi-2"
+      ],
+      [
+       108.65,
+       "persiana-2"
+      ],
+      [
+       155.57,
+       "zampe-1"
+      ],
+      [
+       164.93,
+       "capriolo-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-1 + rane-1 + gufo-1",
+     "versione": 2,
+     "ululati": [
+      [
+       74.8,
+       0
+      ],
+      [
+       144.94,
+       6
+      ]
+     ],
+     "rumori": [
+      [
+       65.92,
+       "allocco-2"
+      ],
+      [
+       108.704,
+       "colombaccio-3"
+      ],
+      [
+       128.19,
+       "cane-1"
+      ],
+      [
+       183.13,
+       "succiacapre-1"
+      ]
+     ]
+    }
+   ]
+  },
+  "8": {
+   "programmi": [
+    {
+     "strato": "pineta-1 + rane-1 + gufo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       113.43,
+       5
+      ]
+     ],
+     "rumori": [
+      [
+       37.76,
+       "persiana-2"
+      ],
+      [
+       234.71,
+       "rametto-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + rane-1 + grilli-campo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       22.06,
+       4
+      ],
+      [
+       178.7,
+       3
+      ]
+     ],
+     "rumori": [
+      [
+       58.58,
+       "ramo-2"
+      ],
+      [
+       168.71,
+       "cinghiale-2"
+      ],
+      [
+       201.393,
+       "colombaccio-1"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-1 + rane-1 + grilli-campo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       119.41,
+       7
+      ],
+      [
+       184.34,
+       6
+      ]
+     ],
+     "rumori": [
+      [
+       24.087,
+       "colombaccio-4"
+      ],
+      [
+       67.189,
+       "colombaccio-3"
+      ],
+      [
+       82.12,
+       "campana-1"
+      ],
+      [
+       98.44,
+       "passi-1"
+      ],
+      [
+       131.7,
+       "corvo-3"
+      ],
+      [
+       216.9,
+       "allocco-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + grilli-campo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       70.95,
+       13
+      ]
+     ],
+     "rumori": [
+      [
+       88.39,
+       "allocco-2"
+      ],
+      [
+       136.346,
+       "colombaccio-3"
+      ],
+      [
+       150.88,
+       "zampe-1"
+      ],
+      [
+       185.99,
+       "ringhio-2"
+      ],
+      [
+       215.81,
+       "fruscio-1"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-1 + grilli-campo-1 + gufo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       135.13,
+       2
+      ],
+      [
+       205.26,
+       8
+      ]
+     ],
+     "rumori": [
+      [
+       31.014,
+       "colombaccio-4"
+      ],
+      [
+       59.891,
+       "colombaccio-1"
+      ],
+      [
+       102.24,
+       "cane-1"
+      ],
+      [
+       120.24,
+       "ringhio-vicino-1"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + grilli-campo-1 + gufo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       29.03,
+       4
+      ],
+      [
+       140.26,
+       6
+      ],
+      [
+       199.88,
+       4
+      ]
+     ],
+     "rumori": [
+      [
+       39.73,
+       "zampe-2"
+      ],
+      [
+       46.6,
+       "rametto-1"
+      ],
+      [
+       163.388,
+       "corvo-2"
+      ],
+      [
+       168.66,
+       "capriolo-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-1 + rane-1 + gufo-1",
+     "versione": 2,
+     "ululati": [
+      [
+       38.56,
+       2
+      ],
+      [
+       98.5,
+       6
+      ],
+      [
+       156.99,
+       13
+      ],
+      [
+       226.4,
+       9
+      ]
+     ],
+     "rumori": [
+      [
+       57.09,
+       "rametto-1"
+      ],
+      [
+       75.022,
+       "corvo-2"
+      ],
+      [
+       147.59,
+       "assiolo-1"
+      ],
+      [
+       183.4,
+       "succiacapre-1"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + rane-1 + gufo-1",
+     "versione": 2,
+     "ululati": [
+      [
+       92.73,
+       4
+      ],
+      [
+       162.03,
+       9
+      ],
+      [
+       221.36,
+       0
+      ]
+     ],
+     "rumori": [
+      [
+       24.07,
+       "cinghiale-1"
+      ],
+      [
+       40.917,
+       "colombaccio-2"
+      ],
+      [
+       79.5,
+       "allocco-2"
+      ],
+      [
+       122.33,
+       "volpe-1"
+      ],
+      [
+       143.068,
+       "colombaccio-2"
+      ],
+      [
+       173.79,
+       "ringhio-1"
+      ],
+      [
+       211.448,
+       "corvo-2"
+      ],
+      [
+       214.09,
+       "ringhio-vicino-1"
+      ]
+     ]
+    }
+   ]
+  },
+  "9": {
+   "programmi": [
+    {
+     "strato": "pineta-1 + rane-1 + gufo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       119.4,
+       6
+      ]
+     ],
+     "rumori": [
+      [
+       26.3,
+       "rametto-1"
+      ],
+      [
+       30.56,
+       "persiana-2"
+      ],
+      [
+       114.888,
+       "colombaccio-1"
+      ],
+      [
+       135.0,
+       "passi-1"
+      ],
+      [
+       166.5,
+       "ringhio-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + rane-1 + grilli-campo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       113.43,
+       3
+      ],
+      [
+       184.14,
+       9
+      ]
+     ],
+     "rumori": [
+      [
+       58.58,
+       "ramo-2"
+      ],
+      [
+       99.89,
+       "allocco-2"
+      ],
+      [
+       196.68,
+       "cinghiale-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-1 + rane-1 + grilli-campo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       178.7,
+       0
+      ]
+     ],
+     "rumori": [
+      [
+       82.12,
+       "campana-1"
+      ],
+      [
+       141.956,
+       "colombaccio-1"
+      ],
+      [
+       148.54,
+       "capriolo-2"
+      ],
+      [
+       215.246,
+       "corvo-2"
+      ],
+      [
+       220.82,
+       "rametto-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + rane-1 + grilli-campo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       135.13,
+       12
+      ]
+     ],
+     "rumori": [
+      [
+       43.67,
+       "fruscio-2"
+      ],
+      [
+       95.88,
+       "rametto-1"
+      ],
+      [
+       119.111,
+       "colombaccio-1"
+      ],
+      [
+       180.22,
+       "ringhio-1"
+      ],
+      [
+       215.5,
+       "fruscio-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-1 + grilli-campo-1 + gufo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       29.03,
+       5
+      ],
+      [
+       76.29,
+       8
+      ],
+      [
+       140.62,
+       8
+      ],
+      [
+       199.88,
+       2
+      ]
+     ],
+     "rumori": [
+      [
+       53.169,
+       "corvo-2"
+      ],
+      [
+       72.172,
+       "colombaccio-4"
+      ],
+      [
+       102.24,
+       "cane-1"
+      ],
+      [
+       126.11,
+       "capriolo-1"
+      ],
+      [
+       163.16,
+       "zampe-2"
+      ],
+      [
+       230.18,
+       "allocco-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + grilli-campo-1 + gufo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       70.95,
+       0
+      ],
+      [
+       204.92,
+       9
+      ]
+     ],
+     "rumori": [
+      [
+       57.3,
+       "succiacapre-1"
+      ],
+      [
+       152.8,
+       "cinghiale-1"
+      ],
+      [
+       175.311,
+       "corvo-1"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-1 + grilli-campo-1 + gufo-1",
+     "versione": 2,
+     "ululati": [
+      [
+       156.99,
+       2
+      ]
+     ],
+     "rumori": [
+      [
+       27.38,
+       "rametto-2"
+      ],
+      [
+       123.93,
+       "volpe-1"
+      ],
+      [
+       212.43,
+       "ringhio-1"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + rane-1 + gufo-1",
+     "versione": 2,
+     "ululati": [
+      [
+       36.06,
+       4
+      ],
+      [
+       98.4,
+       9
+      ],
+      [
+       162.47,
+       9
+      ],
+      [
+       221.36,
+       4
+      ]
+     ],
+     "rumori": [
+      [
+       47.6,
+       "cinghiale-2"
+      ],
+      [
+       79.02,
+       "zampe-1"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-1 + rane-1 + gufo-1",
+     "versione": 2,
+     "ululati": [
+      [
+       92.73,
+       12
+      ],
+      [
+       227.26,
+       7
+      ]
+     ],
+     "rumori": [
+      [
+       68.293,
+       "colombaccio-2"
+      ],
+      [
+       152.621,
+       "corvo-3"
+      ],
+      [
+       174.6,
+       "succiacapre-1"
+      ],
+      [
+       205.493,
+       "colombaccio-3"
+      ]
+     ]
+    }
+   ]
+  },
+  "10": {
+   "programmi": [
+    {
+     "strato": "pineta-1 + rane-1 + gufo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       22.06,
+       0
+      ],
+      [
+       55.7,
+       8
+      ]
+     ],
+     "rumori": [
+      [
+       40.762,
+       "colombaccio-1"
+      ],
+      [
+       103.227,
+       "colombaccio-1"
+      ],
+      [
+       153.44,
+       "cinghiale-2"
+      ],
+      [
+       234.98,
+       "ringhio-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + rane-1 + grilli-campo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       50.05,
+       3
+      ],
+      [
+       184.33,
+       6
+      ]
+     ],
+     "rumori": [
+      [
+       80.98,
+       "campana-1"
+      ],
+      [
+       165.809,
+       "corvo-2"
+      ],
+      [
+       170.68,
+       "allocco-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-1 + rane-1 + grilli-campo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       113.43,
+       2
+      ]
+     ],
+     "rumori": [
+      [
+       35.18,
+       "persiana-2"
+      ],
+      [
+       98.98,
+       "rametto-2"
+      ],
+      [
+       212.15,
+       "ringhio-vicino-1"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + rane-1 + grilli-campo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       118.63,
+       7
+      ],
+      [
+       178.7,
+       1
+      ]
+     ],
+     "rumori": [
+      [
+       60.45,
+       "ramo-2"
+      ],
+      [
+       131.1,
+       "ringhio-1"
+      ],
+      [
+       195.3,
+       "passi-1"
+      ],
+      [
+       223.35,
+       "rametto-1"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-1 + grilli-campo-1 + gufo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       76.74,
+       9
+      ],
+      [
+       135.13,
+       0
+      ],
+      [
+       205.35,
+       9
+      ]
+     ],
+     "rumori": [
+      [
+       30.587,
+       "colombaccio-2"
+      ],
+      [
+       127.548,
+       "colombaccio-4"
+      ],
+      [
+       153.6,
+       "succiacapre-1"
+      ],
+      [
+       234.39,
+       "rametto-1"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + grilli-campo-1 + gufo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       29.03,
+       1
+      ],
+      [
+       141.04,
+       8
+      ],
+      [
+       199.88,
+       5
+      ]
+     ],
+     "rumori": [
+      [
+       36.79,
+       "assiolo-1"
+      ],
+      [
+       62.34,
+       "fruscio-1"
+      ],
+      [
+       102.24,
+       "cane-1"
+      ],
+      [
+       181.416,
+       "corvo-2"
+      ],
+      [
+       185.82,
+       "ringhio-vicino-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-1 + grilli-campo-1 + gufo-1",
+     "versione": 2,
+     "ululati": [
+      [
+       70.95,
+       4
+      ]
+     ],
+     "rumori": [
+      [
+       52.409,
+       "corvo-1"
+      ],
+      [
+       88.33,
+       "respiro-2"
+      ],
+      [
+       201.525,
+       "colombaccio-3"
+      ],
+      [
+       217.48,
+       "capriolo-1"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + gufo-1",
+     "versione": 2,
+     "ululati": [
+      [
+       92.73,
+       11
+      ],
+      [
+       162.01,
+       7
+      ],
+      [
+       227.08,
+       8
+      ]
+     ],
+     "rumori": [
+      [
+       45.57,
+       "assiolo-1"
+      ],
+      [
+       57.301,
+       "colombaccio-3"
+      ],
+      [
+       123.93,
+       "volpe-1"
+      ],
+      [
+       174.8,
+       "succiacapre-1"
+      ],
+      [
+       191.337,
+       "corvo-3"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-1 + rane-1 + gufo-1",
+     "versione": 2,
+     "ululati": [
+      [
+       156.99,
+       3
+      ]
+     ],
+     "rumori": [
+      [
+       64.39,
+       "rametto-2"
+      ],
+      [
+       139.79,
+       "fruscio-2"
+      ],
+      [
+       209.4,
+       "ringhio-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + rane-1 + gufo-1",
+     "versione": 2,
+     "ululati": [
+      [
+       38.56,
+       1
+      ],
+      [
+       97.86,
+       8
+      ],
+      [
+       221.36,
+       2
+      ]
+     ],
+     "rumori": [
+      [
+       26.48,
+       "ringhio-1"
+      ],
+      [
+       78.77,
+       "capriolo-1"
+      ],
+      [
+       108.44,
+       "passi-2"
+      ],
+      [
+       159.208,
+       "colombaccio-1"
+      ]
+     ]
+    }
+   ]
+  },
+  "11": {
+   "programmi": [
+    {
+     "strato": "pineta-1 + rane-1 + gufo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       57.05,
+       3
+      ],
+      [
+       191.5,
+       9
+      ]
+     ],
+     "rumori": [
+      [
+       48.09,
+       "succiacapre-1"
+      ],
+      [
+       69.37,
+       "ramo-2"
+      ],
+      [
+       153.62,
+       "allocco-2"
+      ],
+      [
+       227.13,
+       "ringhio-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + rane-1 + grilli-campo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       62.35,
+       7
+      ],
+      [
+       121.93,
+       1
+      ]
+     ],
+     "rumori": [
+      [
+       91.27,
+       "capriolo-2"
+      ],
+      [
+       161.918,
+       "corvo-1"
+      ],
+      [
+       168.37,
+       "cinghiale-1"
+      ],
+      [
+       202.03,
+       "fruscio-1"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-1 + rane-1 + grilli-campo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       22.06,
+       5
+      ],
+      [
+       127.01,
+       8
+      ],
+      [
+       185.7,
+       5
+      ]
+     ],
+     "rumori": [
+      [
+       43.523,
+       "corvo-1"
+      ],
+      [
+       105.818,
+       "colombaccio-1"
+      ],
+      [
+       112.33,
+       "respiro-2"
+      ],
+      [
+       124.064,
+       "colombaccio-2"
+      ],
+      [
+       136.38,
+       "campana-1"
+      ],
+      [
+       211.94,
+       "ringhio-vicino-2"
+      ],
+      [
+       219.348,
+       "colombaccio-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + rane-1 + grilli-campo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       38.53,
+       2
+      ],
+      [
+       94.23,
+       9
+      ],
+      [
+       218.05,
+       3
+      ]
+     ],
+     "rumori": [
+      [
+       23.365,
+       "colombaccio-1"
+      ],
+      [
+       47.74,
+       "allocco-2"
+      ],
+      [
+       109.22,
+       "cane-1"
+      ],
+      [
+       147.05,
+       "ringhio-vicino-1"
+      ],
+      [
+       187.256,
+       "colombaccio-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-1 + grilli-campo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       89.12,
+       10
+      ],
+      [
+       159.39,
+       7
+      ]
+     ],
+     "rumori": [
+      [
+       65.24,
+       "rametto-1"
+      ],
+      [
+       177.378,
+       "colombaccio-3"
+      ],
+      [
+       195.4,
+       "succiacapre-1"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + grilli-campo-1 + gufo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       153.8,
+       12
+      ],
+      [
+       223.54,
+       6
+      ]
+     ],
+     "rumori": [
+      [
+       29.84,
+       "assiolo-1"
+      ],
+      [
+       69.32,
+       "corvo-2"
+      ],
+      [
+       78.5,
+       "capriolo-2"
+      ],
+      [
+       125.03,
+       "fruscio-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-1 + grilli-campo-1 + gufo-1",
+     "versione": 2,
+     "ululati": [
+      [
+       73.06,
+       3
+      ],
+      [
+       206.9,
+       9
+      ]
+     ],
+     "rumori": [
+      [
+       56.82,
+       "volpe-1"
+      ],
+      [
+       90.823,
+       "corvo-1"
+      ],
+      [
+       130.27,
+       "ringhio-2"
+      ],
+      [
+       139.77,
+       "colombaccio-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + grilli-campo-1 + gufo-1",
+     "versione": 2,
+     "ululati": [
+      [
+       137.32,
+       5
+      ]
+     ],
+     "rumori": [
+      [
+       24.5,
+       "rametto-1"
+      ],
+      [
+       42.51,
+       "passi-2"
+      ],
+      [
+       75.208,
+       "colombaccio-1"
+      ],
+      [
+       160.66,
+       "zampe-2"
+      ],
+      [
+       191.79,
+       "assiolo-1"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-1 + gufo-1",
+     "versione": 2,
+     "ululati": [
+      [
+       29.06,
+       1
+      ],
+      [
+       78.38,
+       7
+      ],
+      [
+       142.89,
+       8
+      ],
+      [
+       201.7,
+       3
+      ]
+     ],
+     "rumori": [
+      [
+       95.29,
+       "cinghiale-2"
+      ],
+      [
+       121.42,
+       "ramo-1"
+      ],
+      [
+       186.908,
+       "colombaccio-3"
+      ],
+      [
+       227.78,
+       "allocco-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + rane-1 + gufo-1",
+     "versione": 2,
+     "ululati": [
+      [
+       43.81,
+       1
+      ],
+      [
+       110.75,
+       9
+      ],
+      [
+       168.96,
+       11
+      ]
+     ],
+     "rumori": [
+      [
+       31.238,
+       "colombaccio-2"
+      ],
+      [
+       59.14,
+       "allocco-2"
+      ],
+      [
+       93.65,
+       "persiana-2"
+      ],
+      [
+       107.911,
+       "colombaccio-1"
+      ],
+      [
+       122.85,
+       "cinghiale-1"
+      ],
+      [
+       154.773,
+       "corvo-2"
+      ],
+      [
+       157.52,
+       "ringhio-vicino-1"
+      ],
+      [
+       217.19,
+       "rametto-1"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-1 + rane-1 + gufo-1",
+     "versione": 2,
+     "ululati": [
+      [
+       105.66,
+       5
+      ],
+      [
+       233.41,
+       1
+      ]
+     ],
+     "rumori": [
+      [
+       73.47,
+       "zampe-2"
+      ],
+      [
+       84.09,
+       "rametto-2"
+      ],
+      [
+       140.82,
+       "capriolo-1"
+      ],
+      [
+       193.95,
+       "respiro-2"
+      ],
+      [
+       220.382,
+       "colombaccio-3"
+      ]
+     ]
+    }
+   ]
+  },
+  "12": {
+   "programmi": [
+    {
+     "strato": "pineta-1 + rane-1 + gufo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       57.05,
+       1
+      ],
+      [
+       127.68,
+       9
+      ]
+     ],
+     "rumori": [
+      [
+       32.63,
+       "zampe-2"
+      ],
+      [
+       69.37,
+       "ramo-2"
+      ],
+      [
+       95.21,
+       "capriolo-2"
+      ],
+      [
+       153.412,
+       "colombaccio-1"
+      ],
+      [
+       213.61,
+       "rametto-1"
+      ],
+      [
+       229.213,
+       "corvo-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + rane-1 + grilli-campo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       121.93,
+       11
+      ],
+      [
+       191.51,
+       7
+      ]
+     ],
+     "rumori": [
+      [
+       51.066,
+       "corvo-3"
+      ],
+      [
+       111.72,
+       "ringhio-vicino-2"
+      ],
+      [
+       160.67,
+       "zampe-2"
+      ],
+      [
+       188.178,
+       "colombaccio-1"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-1 + rane-1 + grilli-campo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       22.06,
+       4
+      ],
+      [
+       62.13,
+       8
+      ],
+      [
+       185.7,
+       0
+      ]
+     ],
+     "rumori": [
+      [
+       78.49,
+       "cinghiale-1"
+      ],
+      [
+       136.38,
+       "campana-1"
+      ],
+      [
+       203.99,
+       "allocco-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + rane-1 + grilli-campo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       38.53,
+       2
+      ],
+      [
+       159.68,
+       6
+      ],
+      [
+       217.55,
+       0
+      ]
+     ],
+     "rumori": [
+      [
+       23.88,
+       "colombaccio-3"
+      ],
+      [
+       31.27,
+       "ringhio-vicino-1"
+      ],
+      [
+       51.853,
+       "corvo-3"
+      ],
+      [
+       81.52,
+       "capriolo-2"
+      ],
+      [
+       109.22,
+       "cane-1"
+      ],
+      [
+       126.882,
+       "colombaccio-1"
+      ],
+      [
+       184.3,
+       "fruscio-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-1 + rane-1 + grilli-campo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       89.12,
+       0
+      ]
+     ],
+     "rumori": [
+      [
+       56.39,
+       "allocco-2"
+      ],
+      [
+       133.0,
+       "succiacapre-1"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + grilli-campo-1 + gufo-1",
+     "versione": 1,
+     "ululati": [
+      [
+       94.95,
+       8
+      ],
+      [
+       153.8,
+       3
+      ],
+      [
+       223.41,
+       8
+      ]
+     ],
+     "rumori": [
+      [
+       67.43,
+       "rametto-1"
+      ],
+      [
+       201.439,
+       "corvo-2"
+      ],
+      [
+       206.2,
+       "cinghiale-1"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-1 + grilli-campo-1 + gufo-1",
+     "versione": 2,
+     "ululati": [
+      [
+       29.06,
+       0
+      ],
+      [
+       142.9,
+       8
+      ],
+      [
+       201.7,
+       13
+      ]
+     ],
+     "rumori": [
+      [
+       36.87,
+       "succiacapre-1"
+      ],
+      [
+       56.82,
+       "volpe-1"
+      ],
+      [
+       155.413,
+       "colombaccio-3"
+      ],
+      [
+       183.5,
+       "respiro-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + grilli-campo-1 + gufo-1",
+     "versione": 2,
+     "ululati": [
+      [
+       73.06,
+       11
+      ]
+     ],
+     "rumori": [
+      [
+       113.55,
+       "ringhio-vicino-1"
+      ],
+      [
+       178.925,
+       "corvo-1"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-1 + grilli-campo-1 + gufo-1",
+     "versione": 2,
+     "ululati": [
+      [
+       78.38,
+       8
+      ],
+      [
+       137.32,
+       1
+      ]
+     ],
+     "rumori": [
+      [
+       89.22,
+       "fruscio-1"
+      ],
+      [
+       121.42,
+       "ramo-1"
+      ],
+      [
+       163.02,
+       "capriolo-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + rane-1 + gufo-1",
+     "versione": 2,
+     "ululati": [
+      [
+       111.57,
+       7
+      ],
+      [
+       168.96,
+       1
+      ]
+     ],
+     "rumori": [
+      [
+       28.29,
+       "cinghiale-1"
+      ],
+      [
+       45.285,
+       "colombaccio-4"
+      ],
+      [
+       149.909,
+       "corvo-3"
+      ],
+      [
+       155.39,
+       "rametto-1"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-1 + rane-1 + gufo-1",
+     "versione": 2,
+     "ululati": [
+      [
+       43.81,
+       0
+      ],
+      [
+       174.59,
+       7
+      ]
+     ],
+     "rumori": [
+      [
+       77.24,
+       "allocco-2"
+      ],
+      [
+       107.205,
+       "colombaccio-1"
+      ],
+      [
+       171.201,
+       "colombaccio-3"
+      ],
+      [
+       195.02,
+       "ringhio-vicino-1"
+      ],
+      [
+       209.49,
+       "passi-2"
+      ]
+     ]
+    },
+    {
+     "strato": "pineta-2 + rane-1 + gufo-1",
+     "versione": 2,
+     "ululati": [
+      [
+       105.66,
+       4
+      ]
+     ],
+     "rumori": [
+      [
+       59.526,
+       "colombaccio-4"
+      ],
+      [
+       70.362,
+       "colombaccio-2"
+      ],
+      [
+       90.43,
+       "persiana-2"
+      ],
+      [
+       122.25,
+       "passi-2"
+      ],
+      [
+       138.8,
+       "capriolo-2"
+      ],
+      [
+       201.979,
+       "colombaccio-2"
+      ],
+      [
+       222.23,
+       "cinghiale-2"
+      ]
+     ]
+    }
+   ]
+  }
+ }
 }

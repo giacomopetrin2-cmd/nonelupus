@@ -95,9 +95,15 @@ async function aggiornaLocale() {
   const N = api.inGioco && api.suoni ? api.S?.p?.notte : null, k = N && typeof N.t === 'number' ? `${N.n}|${N.t}|${N.fine || ''}` : null;
   if (k === locale) return; locale = k;
   if (!k || typeof N.fine === 'number') return silenzioLoop(); // giorno, o alba: silenzio
-  const I = await info(), F = api.S.flusso || {}, devs = Object.keys(F).sort((a, b) => (F[a] - F[b]) || (a < b ? -1 : 1));
-  const prog = (Math.max(0, devs.indexOf(api.cid)) + 3 * (N.n || 0)) % I.programmi.length;
-  const parti = await Promise.all(Array.from({ length: I.pezzi }, (_, i) => fetch(`${AUDIO}p${prog}/${i}.aac`).then(r => r.arrayBuffer())));
+  // stessa regola del server (server-flusso/worker.js, dove()): il programma del proprio posto, nel bosco della taglia giusta
+  const I = await info(), F = api.S.flusso || {}, P = api.S.p?.posti, posti = Array.isArray(P) ? P : Object.values(P || {});
+  const fuori = Object.keys(F).filter(d => !posti.includes(d)).sort((a, b) => (F[a] - F[b]) || (a < b ? -1 : 1));
+  const cerchio = [...posti, ...fuori], i = Math.max(0, cerchio.indexOf(api.cid));
+  const taglie = I.taglie ? Object.keys(I.taglie).map(Number).sort((a, b) => a - b) : null;
+  const taglia = taglie ? (taglie.find(t => t >= cerchio.length) || taglie[taglie.length - 1]) : I.programmi.length;
+  const mcd = (a, b) => b ? mcd(b, a % b) : a; let passo = 3; if (taglie) while (mcd(passo, taglia) !== 1) passo++;
+  const prog = (taglie ? `n${taglia}/` : '') + 'p' + (i + passo * (N.n || 0)) % taglia;
+  const parti = await Promise.all(Array.from({ length: I.pezzi }, (_, i) => fetch(`${AUDIO}${prog}/${i}.aac`).then(r => r.arrayBuffer())));
   if (locale !== k) return;
   el.loop = false; el.src = URL.createObjectURL(new Blob(parti, { type: 'audio/aac' }));
   el.onended = () => { if (modo === 'locale' && locale === k) { el.currentTime = I.intro * I.pezzo; el.play().catch(() => {}) } };
