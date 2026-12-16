@@ -29,20 +29,20 @@
      "ramo-2"
     ],
     [
-     95.21,
-     "capriolo-2"
+     78.22,
+     "capriolo-1"
     ],
     [
-     153.412,
+     152.17,
+     "zampe-2"
+    ],
+    [
+     219.412,
      "colombaccio-1"
     ],
     [
-     213.61,
-     "rametto-1"
-    ],
-    [
-     229.213,
-     "corvo-2"
+     225.51,
+     "ringhio-vicino-2"
     ]
    ]
   },
@@ -65,12 +65,8 @@
      "corvo-3"
     ],
     [
-     111.72,
-     "ringhio-vicino-2"
-    ],
-    [
-     160.67,
-     "zampe-2"
+     95.74,
+     "rametto-2"
     ],
     [
      188.178,
@@ -97,7 +93,7 @@
    ],
    "rumori": [
     [
-     78.49,
+     104.87,
      "cinghiale-1"
     ],
     [
@@ -105,8 +101,8 @@
      "campana-1"
     ],
     [
-     203.99,
-     "allocco-2"
+     202.49,
+     "passi-2"
     ]
    ]
   },
@@ -133,28 +129,20 @@
      "colombaccio-3"
     ],
     [
-     31.27,
-     "ringhio-vicino-1"
-    ],
-    [
-     51.853,
-     "corvo-3"
-    ],
-    [
-     81.52,
-     "capriolo-2"
+     65.54,
+     "allocco-2"
     ],
     [
      109.22,
      "cane-1"
     ],
     [
-     126.882,
-     "colombaccio-1"
+     171.62,
+     "rametto-2"
     ],
     [
-     184.3,
-     "fruscio-2"
+     185.107,
+     "corvo-3"
     ]
    ]
   },
@@ -169,11 +157,19 @@
    ],
    "rumori": [
     [
-     56.39,
-     "allocco-2"
+     30.37,
+     "rametto-2"
     ],
     [
-     133.0,
+     81.54,
+     "capriolo-2"
+    ],
+    [
+     130.16,
+     "colombaccio-3"
+    ],
+    [
+     199.64,
      "succiacapre-1"
     ]
    ]
@@ -197,16 +193,20 @@
    ],
    "rumori": [
     [
-     67.43,
-     "rametto-1"
+     50.102,
+     "corvo-3"
     ],
     [
-     201.439,
-     "corvo-2"
+     55.23,
+     "ringhio-2"
     ],
     [
-     206.2,
-     "cinghiale-1"
+     135.67,
+     "cinghiale-2"
+    ],
+    [
+     175.8,
+     "fruscio-2"
     ]
    ]
   },
@@ -229,10 +229,6 @@
    ],
    "rumori": [
     [
-     36.87,
-     "succiacapre-1"
-    ],
-    [
      56.82,
      "volpe-1"
     ],
@@ -241,8 +237,12 @@
      "colombaccio-3"
     ],
     [
-     183.5,
-     "respiro-2"
+     163.3,
+     "ringhio-vicino-1"
+    ],
+    [
+     193.138,
+     "colombaccio-4"
     ]
    ]
   },
@@ -257,12 +257,12 @@
    ],
    "rumori": [
     [
-     113.55,
-     "ringhio-vicino-1"
+     35.68,
+     "ringhio-1"
     ],
     [
-     178.925,
-     "corvo-1"
+     198.31,
+     "rametto-1"
     ]
    ]
   },
@@ -285,12 +285,20 @@
      "fruscio-1"
     ],
     [
+     104.794,
+     "corvo-2"
+    ],
+    [
+     113.81,
+     "succiacapre-1"
+    ],
+    [
      121.42,
      "ramo-1"
     ],
     [
-     163.02,
-     "capriolo-2"
+     219.22,
+     "capriolo-1"
     ]
    ]
   },
@@ -309,20 +317,24 @@
    ],
    "rumori": [
     [
-     28.29,
-     "cinghiale-1"
+     28.96,
+     "cinghiale-2"
     ],
     [
      45.285,
      "colombaccio-4"
     ],
     [
-     149.909,
-     "corvo-3"
+     79.121,
+     "colombaccio-2"
     ],
     [
-     155.39,
-     "rametto-1"
+     148.77,
+     "assiolo-1"
+    ],
+    [
+     227.76,
+     "respiro-2"
     ]
    ]
   },
@@ -341,8 +353,8 @@
    ],
    "rumori": [
     [
-     77.24,
-     "allocco-2"
+     66.45,
+     "succiacapre-1"
     ],
     [
      107.205,
@@ -353,12 +365,8 @@
      "colombaccio-3"
     ],
     [
-     195.02,
-     "ringhio-vicino-1"
-    ],
-    [
-     209.49,
-     "passi-2"
+     195.47,
+     "allocco-2"
     ]
    ]
   },
@@ -377,10 +385,6 @@
      "colombaccio-4"
     ],
     [
-     70.362,
-     "colombaccio-2"
-    ],
-    [
      90.43,
      "persiana-2"
     ],
@@ -389,16 +393,16 @@
      "passi-2"
     ],
     [
-     138.8,
-     "capriolo-2"
+     138.75,
+     "rametto-2"
     ],
     [
-     201.979,
-     "colombaccio-2"
+     206.208,
+     "corvo-1"
     ],
     [
-     222.23,
-     "cinghiale-2"
+     211.03,
+     "cinghiale-1"
     ]
    ]
   }
@@ -431,10 +435,6 @@
       [
        101.975,
        "corvo-3"
-      ],
-      [
-       157.55,
-       "fruscio-1"
       ],
       [
        190.08,
@@ -605,6 +605,10 @@
        "passi-2"
       ],
       [
+       157.55,
+       "fruscio-1"
+      ],
+      [
        173.185,
        "colombaccio-2"
       ],
@@ -633,12 +637,12 @@
      ],
      "rumori": [
       [
-       132.05,
-       "rametto-1"
+       153.37,
+       "passi-2"
       ],
       [
-       222.83,
-       "ringhio-2"
+       189.44,
+       "ringhio-1"
       ]
      ]
     },
@@ -657,20 +661,28 @@
      ],
      "rumori": [
       [
-       24.486,
-       "colombaccio-2"
+       23.494,
+       "colombaccio-1"
+      ],
+      [
+       34.14,
+       "cinghiale-1"
       ],
       [
        69.9,
        "volpe-1"
       ],
       [
-       143.18,
-       "ringhio-vicino-1"
+       196.34,
+       "zampe-1"
       ],
       [
-       189.93,
-       "corvo-3"
+       215.71,
+       "colombaccio-1"
+      ],
+      [
+       229.89,
+       "allocco-2"
       ]
      ]
     },
@@ -693,20 +705,16 @@
      ],
      "rumori": [
       [
-       44.861,
-       "colombaccio-2"
-      ],
-      [
        55.19,
        "ramo-2"
       ],
       [
-       153.96,
-       "assiolo-1"
+       138.755,
+       "corvo-1"
       ],
       [
-       208.31,
-       "passi-1"
+       144.02,
+       "respiro-2"
       ]
      ]
     },
@@ -721,20 +729,16 @@
      ],
      "rumori": [
       [
-       36.098,
-       "corvo-3"
-      ],
-      [
        90.19,
        "campana-1"
       ],
       [
-       124.603,
-       "colombaccio-3"
+       122.07,
+       "fruscio-1"
       ],
       [
-       193.45,
-       "capriolo-2"
+       160.51,
+       "rametto-2"
       ]
      ]
     },
@@ -757,20 +761,12 @@
      ],
      "rumori": [
       [
-       92.73,
-       "cinghiale-2"
+       44.813,
+       "colombaccio-3"
       ],
       [
-       176.366,
-       "colombaccio-1"
-      ],
-      [
-       225.77,
-       "rametto-1"
-      ],
-      [
-       229.177,
-       "corvo-1"
+       196.09,
+       "ringhio-vicino-2"
       ]
      ]
     },
@@ -789,24 +785,24 @@
      ],
      "rumori": [
       [
-       40.5,
-       "rametto-1"
-      ],
-      [
        53.23,
        "passi-2"
+      ],
+      [
+       76.02,
+       "colombaccio-3"
+      ],
+      [
+       93.01,
+       "succiacapre-1"
       ],
       [
        108.65,
        "persiana-2"
       ],
       [
-       155.57,
-       "zampe-1"
-      ],
-      [
-       164.93,
-       "capriolo-2"
+       227.24,
+       "rametto-1"
       ]
      ]
     },
@@ -825,20 +821,24 @@
      ],
      "rumori": [
       [
-       65.92,
-       "allocco-2"
-      ],
-      [
-       108.704,
-       "colombaccio-3"
+       68.857,
+       "corvo-1"
       ],
       [
        128.19,
        "cane-1"
       ],
       [
-       183.13,
-       "succiacapre-1"
+       170.369,
+       "colombaccio-2"
+      ],
+      [
+       178.6,
+       "cinghiale-1"
+      ],
+      [
+       223.052,
+       "corvo-1"
       ]
      ]
     }
@@ -857,12 +857,24 @@
      ],
      "rumori": [
       [
+       23.947,
+       "colombaccio-1"
+      ],
+      [
        37.76,
        "persiana-2"
       ],
       [
-       234.71,
+       55.1,
        "rametto-2"
+      ],
+      [
+       68.377,
+       "colombaccio-2"
+      ],
+      [
+       167.85,
+       "allocco-2"
       ]
      ]
     },
@@ -885,12 +897,20 @@
        "ramo-2"
       ],
       [
-       168.71,
-       "cinghiale-2"
+       73.15,
+       "capriolo-2"
       ],
       [
-       201.393,
-       "colombaccio-1"
+       101.94,
+       "passi-1"
+      ],
+      [
+       115.787,
+       "colombaccio-2"
+      ],
+      [
+       226.8,
+       "ringhio-vicino-1"
       ]
      ]
     },
@@ -909,28 +929,20 @@
      ],
      "rumori": [
       [
-       24.087,
-       "colombaccio-4"
-      ],
-      [
-       67.189,
-       "colombaccio-3"
-      ],
-      [
        82.12,
        "campana-1"
       ],
       [
-       98.44,
-       "passi-1"
+       130.92,
+       "respiro-2"
       ],
       [
-       131.7,
-       "corvo-3"
+       138.828,
+       "corvo-2"
       ],
       [
-       216.9,
-       "allocco-2"
+       209.012,
+       "colombaccio-3"
       ]
      ]
     },
@@ -945,24 +957,20 @@
      ],
      "rumori": [
       [
-       88.39,
-       "allocco-2"
-      ],
-      [
-       136.346,
-       "colombaccio-3"
+       62.86,
+       "assiolo-1"
       ],
       [
        150.88,
        "zampe-1"
       ],
       [
-       185.99,
-       "ringhio-2"
+       164.42,
+       "succiacapre-1"
       ],
       [
-       215.81,
-       "fruscio-1"
+       219.438,
+       "colombaccio-2"
       ]
      ]
     },
@@ -981,20 +989,20 @@
      ],
      "rumori": [
       [
-       31.014,
-       "colombaccio-4"
-      ],
-      [
-       59.891,
-       "colombaccio-1"
+       88.78,
+       "ringhio-vicino-2"
       ],
       [
        102.24,
        "cane-1"
       ],
       [
-       120.24,
-       "ringhio-vicino-1"
+       191.35,
+       "rametto-2"
+      ],
+      [
+       201.096,
+       "colombaccio-3"
       ]
      ]
     },
@@ -1021,15 +1029,23 @@
        "zampe-2"
       ],
       [
-       46.6,
-       "rametto-1"
+       47.95,
+       "ringhio-2"
       ],
       [
-       163.388,
-       "corvo-2"
+       58.714,
+       "colombaccio-4"
       ],
       [
-       168.66,
+       122.73,
+       "allocco-2"
+      ],
+      [
+       158.625,
+       "corvo-1"
+      ],
+      [
+       223.51,
        "capriolo-2"
       ]
      ]
@@ -1057,20 +1073,24 @@
      ],
      "rumori": [
       [
-       57.09,
-       "rametto-1"
+       75.31,
+       "ringhio-1"
       ],
       [
-       75.022,
+       94.714,
+       "colombaccio-4"
+      ],
+      [
+       144.542,
        "corvo-2"
       ],
       [
-       147.59,
-       "assiolo-1"
+       174.14,
+       "cinghiale-1"
       ],
       [
-       183.4,
-       "succiacapre-1"
+       215.14,
+       "rametto-1"
       ]
      ]
     },
@@ -1093,36 +1113,24 @@
      ],
      "rumori": [
       [
-       24.07,
-       "cinghiale-1"
-      ],
-      [
-       40.917,
-       "colombaccio-2"
-      ],
-      [
-       79.5,
-       "allocco-2"
+       31.45,
+       "ringhio-vicino-1"
       ],
       [
        122.33,
        "volpe-1"
       ],
       [
-       143.068,
-       "colombaccio-2"
+       148.73,
+       "assiolo-1"
       ],
       [
-       173.79,
-       "ringhio-1"
+       190.31,
+       "passi-2"
       ],
       [
-       211.448,
-       "corvo-2"
-      ],
-      [
-       214.09,
-       "ringhio-vicino-1"
+       197.46,
+       "capriolo-2"
       ]
      ]
     }
@@ -1141,24 +1149,20 @@
      ],
      "rumori": [
       [
-       26.3,
-       "rametto-1"
-      ],
-      [
        30.56,
        "persiana-2"
       ],
       [
-       114.888,
-       "colombaccio-1"
+       74.59,
+       "assiolo-1"
       ],
       [
-       135.0,
-       "passi-1"
+       158.2,
+       "succiacapre-1"
       ],
       [
-       166.5,
-       "ringhio-2"
+       226.27,
+       "ringhio-vicino-2"
       ]
      ]
     },
@@ -1181,12 +1185,20 @@
        "ramo-2"
       ],
       [
-       99.89,
-       "allocco-2"
+       71.196,
+       "corvo-3"
       ],
       [
-       196.68,
-       "cinghiale-2"
+       98.76,
+       "ringhio-vicino-1"
+      ],
+      [
+       130.0,
+       "passi-1"
+      ],
+      [
+       196.25,
+       "capriolo-2"
       ]
      ]
     },
@@ -1201,23 +1213,27 @@
      ],
      "rumori": [
       [
+       21.53,
+       "ringhio-2"
+      ],
+      [
        82.12,
        "campana-1"
       ],
       [
-       141.956,
+       142.37,
        "colombaccio-1"
       ],
       [
-       148.54,
-       "capriolo-2"
+       148.66,
+       "respiro-2"
       ],
       [
-       215.246,
+       208.315,
        "corvo-2"
       ],
       [
-       220.82,
+       212.93,
        "rametto-2"
       ]
      ]
@@ -1237,20 +1253,16 @@
        "fruscio-2"
       ],
       [
-       95.88,
-       "rametto-1"
+       49.89,
+       "capriolo-1"
       ],
       [
-       119.111,
-       "colombaccio-1"
+       95.699,
+       "corvo-3"
       ],
       [
-       180.22,
-       "ringhio-1"
-      ],
-      [
-       215.5,
-       "fruscio-2"
+       181.19,
+       "cinghiale-1"
       ]
      ]
     },
@@ -1277,27 +1289,19 @@
      ],
      "rumori": [
       [
-       53.169,
-       "corvo-2"
-      ],
-      [
-       72.172,
-       "colombaccio-4"
-      ],
-      [
        102.24,
        "cane-1"
       ],
       [
-       126.11,
-       "capriolo-1"
+       119.85,
+       "respiro-2"
       ],
       [
-       163.16,
-       "zampe-2"
+       175.082,
+       "colombaccio-4"
       ],
       [
-       230.18,
+       229.44,
        "allocco-2"
       ]
      ]
@@ -1317,16 +1321,12 @@
      ],
      "rumori": [
       [
-       57.3,
-       "succiacapre-1"
+       154.23,
+       "rametto-2"
       ],
       [
-       152.8,
-       "cinghiale-1"
-      ],
-      [
-       175.311,
-       "corvo-1"
+       158.16,
+       "zampe-2"
       ]
      ]
     },
@@ -1345,12 +1345,28 @@
        "rametto-2"
       ],
       [
+       38.284,
+       "colombaccio-1"
+      ],
+      [
+       110.794,
+       "colombaccio-2"
+      ],
+      [
        123.93,
        "volpe-1"
       ],
       [
-       212.43,
-       "ringhio-1"
+       146.95,
+       "succiacapre-1"
+      ],
+      [
+       183.002,
+       "corvo-2"
+      ],
+      [
+       222.753,
+       "colombaccio-4"
       ]
      ]
     },
@@ -1383,6 +1399,10 @@
       [
        79.02,
        "zampe-1"
+      ],
+      [
+       187.54,
+       "allocco-2"
       ]
      ]
     },
@@ -1401,20 +1421,12 @@
      ],
      "rumori": [
       [
-       68.293,
-       "colombaccio-2"
+       65.1,
+       "ringhio-vicino-2"
       ],
       [
-       152.621,
-       "corvo-3"
-      ],
-      [
-       174.6,
-       "succiacapre-1"
-      ],
-      [
-       205.493,
-       "colombaccio-3"
+       207.0,
+       "fruscio-2"
       ]
      ]
     }
@@ -1437,20 +1449,12 @@
      ],
      "rumori": [
       [
-       40.762,
-       "colombaccio-1"
+       104.94,
+       "passi-2"
       ],
       [
-       103.227,
-       "colombaccio-1"
-      ],
-      [
-       153.44,
-       "cinghiale-2"
-      ],
-      [
-       234.98,
-       "ringhio-2"
+       211.85,
+       "assiolo-1"
       ]
      ]
     },
@@ -1469,16 +1473,24 @@
      ],
      "rumori": [
       [
+       23.772,
+       "colombaccio-4"
+      ],
+      [
        80.98,
        "campana-1"
       ],
       [
-       165.809,
-       "corvo-2"
+       114.905,
+       "colombaccio-4"
       ],
       [
-       170.68,
-       "allocco-2"
+       130.29,
+       "rametto-2"
+      ],
+      [
+       231.88,
+       "ringhio-1"
       ]
      ]
     },
@@ -1497,12 +1509,8 @@
        "persiana-2"
       ],
       [
-       98.98,
-       "rametto-2"
-      ],
-      [
-       212.15,
-       "ringhio-vicino-1"
+       153.78,
+       "allocco-2"
       ]
      ]
     },
@@ -1525,16 +1533,24 @@
        "ramo-2"
       ],
       [
-       131.1,
-       "ringhio-1"
+       98.79,
+       "corvo-2"
       ],
       [
-       195.3,
+       146.64,
+       "colombaccio-4"
+      ],
+      [
+       166.52,
+       "cinghiale-2"
+      ],
+      [
+       195.21,
        "passi-1"
       ],
       [
-       223.35,
-       "rametto-1"
+       222.232,
+       "corvo-3"
       ]
      ]
     },
@@ -1557,20 +1573,20 @@
      ],
      "rumori": [
       [
-       30.587,
-       "colombaccio-2"
+       53.546,
+       "corvo-3"
       ],
       [
-       127.548,
-       "colombaccio-4"
+       89.65,
+       "cinghiale-1"
       ],
       [
-       153.6,
-       "succiacapre-1"
+       120.392,
+       "colombaccio-3"
       ],
       [
-       234.39,
-       "rametto-1"
+       187.29,
+       "capriolo-1"
       ]
      ]
     },
@@ -1593,24 +1609,24 @@
      ],
      "rumori": [
       [
-       36.79,
-       "assiolo-1"
-      ],
-      [
        62.34,
        "fruscio-1"
+      ],
+      [
+       72.306,
+       "colombaccio-4"
       ],
       [
        102.24,
        "cane-1"
       ],
       [
-       181.416,
-       "corvo-2"
+       128.09,
+       "ringhio-vicino-1"
       ],
       [
-       185.82,
-       "ringhio-vicino-2"
+       216.91,
+       "ringhio-1"
       ]
      ]
     },
@@ -1625,20 +1641,20 @@
      ],
      "rumori": [
       [
-       52.409,
-       "corvo-1"
+       36.34,
+       "rametto-2"
       ],
       [
-       88.33,
-       "respiro-2"
+       160.2,
+       "succiacapre-1"
       ],
       [
-       201.525,
-       "colombaccio-3"
+       178.85,
+       "corvo-3"
       ],
       [
-       217.48,
-       "capriolo-1"
+       230.01,
+       "rametto-1"
       ]
      ]
     },
@@ -1661,24 +1677,16 @@
      ],
      "rumori": [
       [
-       45.57,
-       "assiolo-1"
-      ],
-      [
-       57.301,
-       "colombaccio-3"
+       73.68,
+       "rametto-1"
       ],
       [
        123.93,
        "volpe-1"
       ],
       [
-       174.8,
-       "succiacapre-1"
-      ],
-      [
-       191.337,
-       "corvo-3"
+       191.42,
+       "allocco-2"
       ]
      ]
     },
@@ -1693,16 +1701,32 @@
      ],
      "rumori": [
       [
-       64.39,
-       "rametto-2"
+       25.26,
+       "cinghiale-2"
       ],
       [
-       139.79,
-       "fruscio-2"
+       41.036,
+       "colombaccio-2"
       ],
       [
-       209.4,
-       "ringhio-2"
+       86.25,
+       "ringhio-1"
+      ],
+      [
+       142.29,
+       "zampe-1"
+      ],
+      [
+       173.73,
+       "corvo-3"
+      ],
+      [
+       204.07,
+       "capriolo-1"
+      ],
+      [
+       223.117,
+       "colombaccio-4"
       ]
      ]
     },
@@ -1725,20 +1749,16 @@
      ],
      "rumori": [
       [
-       26.48,
-       "ringhio-1"
+       46.43,
+       "succiacapre-1"
       ],
       [
-       78.77,
-       "capriolo-1"
-      ],
-      [
-       108.44,
-       "passi-2"
-      ],
-      [
-       159.208,
+       62.601,
        "colombaccio-1"
+      ],
+      [
+       178.26,
+       "ringhio-vicino-2"
       ]
      ]
     }
@@ -1761,20 +1781,20 @@
      ],
      "rumori": [
       [
-       48.09,
-       "succiacapre-1"
-      ],
-      [
        69.37,
        "ramo-2"
       ],
       [
-       153.62,
-       "allocco-2"
+       90.155,
+       "corvo-2"
       ],
       [
-       227.13,
+       112.88,
        "ringhio-2"
+      ],
+      [
+       159.16,
+       "passi-1"
       ]
      ]
     },
@@ -1793,20 +1813,20 @@
      ],
      "rumori": [
       [
-       91.27,
-       "capriolo-2"
+       38.77,
+       "rametto-1"
       ],
       [
-       161.918,
-       "corvo-1"
+       58.565,
+       "colombaccio-1"
       ],
       [
-       168.37,
-       "cinghiale-1"
+       187.951,
+       "colombaccio-1"
       ],
       [
-       202.03,
-       "fruscio-1"
+       229.92,
+       "ringhio-vicino-2"
       ]
      ]
     },
@@ -1829,31 +1849,23 @@
      ],
      "rumori": [
       [
-       43.523,
-       "corvo-1"
-      ],
-      [
-       105.818,
-       "colombaccio-1"
-      ],
-      [
-       112.33,
-       "respiro-2"
-      ],
-      [
-       124.064,
-       "colombaccio-2"
+       95.59,
+       "capriolo-2"
       ],
       [
        136.38,
        "campana-1"
       ],
       [
-       211.94,
-       "ringhio-vicino-2"
+       172.24,
+       "colombaccio-3"
       ],
       [
-       219.348,
+       202.5,
+       "fruscio-1"
+      ],
+      [
+       220.5,
        "colombaccio-2"
       ]
      ]
@@ -1877,24 +1889,28 @@
      ],
      "rumori": [
       [
-       23.365,
+       46.493,
        "colombaccio-1"
       ],
       [
-       47.74,
-       "allocco-2"
+       50.07,
+       "rametto-2"
       ],
       [
        109.22,
        "cane-1"
       ],
       [
-       147.05,
-       "ringhio-vicino-1"
+       140.156,
+       "corvo-1"
       ],
       [
-       187.256,
-       "colombaccio-2"
+       144.89,
+       "ringhio-vicino-2"
+      ],
+      [
+       209.26,
+       "capriolo-2"
       ]
      ]
     },
@@ -1913,16 +1929,16 @@
      ],
      "rumori": [
       [
-       65.24,
-       "rametto-1"
+       40.366,
+       "colombaccio-4"
       ],
       [
-       177.378,
-       "colombaccio-3"
+       65.21,
+       "respiro-2"
       ],
       [
-       195.4,
-       "succiacapre-1"
+       176.52,
+       "allocco-2"
       ]
      ]
     },
@@ -1941,20 +1957,20 @@
      ],
      "rumori": [
       [
-       29.84,
-       "assiolo-1"
+       22.42,
+       "cinghiale-2"
       ],
       [
-       69.32,
-       "corvo-2"
-      ],
-      [
-       78.5,
-       "capriolo-2"
+       75.66,
+       "ringhio-2"
       ],
       [
        125.03,
        "fruscio-2"
+      ],
+      [
+       192.28,
+       "cinghiale-2"
       ]
      ]
     },
@@ -1977,16 +1993,12 @@
        "volpe-1"
       ],
       [
-       90.823,
-       "corvo-1"
+       110.781,
+       "corvo-3"
       ],
       [
-       130.27,
-       "ringhio-2"
-      ],
-      [
-       139.77,
-       "colombaccio-2"
+       154.87,
+       "allocco-2"
       ]
      ]
     },
@@ -2001,24 +2013,20 @@
      ],
      "rumori": [
       [
-       24.5,
-       "rametto-1"
-      ],
-      [
        42.51,
        "passi-2"
       ],
       [
-       75.208,
-       "colombaccio-1"
+       75.338,
+       "colombaccio-4"
       ],
       [
-       160.66,
-       "zampe-2"
+       90.32,
+       "capriolo-1"
       ],
       [
-       191.79,
-       "assiolo-1"
+       170.94,
+       "succiacapre-1"
       ]
      ]
     },
@@ -2045,20 +2053,24 @@
      ],
      "rumori": [
       [
-       95.29,
-       "cinghiale-2"
+       117.82,
+       "rametto-2"
       ],
       [
        121.42,
        "ramo-1"
       ],
       [
-       186.908,
-       "colombaccio-3"
+       139.468,
+       "colombaccio-1"
       ],
       [
-       227.78,
-       "allocco-2"
+       162.851,
+       "colombaccio-2"
+      ],
+      [
+       226.11,
+       "ringhio-vicino-1"
       ]
      ]
     },
@@ -2081,36 +2093,32 @@
      ],
      "rumori": [
       [
-       31.238,
-       "colombaccio-2"
+       31.53,
+       "colombaccio-4"
       ],
       [
-       59.14,
-       "allocco-2"
+       38.21,
+       "rametto-2"
+      ],
+      [
+       82.85,
+       "cinghiale-2"
       ],
       [
        93.65,
        "persiana-2"
       ],
       [
-       107.911,
-       "colombaccio-1"
+       146.68,
+       "capriolo-2"
       ],
       [
-       122.85,
-       "cinghiale-1"
+       195.27,
+       "succiacapre-1"
       ],
       [
-       154.773,
-       "corvo-2"
-      ],
-      [
-       157.52,
-       "ringhio-vicino-1"
-      ],
-      [
-       217.19,
-       "rametto-1"
+       203.834,
+       "colombaccio-2"
       ]
      ]
     },
@@ -2129,24 +2137,32 @@
      ],
      "rumori": [
       [
+       60.29,
+       "ringhio-vicino-1"
+      ],
+      [
        73.47,
        "zampe-2"
       ],
       [
-       84.09,
-       "rametto-2"
+       122.81,
+       "ringhio-1"
       ],
       [
-       140.82,
-       "capriolo-1"
+       129.939,
+       "corvo-3"
       ],
       [
-       193.95,
-       "respiro-2"
+       165.12,
+       "rametto-1"
       ],
       [
-       220.382,
-       "colombaccio-3"
+       218.786,
+       "colombaccio-4"
+      ],
+      [
+       223.97,
+       "cinghiale-1"
       ]
      ]
     }
@@ -2177,20 +2193,20 @@
        "ramo-2"
       ],
       [
-       95.21,
-       "capriolo-2"
+       78.22,
+       "capriolo-1"
       ],
       [
-       153.412,
+       152.17,
+       "zampe-2"
+      ],
+      [
+       219.412,
        "colombaccio-1"
       ],
       [
-       213.61,
-       "rametto-1"
-      ],
-      [
-       229.213,
-       "corvo-2"
+       225.51,
+       "ringhio-vicino-2"
       ]
      ]
     },
@@ -2213,12 +2229,8 @@
        "corvo-3"
       ],
       [
-       111.72,
-       "ringhio-vicino-2"
-      ],
-      [
-       160.67,
-       "zampe-2"
+       95.74,
+       "rametto-2"
       ],
       [
        188.178,
@@ -2245,7 +2257,7 @@
      ],
      "rumori": [
       [
-       78.49,
+       104.87,
        "cinghiale-1"
       ],
       [
@@ -2253,8 +2265,8 @@
        "campana-1"
       ],
       [
-       203.99,
-       "allocco-2"
+       202.49,
+       "passi-2"
       ]
      ]
     },
@@ -2281,28 +2293,20 @@
        "colombaccio-3"
       ],
       [
-       31.27,
-       "ringhio-vicino-1"
-      ],
-      [
-       51.853,
-       "corvo-3"
-      ],
-      [
-       81.52,
-       "capriolo-2"
+       65.54,
+       "allocco-2"
       ],
       [
        109.22,
        "cane-1"
       ],
       [
-       126.882,
-       "colombaccio-1"
+       171.62,
+       "rametto-2"
       ],
       [
-       184.3,
-       "fruscio-2"
+       185.107,
+       "corvo-3"
       ]
      ]
     },
@@ -2317,11 +2321,19 @@
      ],
      "rumori": [
       [
-       56.39,
-       "allocco-2"
+       30.37,
+       "rametto-2"
       ],
       [
-       133.0,
+       81.54,
+       "capriolo-2"
+      ],
+      [
+       130.16,
+       "colombaccio-3"
+      ],
+      [
+       199.64,
        "succiacapre-1"
       ]
      ]
@@ -2345,16 +2357,20 @@
      ],
      "rumori": [
       [
-       67.43,
-       "rametto-1"
+       50.102,
+       "corvo-3"
       ],
       [
-       201.439,
-       "corvo-2"
+       55.23,
+       "ringhio-2"
       ],
       [
-       206.2,
-       "cinghiale-1"
+       135.67,
+       "cinghiale-2"
+      ],
+      [
+       175.8,
+       "fruscio-2"
       ]
      ]
     },
@@ -2377,10 +2393,6 @@
      ],
      "rumori": [
       [
-       36.87,
-       "succiacapre-1"
-      ],
-      [
        56.82,
        "volpe-1"
       ],
@@ -2389,8 +2401,12 @@
        "colombaccio-3"
       ],
       [
-       183.5,
-       "respiro-2"
+       163.3,
+       "ringhio-vicino-1"
+      ],
+      [
+       193.138,
+       "colombaccio-4"
       ]
      ]
     },
@@ -2405,12 +2421,12 @@
      ],
      "rumori": [
       [
-       113.55,
-       "ringhio-vicino-1"
+       35.68,
+       "ringhio-1"
       ],
       [
-       178.925,
-       "corvo-1"
+       198.31,
+       "rametto-1"
       ]
      ]
     },
@@ -2433,12 +2449,20 @@
        "fruscio-1"
       ],
       [
+       104.794,
+       "corvo-2"
+      ],
+      [
+       113.81,
+       "succiacapre-1"
+      ],
+      [
        121.42,
        "ramo-1"
       ],
       [
-       163.02,
-       "capriolo-2"
+       219.22,
+       "capriolo-1"
       ]
      ]
     },
@@ -2457,20 +2481,24 @@
      ],
      "rumori": [
       [
-       28.29,
-       "cinghiale-1"
+       28.96,
+       "cinghiale-2"
       ],
       [
        45.285,
        "colombaccio-4"
       ],
       [
-       149.909,
-       "corvo-3"
+       79.121,
+       "colombaccio-2"
       ],
       [
-       155.39,
-       "rametto-1"
+       148.77,
+       "assiolo-1"
+      ],
+      [
+       227.76,
+       "respiro-2"
       ]
      ]
     },
@@ -2489,8 +2517,8 @@
      ],
      "rumori": [
       [
-       77.24,
-       "allocco-2"
+       66.45,
+       "succiacapre-1"
       ],
       [
        107.205,
@@ -2501,12 +2529,8 @@
        "colombaccio-3"
       ],
       [
-       195.02,
-       "ringhio-vicino-1"
-      ],
-      [
-       209.49,
-       "passi-2"
+       195.47,
+       "allocco-2"
       ]
      ]
     },
@@ -2525,10 +2549,6 @@
        "colombaccio-4"
       ],
       [
-       70.362,
-       "colombaccio-2"
-      ],
-      [
        90.43,
        "persiana-2"
       ],
@@ -2537,16 +2557,16 @@
        "passi-2"
       ],
       [
-       138.8,
-       "capriolo-2"
+       138.75,
+       "rametto-2"
       ],
       [
-       201.979,
-       "colombaccio-2"
+       206.208,
+       "corvo-1"
       ],
       [
-       222.23,
-       "cinghiale-2"
+       211.03,
+       "cinghiale-1"
       ]
      ]
     }
