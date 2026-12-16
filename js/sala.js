@@ -5,8 +5,8 @@
 //   p:{k, stato:'lobby'|'formazione'|'gioco'|'fine', codice, posti:[cid] (senza narratore), esito:{t,s,chi:[nomi]}},
 //   proposte:{cid:{nome,n,l,sp,vill,t}} (combinazioni proposte dai giocatori all'host),
 //   referti:{id:referto}  → ogni telefono li unisce al proprio storico, così la classifica della serata è la stessa per tutti.
-import {apri,leggi,online} from './rete.js?v=110';
-import * as SUONO from './suono.js?v=110';
+import {apri,leggi,online} from './rete.js?v=111';
+import * as SUONO from './suono.js?v=111';
 
 const $=s=>document.querySelector(s);
 // Firebase può restituire un elenco come oggetto {0:…,1:…}: lo rileggo sempre come array
@@ -132,7 +132,7 @@ export const notte=(n,cosa)=>{if(!net)return;const N=S?.p?.notte,t=typeof N?.t==
   if(cosa==='ultimo')return net.set('p/notte/fine',Math.max(oraServer()+8000,(t??oraServer())+45000)); // sfuma ~8 s dopo l'apertura dell'ultimo ruolo
   if(cosa==='riprendi'){if(typeof N?.fine==='number'&&N.fine>oraServer()+1500)return net.set('p/notte/fine',null);scrittoA=Date.now();return net.set('p/notte',{n,t:{'.sv':'timestamp'}})}
   if(cosa==='alba'&&N&&(typeof N.fine!=='number'||N.fine>oraServer()))return net.set('p/notte/fine',{'.sv':'timestamp'})};
-export const allaLobby=()=>net?.patch('p',{stato:'lobby',codice:null,posti:null,esito:null});
+export const allaLobby=()=>net?.patch('p',{stato:'lobby',codice:null,posti:null,esito:null,notte:null}); // tutti tornano al tavolo da soli, restando nella serata
 
 /* ---------- disegno ---------- */
 function disegna(){if(trascina){daRidisegnare=true;return}daRidisegnare=false;H.aggiorna?.();try{SUONO.aggiorna({codice:S?codice:null,cid,S,set:(p,v)=>net?.set(p,v),toast:H.toast,narr:S?.narr===cid,suoni:S?.suoni!==false,inGioco:['formazione','gioco'].includes(S?.p?.stato)})}catch(e){console.error('suono:',e)}const el=$('#sala');if(!el)return;const man=$('#manuale');
@@ -183,9 +183,9 @@ function disegna(){if(trascina){daRidisegnare=true;return}daRidisegnare=false;H.
     if(host)corpo+=`<label class="ck" style="margin-top:10px"><input type="checkbox" id="ssuoni" ${S.suoni!==false?'checked':''}> ${ico('ululato')} Suoni della notte sui telefoni dei giocatori</label><p class="mut sm" style="margin:2px 0 0">Si attivano quando ognuno scopre la carta: poi il telefono si può bloccare.</p>`;
   }else if(p.stato==='formazione'||p.stato==='gioco'){
     if(narr)corpo=(p.stato==='formazione'?H.tappe?.(2)||'':'')+`<p class="cap">Sei il narratore di questa partita.</p><button type="button" class="pri" id="snarr" style="width:100%">Apri la schermata del narratore</button>`;
-    if(host&&p.stato==='formazione')corpo+=`<button type="button" id="sannulla" style="width:100%;margin-top:8px">Annulla l’avvio e torna al tavolo</button>`;
     else if(seat)corpo=p.stato==='formazione'?`${H.tappe?.(2)||''}<p class="cap"><b>Ecco la formazione.</b> Guardatela insieme: la tua carta arriva quando il narratore preme “Dai le carte”.</p>`:`<p class="cap">Partita in corso: sei il numero <b>${seat}</b>.</p>`;
     else if(!narr)corpo=`<p class="cap">Partita in corso: sei arrivato dopo, entri dalla prossima.</p>`;
+    if(host||narr)corpo+=`<button type="button" id="sannulla" style="width:100%;margin-top:8px">${p.stato==='formazione'?'Annulla l’avvio e torna al tavolo':'Chiudi la partita: tutti al tavolo'}</button>`;
   }else if(p.stato==='fine'){const e=p.esito||{};
     corpo=`<div class="box win" style="margin:0"><h3>${H.esc(e.t||'Fine partita')}</h3>${e.chi?.length?`<p class="mut">Vincono: ${e.chi.map(H.esc).join(', ')}</p>`:''}
       ${e.ruoli?`<details><summary class="mut sm">Chi era chi</summary><ul class="chi">${e.ruoli.map(x=>`<li>${H.esc(x.n)}: <b>${H.esc(H.nomeRuolo(x.r))}</b></li>`).join('')}</ul></details>`:''}</div>
