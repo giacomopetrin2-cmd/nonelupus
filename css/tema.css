@@ -419,3 +419,8 @@ details.ordn[open]>summary::before{content:"▾ "}
 #sconf .sgiro.tav li{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;min-height:44px}
 #sconf .sgiro.tav li b{min-width:1.4em;text-align:center;color:var(--moon)}
 #sconf .sgiro.tav .tn{font-weight:800}
+/* v111: il titolo del narratore non si spezza parola per parola accanto a "Chiudi partita": se non ci sta, i tasti vanno sotto */
+.hud>div:first-child{flex:1 1 auto}
+.hud #quit{white-space:nowrap}
+/* "Le carte": chi è senza telefono e ha già visto la carta prende la spunta */
+.chip.fatto:not([aria-pressed=true]):not(.pri){background:transparent;box-shadow:inset 0 0 0 1px #ffffff2e;color:var(--carta)}

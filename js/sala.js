@@ -5,8 +5,8 @@
 //   p:{k, stato:'lobby'|'formazione'|'gioco'|'fine', codice, posti:[cid] (senza narratore), esito:{t,s,chi:[nomi]}},
 //   proposte:{cid:{nome,n,l,sp,vill,t}} (combinazioni proposte dai giocatori all'host),
 //   referti:{id:referto}  → ogni telefono li unisce al proprio storico, così la classifica della serata è la stessa per tutti.
-import {apri,leggi,online} from './rete.js?v=111';
-import * as SUONO from './suono.js?v=111';
+import {apri,leggi,online} from './rete.js?v=112';
+import * as SUONO from './suono.js?v=112';
 
 const $=s=>document.querySelector(s);
 // Firebase può restituire un elenco come oggetto {0:…,1:…}: lo rileggo sempre come array
@@ -66,6 +66,7 @@ function reagisci(prima){if(!S)return;if(scrittoA&&typeof S.p?.notte?.t==='numbe
     if(S.narr===cid&&p.stato==='formazione')H.avviaNarratore(p.codice,lista(p.posti).map(id=>S.gioc?.[id]?.nome||'?'),{codice,k:p.k,noTel:lista(p.posti).map((id,i)=>S.gioc?.[id]?.noTel?i:-1).filter(i=>i>=0)});
   }else{H.setLock(false);if(p.stato==='lobby'){H.setMine(null);H.annullata?.()}} // al tavolo la carta della partita prima sparisce
   if(p.stato==='gioco'&&seat&&prima?.p?.stato==='formazione'){navigator.vibrate?.(200);H.toast('Ecco la tua carta: guardala senza farla vedere')}
+  if(p.stato==='lobby'&&['formazione','gioco'].includes(prima?.p?.stato)&&Date.now()-chiudoIo>8000)H.toast(prima.p.stato==='gioco'?'Partita chiusa: tutti al tavolo':'Avvio annullato: tutti al tavolo'); // chi non ha toccato il tasto capisce perché la carta è sparita
 }
 
 /* ---------- azioni dell'host ---------- */
@@ -88,7 +89,7 @@ function trascinabile(ol,lascia=riordina,locale=false){
       li.style.transform=`translateY(${rects[j].top-rects[k].top+(j>k?rects[j].height-rects[k].height:0)}px)`;lascia(k,j);setTimeout(()=>{if(!trascina)disegna()},1500)};
     h.addEventListener('pointermove',muovi);h.addEventListener('pointerup',fine);h.addEventListener('pointercancel',fine)})}
 /* chi non ha il telefono (o l'ha scarico): l'host lo mette al tavolo a mano, con un id che nessun telefono avrà mai */
-let apertoNT=false;
+let apertoNT=false,apertoCh=false,chiudoIo=0;
 async function aggiungiSenza(nome){nome=nome.trim();if(!nome){H.toast('Scrivi il nome');return false}if(nomi().some(x=>x.nome.trim().toLowerCase()===nome.toLowerCase())){H.toast('C’è già qualcuno con questo nome');return false}
   const t=Date.now();await net.patch('gioc/x'+nuovoCodice(),{nome,t,pos:t,noTel:true});return true}
 const togli=id=>{net.set('gioc/'+id,null);if(S.narr===id)net.set('narr',null)};
@@ -108,7 +109,7 @@ export async function avvia(codicePartita,n){
 function confermaPosti(posti){return new Promise(res=>{let d=$('#sconf');if(!d){d=document.createElement('div');d.id='sconf';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');document.body.append(d)}
   const ord=posti.slice(),nome=id=>H.esc(S.gioc?.[id]?.nome||'?');
   d.innerHTML=`<div class="scin"><h3>Siete seduti così?</h3><p class="mut sm">In senso orario. Il numero è quello che ognuno vedrà sulla carta, e il voto gira in quest’ordine. Se qualcuno è al posto sbagliato, tieni premuto ⠿ e trascinalo qui.</p><ol class="sgiro tav"></ol><div class="nav2"><button type="button" id="sconfno">Annulla</button><button type="button" class="pri" id="sconfsi">Sì, mostra la formazione</button></div></div>`;d.hidden=false;
-  const ol=d.querySelector('.sgiro'),lista_=()=>{ol.innerHTML=ord.map((id,i)=>`<li><button type="button" class="tdrag" data-drag="${i}" aria-label="Sposta ${nome(id)}: trascina, oppure frecce su e giù">⠿</button><b>${i+1}</b> <span class="tn">${nome(id)}</span></li>`).join('')};lista_();
+  const ol=d.querySelector('.sgiro'),lista_=()=>{ol.innerHTML=ord.map((id,i)=>`<li><button type="button" class="tdrag" data-drag="${i}" aria-label="Sposta ${nome(id)}: trascina, oppure frecce su e giù">⠿</button><b>${i+1}</b> <span class="tn">${nome(id)}${S.gioc?.[id]?.noTel?' '+ico('notel','senza telefono'):''}</span></li>`).join('')};lista_();
   trascinabile(ol,(k,j)=>{const [m]=ord.splice(k,1);ord.splice(j,0,m);lista_()},true);
   const fine=v=>{d.hidden=true;if(v&&ord.some((id,i)=>id!==posti[i]))salvaOrdine(ord);res(v?ord:null)};$('#sconfsi').onclick=()=>fine(true);$('#sconfno').onclick=()=>fine(false)})}
 /* l'ordine sistemato nella finestra torna anche nella lobby (il narratore resta dov'era) */
@@ -132,7 +133,7 @@ export const notte=(n,cosa)=>{if(!net)return;const N=S?.p?.notte,t=typeof N?.t==
   if(cosa==='ultimo')return net.set('p/notte/fine',Math.max(oraServer()+8000,(t??oraServer())+45000)); // sfuma ~8 s dopo l'apertura dell'ultimo ruolo
   if(cosa==='riprendi'){if(typeof N?.fine==='number'&&N.fine>oraServer()+1500)return net.set('p/notte/fine',null);scrittoA=Date.now();return net.set('p/notte',{n,t:{'.sv':'timestamp'}})}
   if(cosa==='alba'&&N&&(typeof N.fine!=='number'||N.fine>oraServer()))return net.set('p/notte/fine',{'.sv':'timestamp'})};
-export const allaLobby=()=>net?.patch('p',{stato:'lobby',codice:null,posti:null,esito:null,notte:null}); // tutti tornano al tavolo da soli, restando nella serata
+export const allaLobby=()=>(chiudoIo=Date.now(),net?.patch('p',{stato:'lobby',codice:null,posti:null,esito:null,notte:null})); // tutti tornano al tavolo da soli, restando nella serata
 
 /* ---------- disegno ---------- */
 function disegna(){if(trascina){daRidisegnare=true;return}daRidisegnare=false;H.aggiorna?.();try{SUONO.aggiorna({codice:S?codice:null,cid,S,set:(p,v)=>net?.set(p,v),toast:H.toast,narr:S?.narr===cid,suoni:S?.suoni!==false,inGioco:['formazione','gioco'].includes(S?.p?.stato)})}catch(e){console.error('suono:',e)}const el=$('#sala');if(!el)return;const man=$('#manuale');
@@ -185,7 +186,9 @@ function disegna(){if(trascina){daRidisegnare=true;return}daRidisegnare=false;H.
     if(narr)corpo=(p.stato==='formazione'?H.tappe?.(2)||'':'')+`<p class="cap">Sei il narratore di questa partita.</p><button type="button" class="pri" id="snarr" style="width:100%">Apri la schermata del narratore</button>`;
     else if(seat)corpo=p.stato==='formazione'?`${H.tappe?.(2)||''}<p class="cap"><b>Ecco la formazione.</b> Guardatela insieme: la tua carta arriva quando il narratore preme “Dai le carte”.</p>`:`<p class="cap">Partita in corso: sei il numero <b>${seat}</b>.</p>`;
     else if(!narr)corpo=`<p class="cap">Partita in corso: sei arrivato dopo, entri dalla prossima.</p>`;
-    if(host||narr)corpo+=`<button type="button" id="sannulla" style="width:100%;margin-top:8px">${p.stato==='formazione'?'Annulla l’avvio e torna al tavolo':'Chiudi la partita: tutti al tavolo'}</button>`;
+    const chiudi=`<button type="button" id="sannulla" style="width:100%;margin-top:8px">${p.stato==='formazione'?'Annulla l’avvio e torna al tavolo':'Chiudi la partita: tutti al tavolo'}</button>`;
+    if(narr||(host&&p.stato==='formazione'))corpo+=chiudi;
+    else if(host)corpo+=`<details class="more" id="schd"${apertoCh?' open':''}><summary class="mut sm">Il narratore non può andare avanti?</summary><p class="mut sm" style="margin:6px 0">Se il narratore se n’è andato o ha il telefono spento, puoi chiudere la partita: finisce senza vincitori e tutti tornano al tavolo.</p>${chiudi}</details>`; // l'host che gioca non ha un tasto di chiusura in vista: lo trova solo se serve
   }else if(p.stato==='fine'){const e=p.esito||{};
     corpo=`<div class="box win" style="margin:0"><h3>${H.esc(e.t||'Fine partita')}</h3>${e.chi?.length?`<p class="mut">Vincono: ${e.chi.map(H.esc).join(', ')}</p>`:''}
       ${e.ruoli?`<details><summary class="mut sm">Chi era chi</summary><ul class="chi">${e.ruoli.map(x=>`<li>${H.esc(x.n)}: <b>${H.esc(H.nomeRuolo(x.r))}</b></li>`).join('')}</ul></details>`:''}</div>
@@ -202,12 +205,13 @@ function disegna(){if(trascina){daRidisegnare=true;return}daRidisegnare=false;H.
   on('#sruoli',()=>H.preparaRuoli(g.length-1));
   on('#sntok',()=>{aggiungiSenza($('#snt').value).then(ok=>{if(ok&&$('#snt'))$('#snt').value=''})});
   {const d=$('#sntd');if(d)d.ontoggle=()=>{apertoNT=d.open}}
+  {const d=$('#schd');if(d)d.ontoggle=()=>{apertoCh=d.open}}
   on('#sprova',()=>H.preparaRuoli(g.length-1,true));
   for(const b of el.querySelectorAll('[data-usa]'))b.onclick=()=>{const x=S.proposte?.[b.dataset.usa];if(x)H.usaProposta({...x,n:g.length-1})};
   for(const b of el.querySelectorAll('[data-ritira]'))b.onclick=()=>net.set('proposte/'+b.dataset.ritira,null);
   on('#snarr',()=>{location.hash='#master'});
   on('#slobby',()=>allaLobby());
-  on('#sannulla',e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Sicuro? Tocca ancora';return}allaLobby()});
+  on('#sannulla',e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent=S.p?.stato==='gioco'?'Finisce per tutti: tocca ancora':'Sicuro? Tocca ancora';return}apertoCh=false;allaLobby()});
   on('#sclass',()=>{mostraClass=!mostraClass;disegnaClass()});
   const tav=el.querySelector('.tav.ed');if(tav)trascinabile(tav);
   for(const b of el.querySelectorAll('[data-narr]'))b.onclick=()=>{const id=b.dataset.narr,togli=S.narr===id; // cambiare o togliere il narratore chiede un secondo tocco: un tocco sbagliato non lo sposta
