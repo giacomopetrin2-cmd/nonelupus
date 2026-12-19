@@ -64,10 +64,110 @@ export function gesto() {
   metaSchermataBlocco();
 }
 
+/* ---------- sincronia tra i telefoni (19/12: prova con due telefoni vicini, "sono sconnessi proprio") ----------
+   La diretta da sola NON mette i telefoni a tempo: ognuno parte quando ha finito di caricare, con uno scarto suo (da qualche
+   decimo a più di un secondo), e lì resta. Qui ogni telefono si corregge da solo: sa che ora è per il server (la ricava dalla
+   scaletta, che la porta scritta), sa che ora del bosco sta suonando (getStartDate + currentTime) e si sposta finché suona
+   esattamente il bosco di BERSAGLIO secondi fa. Tutti i telefoni puntano allo stesso istante, quindi suonano insieme.
+   Gli spostamenti avvengono appena parte la diretta, cioè di giorno, nel silenzio: non si sentono. */
+const BERSAGLIO = 6.5;        // s: ogni telefono suona il bosco di (ora del server - 6,5 s). Vicino al ritardo naturale della diretta
+/* Due modi di correggere (19/12 sera: "devono essere una soundbar sola"):
+   - SALTO: scarto grande (> 0,25 s) → si sposta currentTime. Si sente uno scatto: capita all'avvio, di giorno, nel silenzio.
+   - RITOCCO: scarto piccolo → il telefono suona per qualche secondo un filo più veloce o più lento (3% di giorno, 1% di notte)
+     finché è a tempo. Non c'è scatto e si arriva a pochi millesimi; così si può correggere anche a notte in corso.
+   Se il telefono non accetta il cambio di velocità (si vede: lo scarto non cala), si torna ai soli salti come prima. */
+const FINE = 0.008, FINE_NOTTE = 0.015;      // s: sotto questo scarto non si tocca niente (di notte un po' più larghi: meno ritocchi)
+const SALTO = 0.25;                          // s: sopra, salto; sotto, ritocco di velocità
+const PASSO = 0.03, PASSO_NOTTE = 0.01;      // quanto più veloce/lento durante un ritocco
+let scarto = null, errore = null, mosse = 0, ritocchi = 0, ultimaMossa = 0, orologioT = 0, misurando = false;   // scarto: ora del server - ora del telefono (ms)
+let campioni = [], spinta = null, attesa = null, falliti = 0, piccoli = 0, soglia = FINE, ritoccoT = 0;   // soglia: sotto questo scarto non si tocca (si allarga se i ritocchi piccoli non servono)
+// ritmoKO: su questo telefono i ritocchi di velocità non vanno (o sono spenti a mano con ?ritocchi=0): solo salti
+try { const q = new URLSearchParams(location.search).get('ritocchi'); if (q != null) localStorage.setItem('nl_ritocchi', q === '0' ? '0' : '') } catch (e) {}
+let ritmoKO = (() => { try { return localStorage.getItem('nl_ritocchi') === '0' } catch (e) { return false } })();
+const niente = () => { ritmoKO = true; try { localStorage.setItem('nl_ritocchi', '0') } catch (e) {} };
+async function misuraOrologio() {
+  if (misurando || !api?.codice) return; misurando = true; orologioT = Date.now();
+  let meglio = null;
+  for (let i = 0; i < 8; i++) {
+    try {
+      const t0 = performance.now(), d0 = Date.now();
+      const txt = await (await fetch(urlFlusso() + '?o=' + d0, { cache: 'no-store' })).text(), giro = performance.now() - t0;
+      const td = +/TARGETDURATION:(\d+)/.exec(txt)[1], off = +/TIME-OFFSET=(-?[\d.]+)/.exec(txt)[1];
+      const D = +[...txt.matchAll(/EXTINF:([\d.]+)/g)].pop()[1], ultimo = Date.parse([...txt.matchAll(/PROGRAM-DATE-TIME:(\S+)/g)].pop()[1]);
+      // il server scrive TIME-OFFSET = -(fine scaletta - (ora - RITARDO)), con RITARDO = max(2.2, 3*TD - D + 0.2): da lì la sua ora
+      const server = ultimo + D * 1000 + off * 1000 + Math.max(2.2, 3 * td - D + 0.2) * 1000;
+      if (!meglio || giro < meglio.giro) meglio = { giro, scarto: server - (d0 + giro / 2) };
+    } catch (e) {}
+    await new Promise(r => setTimeout(r, 150));
+  }
+  if (meglio) scarto = meglio.scarto;   // tra 8 misure vale quella col giro più corto: è la meno sporcata dalla rete
+  misurando = false;
+}
+const oraServer = () => Date.now() + (scarto || 0);
+const eNotte = () => { const N = api?.S?.p?.notte; return !!N && typeof N.t === 'number' && !(typeof N.fine === 'number' && Date.now() - N.fine > 12000) };
+const mediana = a => [...a].sort((x, y) => x - y)[a.length >> 1];
+/** di quanti secondi questo telefono è in ritardo (> 0) o in anticipo (< 0) sul bosco che dovrebbe suonare; null se non si può sapere */
+function leggiErrore() {
+  if (modo === 'locale') return erroreLocale();
+  if (modo !== 'hls' || fermo() > 1200) return null;
+  let sd = null; try { sd = el.getStartDate?.() } catch (e) {}
+  if (!sd || isNaN(sd.getTime())) return null;          // solo Safari dice l'ora del pezzo che suona
+  return (oraServer() - (sd.getTime() + el.currentTime * 1000)) / 1000 - BERSAGLIO;
+}
+function fermaSpinta() {
+  if (spinta) { clearTimeout(spinta); spinta = null; ultimaMossa = Date.now() }
+  try { if (el && el.playbackRate !== 1) el.playbackRate = 1 } catch (e) {}
+  campioni = [];
+}
+function azzeraAllinea() { fermaSpinta(); mosse = 0; ritocchi = 0; ultimaMossa = Date.now(); errore = null; attesa = null; falliti = 0; piccoli = 0; soglia = FINE }
+function allinea() {
+  if (!attivo || !el || document.visibilityState !== 'visible') return;
+  const ora = Date.now();
+  // rete di sicurezza: se dopo un ritocco di velocità la diretta si pianta (in Chromium succede), mai più ritocchi e si fa ripartire
+  if (ritoccoT && ora - ritoccoT < 15000 && modo === 'hls' && fermo() > 2500) { ritoccoT = 0; niente(); fermaSpinta(); avviaFlusso(true); return }
+  if (el.paused || scarto == null) return;
+  if (spinta) return;                                    // ritocco in corso: si rimisura quando è finito
+  if (ora - orologioT > 300000) misuraOrologio();        // l'orologio del telefono scivola: ogni 5 minuti si rimisura
+  if (el.playbackRate !== 1) fermaSpinta();
+  if (ora - ultimaMossa < 1200) { campioni = []; return } // dopo una mossa si aspetta che il suono si assesti
+  const e = leggiErrore();
+  if (e == null) { campioni = []; return }
+  campioni.push(e); if (campioni.length > 5) campioni.shift();
+  if (campioni.length < 5) { if (errore == null) errore = e; return }
+  const m = errore = mediana(campioni), a = Math.abs(m), notte = eNotte();   // 5 letture in 1 s, vale quella di mezzo
+  if (attesa != null) {                                  // l'ultimo ritocco ha funzionato? Se lo scarto non è calato, il telefono non cambia velocità
+    const p = Math.abs(attesa); attesa = null;
+    if (a <= p * 0.6) { falliti = 0; piccoli = 0 }
+    else if (p > 0.05) { if (++falliti >= 2) niente() }
+    // su alcuni lettori ogni cambio di velocità costa qualche millesimo (Chromium: ~20): se i ritocchi piccoli non migliorano, ci si ferma lì
+    else if (++piccoli >= 2) { piccoli = 0; soglia = Math.min(0.035, Math.max(soglia, p * 1.25)) }
+  }
+  if (a < Math.max(soglia, notte ? FINE_NOTTE : FINE)) return;
+  if (a > SALTO || ritmoKO) {
+    if (ritmoKO && a < (notte ? 0.08 : 0.035)) return;   // solo salti: piccoli scarti non valgono uno scatto nell'audio
+    if (mosse >= 30) return;
+    const dove = el.currentTime + m;
+    if (modo === 'hls') { const s = el.seekable; if (!s || !s.length || dove < s.start(0) + 0.3 || dove > s.end(s.length - 1) - 1.2) return }
+    else if (dove < 0 || dove > el.duration - 1) return;
+    el.currentTime = dove; ultimaMossa = ora; mosse++; campioni = []; return;
+  }
+  const r = notte ? PASSO_NOTTE : PASSO;
+  try { el.playbackRate = 1 + Math.sign(m) * r } catch (e) { niente(); return }
+  ritoccoT = ora;
+  if (Math.abs(el.playbackRate - 1) < r / 2) { niente(); return }
+  ritocchi++; attesa = m;
+  spinta = setTimeout(fermaSpinta, a / r * 1000);
+}
+setInterval(allinea, 200);
+// a schermo bloccato il codice si ferma: mai restare a velocità diversa da 1
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') fermaSpinta() });
+addEventListener('pagehide', fermaSpinta);
+
 function avviaFlusso(hls) {
   if (!attivo) return;
+  misuraOrologio(); svegliaSchermo();
   if (hls || modo === 'hls') {
-    modo = 'hls'; avanzato = Date.now(); el.loop = false; el.src = urlFlusso(); el.play().catch(() => mostraBanner(true));
+    modo = 'hls'; avanzato = Date.now(); azzeraAllinea(); el.loop = false; el.src = urlFlusso(); el.play().catch(() => mostraBanner(true));
     // se in 12 secondi la diretta non avanza, il telefono non la sa leggere: ripiego
     const t0 = el.currentTime; clearTimeout(controllo);
     controllo = setTimeout(() => { if (attivo && modo === 'hls' && el.currentTime - t0 < 1) ripiego() }, 12000);
@@ -81,10 +181,13 @@ function ripiego() {
   api.toast?.('Su questo telefono i suoni della notte vanno con lo schermo acceso: lascialo a faccia in giù.');
   svegliaSchermo(); silenzioLoop(); aggiornaLocale();
 }
-async function svegliaSchermo() { try { if (attivo && modo === 'locale' && navigator.wakeLock && !lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => lock = null) } } catch (e) {} }
+// Schermo acceso per tutta la partita (19/12, deciso da Giacomo): a schermo bloccato il telefono non può correggere il tempo.
+// Vale anche con la diretta. Se il giocatore blocca lo stesso il telefono, i suoni continuano come prima, solo senza correzione.
+async function svegliaSchermo() { try { if (attivo && navigator.wakeLock && !lock && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => lock = null) } } catch (e) {} }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !attivo) return;
-  if (modo === 'locale') { svegliaSchermo(); if (el.paused) el.play().catch(() => {}) }
+  svegliaSchermo();
+  if (modo === 'locale') { if (el.paused) el.play().catch(() => {}) }
   else if (el?.paused || fermo() > 6000) mostraBanner(true); // in pausa, o bloccato (es. il Wi-Fi è caduto a telefono bloccato)
 });
 let infoF = null;
@@ -107,13 +210,24 @@ async function aggiornaLocale() {
   if (locale !== k) return;
   el.loop = false; el.src = URL.createObjectURL(new Blob(parti, { type: 'audio/aac' }));
   el.onended = () => { if (modo === 'locale' && locale === k) { el.currentTime = I.intro * I.pezzo; el.play().catch(() => {}) } };
+  giroLocale = { I, t: N.t }; azzeraAllinea();
   el.play().catch(() => {});
+}
+// ripiego: il bosco è un file solo, il punto giusto si calcola: lo stesso istante che suonano i telefoni con la diretta
+let giroLocale = null;
+function erroreLocale() {
+  if (!giroLocale || !locale || el.loop) return null;
+  const { I, t } = giroLocale, D = I.pezzo, T = I.pezzi * D, t0 = I.intro * D;
+  let p = (oraServer() / 1000 - BERSAGLIO) - Math.ceil(t / 1000 / D) * D;      // s dall'inizio del bosco, come lo conta il server
+  if (p < 0) return null;
+  if (p >= T) p = t0 + (p - t0) % (T - t0);
+  return p - el.currentTime;
 }
 
 setInterval(() => { if (attivo && modo === 'hls' && document.visibilityState === 'visible' && el && (el.paused || fermo() > 8000) && banner?.hidden !== false) mostraBanner(true) }, 3000);
 
 export function spegni(tieni) { // tieni: resta tra chi ascolta (muto del singolo), così gli altri non cambiano programma
-  attivo = false; mostraBanner(false); clearTimeout(controllo);
+  attivo = false; mostraBanner(false); clearTimeout(controllo); fermaSpinta();
   if (el) { el.onended = null; el.onerror = null; el.pause(); el.removeAttribute('src'); el.load() }
   lock?.release?.(); lock = null; modo = null; locale = null;
   if (api?.codice && !tieni) api.set('flusso/' + api.cid, null);
@@ -130,14 +244,16 @@ export function aggiorna(a) {
 try { const q = new URLSearchParams(location.search).get('ritardo'); if (q != null) localStorage.setItem('nl_ritardo', q === '1' ? '1' : '') } catch (e) {}
 let misura = null;
 setInterval(() => {
-  let on = false; try { on = localStorage.getItem('nl_ritardo') === '1' } catch (e) {}
+  let on = false; try { on = localStorage.getItem('nl_ritardo') === '1' || !!localStorage.getItem('nl_flusso') } catch (e) {}   // sul server di prova la misura è sempre accesa
   if (!on || !attivo) { if (misura) misura.hidden = true; return }
   if (!misura) { misura = document.createElement('div'); misura.id = 'suonoRitardo'; document.body.appendChild(misura) }
   misura.hidden = false;
-  let r = 'n.d.'; try { const sd = el.getStartDate?.(); if (sd && !isNaN(sd.getTime())) r = ((Date.now() - (sd.getTime() + el.currentTime * 1000)) / 1000).toFixed(1) + ' s' } catch (e) {}
+  let r = 'n.d.'; try { const sd = el.getStartDate?.(); if (sd && !isNaN(sd.getTime())) r = ((oraServer() - (sd.getTime() + el.currentTime * 1000)) / 1000).toFixed(1) + ' s' } catch (e) {}
   const N = api?.S?.p?.notte, f = x => ((Date.now() - x) / 1000).toFixed(0) + ' s fa';
   const notte = !N || typeof N.t !== 'number' ? 'giorno' : typeof N.fine === 'number' ? `alba ${f(N.fine)}` : `notte ${N.n} aperta ${f(N.t)}`;
-  misura.textContent = `🔊 ritardo del suono: ${r} · ${notte} · ${modo || ''}${el?.paused ? ' · IN PAUSA' : ''}`;
+  misura.textContent = `🔊 ritardo del suono: ${r} · fuori tempo: ${errore == null ? 'n.d.' : Math.round(errore * 1000) + ' ms'} · salti: ${mosse} · ritocchi: ${ritocchi}${ritmoKO ? ' (velocità NO)' : ''} · orologio: ${scarto == null ? 'n.d.' : Math.round(scarto) + ' ms'} · ${notte} · ${modo || ''}${el?.paused ? ' · IN PAUSA' : ''}`;
 }, 500);
-export const stato = () => ({ attivo, modo, paused: el?.paused, src: el?.src, t: el?.currentTime, banner: banner ? !banner.hidden : false });
-window.nlSuono = { stato, gesto, spegni, muta, el: () => el };
+export const stato = () => ({ attivo, modo, paused: el?.paused, src: el?.src, t: el?.currentTime, banner: banner ? !banner.hidden : false, schermo: !!lock, errore, mosse, ritocchi, ritmoKO, soglia, scarto, vel: el?.playbackRate });
+/** vero se questo telefono sta tenendo lo schermo acceso per i suoni: l'interfaccia deve coprire la carta (schermata notte) */
+export const schermoAcceso = () => attivo && !!lock;
+window.nlSuono = { stato, gesto, spegni, muta, schermoAcceso, el: () => el };
