@@ -439,3 +439,8 @@ details.ordn[open]>summary::before{content:"▾ "}
 body.notte-nera{overflow:hidden}
 body.notte-nera #suonoRiattiva{z-index:95}
 body.notte-nera #suonoRitardo{z-index:96}
+/* "Telefoni accesi N di M" del narratore, prima della notte */
+.accesi{margin:10px 0 4px;padding:10px 12px;border-radius:12px;background:#ffffff0f;color:var(--carta);font:600 15px/1.35 var(--ui)}
+.accesi .ico{width:18px;height:18px;vertical-align:-3px;margin-right:4px}
+.accesi.ok{background:#ffffff1a}
+.accesi .sm{color:var(--mut2)}

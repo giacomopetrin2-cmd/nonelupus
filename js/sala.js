@@ -5,8 +5,8 @@
 //   p:{k, stato:'lobby'|'formazione'|'gioco'|'fine', codice, posti:[cid] (senza narratore), esito:{t,s,chi:[nomi]}},
 //   proposte:{cid:{nome,n,l,sp,vill,t}} (combinazioni proposte dai giocatori all'host),
 //   referti:{id:referto}  → ogni telefono li unisce al proprio storico, così la classifica della serata è la stessa per tutti.
-import {apri,leggi,online} from './rete.js?v=116';
-import * as SUONO from './suono.js?v=116';
+import {apri,leggi,online} from './rete.js?v=117';
+import * as SUONO from './suono.js?v=117';
 
 const $=s=>document.querySelector(s);
 // Firebase può restituire un elenco come oggetto {0:…,1:…}: lo rileggo sempre come array
@@ -134,6 +134,10 @@ export const notte=(n,cosa)=>{if(!net)return;const N=S?.p?.notte,t=typeof N?.t==
   if(cosa==='riprendi'){if(typeof N?.fine==='number'&&N.fine>oraServer()+1500)return net.set('p/notte/fine',null);scrittoA=Date.now();return net.set('p/notte',{n,t:{'.sv':'timestamp'}})}
   if(cosa==='alba'&&N&&(typeof N.fine!=='number'||N.fine>oraServer()))return net.set('p/notte/fine',{'.sv':'timestamp'})};
 export const allaLobby=()=>(chiudoIo=Date.now(),net?.patch('p',{stato:'lobby',codice:null,posti:null,esito:null,notte:null,buio:null}));
+/** per il narratore, prima della notte: quanti telefoni dei giocatori sono accesi (suono.js scrive accesi/<telefono> = {a, via}). Chi è senza telefono non conta */
+export const accesi=()=>{if(!S?.p)return null;const A=S.accesi||{},ids=lista(S.p.posti).filter(id=>!S.gioc?.[id]?.noTel);
+  const on=id=>{const x=A[id];return !!x&&typeof x.a==='number'&&!(typeof x.via==='number'&&x.via>x.a)};
+  return {n:ids.filter(on).length,m:ids.length,spenti:ids.filter(id=>!on(id)).map(id=>S.gioc?.[id]?.nome||'?')}};
 export const buio=v=>net?.set('p/buio',v?true:null); // dal narratore: true dal calare della notte al giorno (la schermata notte dei giocatori) // tutti tornano al tavolo da soli, restando nella serata
 
 /* ---------- schermata notte (19/12): di notte il telefono del giocatore resta acceso a faccia in su (suoni e sincronia),
@@ -192,8 +196,8 @@ function disegna(){if(trascina){daRidisegnare=true;return}daRidisegnare=false;H.
     const nn=S.narr&&S.gioc[S.narr]?S.gioc[S.narr].nome:null;
     const props=Object.entries(S.proposte||{}).filter(([,x])=>x?.n).sort((a,b)=>a[1].t-b[1].t);
     const nums=(()=>{let num=0;return g.map(x=>x.id===S.narr?0:++num)})(),mioNum=nums[g.findIndex(x=>x.id===cid)],hn=S.gioc?.[S.host]?.nome;
-    const altriHost=g.filter(x=>x.id!==cid&&!x.noTel);
-    corpo=(H.tappe?.(0)||'')+(host?'':`<p class="cap ordine">${narr?`<b>Ci sei, ${H.esc(io().nome)}: fai tu il narratore.</b> Quando ${hn?H.esc(hn):'l’host'} avvia la partita, sul tuo telefono si apre la schermata del narratore.`:`<b>Ci sei, ${H.esc(io().nome)}!</b> ${mioNum?`Per ora sei il numero <b>${mioNum}</b>. `:''}${hn?H.esc(hn)+' ('+ico('host','host')+', chi organizza)':'L’host'} mette i nomi come siete seduti e sceglie i ruoli. Poi sul tuo telefono vedrai le carte in gioco e, subito dopo, la tua.`}</p>`)+`<h3 class="gh">Al tavolo (${g.length})</h3>
+    const altriHost=g.filter(x=>x.id!==cid&&!x.noTel);const dopo=!!Object.keys(S.referti||{}).length; // dopo la prima partita: testo corto, si sa già come funziona
+    corpo=(H.tappe?.(0)||'')+(host?'':`<p class="cap ordine">${dopo?(narr?`<b>Prossima partita: fai tu il narratore.</b> Quando ${hn?H.esc(hn):'l’host'} la avvia, qui si apre la tua schermata.`:`<b>Prossima partita.</b> ${mioNum?`Sei il numero <b>${mioNum}</b>. `:''}${hn?H.esc(hn):'L’host'} sceglie i ruoli: poi vedrai le carte in gioco e la tua.`):narr?`<b>Ci sei, ${H.esc(io().nome)}: fai tu il narratore.</b> Quando ${hn?H.esc(hn):'l’host'} avvia la partita, sul tuo telefono si apre la schermata del narratore.`:`<b>Ci sei, ${H.esc(io().nome)}!</b> ${mioNum?`Per ora sei il numero <b>${mioNum}</b>. `:''}${hn?H.esc(hn)+' ('+ico('host','host')+', chi organizza)':'L’host'} mette i nomi come siete seduti e sceglie i ruoli. Poi sul tuo telefono vedrai le carte in gioco e, subito dopo, la tua.`}</p>`)+`<h3 class="gh">Al tavolo (${g.length})</h3>
       ${host?`<p class="cap ordine"><b>I numeri delle carte seguono quest’ordine.</b> Metti i nomi come siete seduti, in senso orario: tieni premuto ${'<span class="tdrag-i" aria-hidden="true">⠿</span>'} e trascina. Poi tocca <b>narra</b> accanto a chi fa il narratore.</p>`:''}
       <ol class="tav${host?' ed':''}">${nums.map((nn,k)=>[g[k],k,nn]).map(([x,k,nn])=>`<li class="${x.id===S.narr?'nr':''}${x.id===cid?' me':''}" data-k="${k}">${host?`<button type="button" class="tdrag" data-drag="${k}" aria-label="Sposta ${H.esc(x.nome)}: trascina, oppure frecce su e giù">⠿</button>`:''}<span class="tnum">${nn||'—'}</span><span class="tn">${H.esc(x.nome)}${x.noTel?' '+ico('notel','senza telefono'):''}${x.id===cid?' <i>(tu)</i>':''}${x.id===S.host?' '+ico('host','host'):''}</span>${x.id===S.narr&&!host?'<span class="tg">narratore</span>':''}
         ${host?`<span class="tb">${x.noTel?'':`<button type="button" class="bnarr" data-narr="${x.id}" aria-label="Narratore" aria-pressed="${x.id===S.narr}">${ico('narratore')}<span>${x.id===S.narr?'narratore':'narra'}</span></button>`}${x.id!==cid?`<button type="button" data-via="${x.id}" aria-label="Togli ${H.esc(x.nome)}">✕</button>`:''}</span>`:''}</li>`).join('')}</ol>
@@ -203,10 +207,10 @@ function disegna(){if(trascina){daRidisegnare=true;return}daRidisegnare=false;H.
         :''}
       ${props.length?`<h3 class="gh">Proposte</h3><ul class="prop">${props.map(([id,x])=>`<li><div><b>${H.esc(x.nome)}</b> propone: ${H.titolo(x.l,x.sp)}<div class="mut sm">${x.n} giocatori${x.vill!=null?` · villaggio ${x.vill}%`:''}${x.n!==g.length-1?' · <b>numero diverso dal tavolo</b>':''}</div></div>${host?`<button type="button" data-usa="${id}">Usa</button>`:id===cid?`<button type="button" data-ritira="${id}">Ritira</button>`:''}</li>`).join('')}</ul>`:''}
       ${!host?`<button type="button" id="sprova" style="width:100%;margin-top:8px">Prova le combinazioni e proponi</button>`:''}`;
-    if(host)corpo+=`<label class="ck" style="margin-top:10px"><input type="checkbox" id="ssuoni" ${S.suoni!==false?'checked':''}> ${ico('ululato')} Suoni della notte sui telefoni dei giocatori</label><p class="mut sm" style="margin:2px 0 0">Si attivano quando ognuno scopre la carta: poi il telefono si può bloccare.</p>`;
+    if(host)corpo+=`<label class="ck" style="margin-top:10px"><input type="checkbox" id="ssuoni" ${S.suoni!==false?'checked':''}> ${ico('ululato')} Suoni della notte sui telefoni dei giocatori</label><p class="mut sm" style="margin:2px 0 0">Si attivano quando ognuno scopre la carta. Il telefono resta acceso sul tavolo: di notte lo schermo diventa nero.</p>`;
   }else if(p.stato==='formazione'||p.stato==='gioco'){
-    if(narr)corpo=(p.stato==='formazione'?H.tappe?.(2)||'':'')+`<p class="cap">Sei il narratore di questa partita.</p><button type="button" class="pri" id="snarr" style="width:100%">Apri la schermata del narratore</button>`;
-    else if(seat)corpo=p.stato==='formazione'?`${H.tappe?.(2)||''}<p class="cap"><b>Ecco la formazione.</b> Guardatela insieme: la tua carta arriva quando il narratore preme “Dai le carte”.</p>`:`<p class="cap">Partita in corso: sei il numero <b>${seat}</b>.</p>`;
+    if(narr)corpo=(H.tappe?.(p.stato==='formazione'?2:p.notte?4:3)||'')+`<p class="cap">Sei il narratore di questa partita.</p><button type="button" class="pri" id="snarr" style="width:100%">Apri la schermata del narratore</button>`;
+    else if(seat)corpo=p.stato==='formazione'?`${H.tappe?.(2)||''}<p class="cap"><b>Ecco la formazione.</b> Guardatela insieme: la tua carta arriva quando il narratore preme “Dai le carte”.</p>`:`${H.tappe?.(p.notte?4:3)||''}<p class="cap">Partita in corso: sei il numero <b>${seat}</b>.</p>`;
     else if(!narr)corpo=`<p class="cap">Partita in corso: sei arrivato dopo, entri dalla prossima.</p>`;
     const chiudi=`<button type="button" id="sannulla" style="width:100%;margin-top:8px">${p.stato==='formazione'?'Annulla l’avvio e torna al tavolo':'Chiudi la partita: tutti al tavolo'}</button>`;
     if(narr||(host&&p.stato==='formazione'))corpo+=chiudi;

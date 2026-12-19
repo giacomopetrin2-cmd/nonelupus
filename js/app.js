@@ -1,10 +1,10 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=116';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=116';
-import * as SER from './serata.js?v=116';
-import * as SUONO from './suono.js?v=116';
-import * as VAL from './valutazione.js?v=116';
-import * as SALA from './sala.js?v=116'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=117';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=117';
+import * as SER from './serata.js?v=117';
+import * as SUONO from './suono.js?v=117';
+import * as VAL from './valutazione.js?v=117';
+import * as SALA from './sala.js?v=117'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -45,7 +45,7 @@ export function playerCard(role,seat,mates=[]){
   const ex=mates.length?`${role.id==='lupo'?'Altri Lupi':'Altri Massoni'}: ${mates.map(nomeDi).join(', ')}`:'';
   const eye=`<button type="button" class="eye" data-eye aria-pressed="${!!st.get('priv',false)}" aria-label="Nascondi nome e immagine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="sl" d="M4 4l16 16"/></svg></button>`;
   const sono=`<button type="button" class="eye sono" data-sono hidden>${ALTOP}</button>`;
-  return cw(face(role,seat,ex,eye+sono+`<button class="cover" type="button"><span class="lg">NONè Lupus</span>Giocatore ${seat}<small>Tocca per scoprire la carta</small></button>`,'hi'),'<button type="button" data-hide>Copri</button>').replace('<div class="tc">',`<div class="tc${st.get('priv',false)?' priv':''}">`)+`<p class="mut" style="text-align:center">Gira la carta per leggere come funziona il tuo ruolo. Poi coprila e metti giù il telefono.</p>`;
+  return cw(face(role,seat,ex,eye+sono+`<button class="cover" type="button"><span class="lg">NONè Lupus</span>Giocatore ${seat}<small>Tocca per scoprire la carta</small></button>`,'hi'),'<button type="button" data-hide>Copri</button>').replace('<div class="tc">',`<div class="tc${st.get('priv',false)?' priv':''}">`)+`<p class="mut" style="text-align:center">Gira la carta per leggere come funziona il tuo ruolo. Poi coprila${SALA.info()?.suoni&&SALA.info()?.p?.stato==='gioco'?' e lascia il telefono acceso sul tavolo: di notte lo schermo diventa nero':' e metti giù il telefono'}.</p>`;
 }
 /* --- schermata del giocatore: ruoli in partita (pre-partita) e la tua carta --- */
 const TCL={l:'#ff9a94',v:'#9cc0f0',s:'#d2b0f5',x:'#e7c66a'}; // colori squadra leggibili su fondo notte
@@ -185,7 +185,7 @@ function draw(){
   clearTimeout(timer);
   if(!G){$('#setup').hidden=false;$('#game').innerHTML='';drawPass();return}
   $('#setup').hidden=true;
-  ({lobby:drawLobby,carte:drawCarte,night:drawNight,mayor:drawMayor,dawn:drawDawn,day:drawDay,rosicone:drawRosicone,end:drawEnd})[G.phase]();if(G.sala){const st=G.phase==='night'?(G.step>=S().length-1?'u':'n'):null,pr=G.suonoS??null;if(st!==pr){G.suonoS=st;/* suoni della notte: n = notte, u = ultimo ruolo (il bosco comincia a sfumare), null = giorno */if(!pr)SALA.notte(G.night,st==='u'?'iniziaUltimo':'inizia');else if(st==='u')SALA.notte(G.night,'ultimo');if(pr==='u'&&st==='n')SALA.notte(G.night,'riprendi');if(!st)SALA.notte(G.night,'alba');if(!st!==!pr)SALA.buio(!!st)/* schermata notte dei giocatori: segue la fase del narratore, non la dissolvenza del bosco */}}save();sceneNow();salaMaster();tastiSuono()}
+  ({lobby:drawLobby,carte:drawCarte,tramonto:drawTramonto,night:drawNight,mayor:drawMayor,dawn:drawDawn,day:drawDay,rosicone:drawRosicone,end:drawEnd})[G.phase]();if(G.sala){const st=G.phase==='night'?(G.step>=S().length-1?'u':'n'):null,pr=G.suonoS??null;if(st!==pr){G.suonoS=st;/* suoni della notte: n = notte, u = ultimo ruolo (il bosco comincia a sfumare), null = giorno */if(!pr)SALA.notte(G.night,st==='u'?'iniziaUltimo':'inizia');else if(st==='u')SALA.notte(G.night,'ultimo');if(pr==='u'&&st==='n')SALA.notte(G.night,'riprendi');if(!st)SALA.notte(G.night,'alba');if(!st!==!pr)SALA.buio(!!st)/* schermata notte dei giocatori: segue la fase del narratore, non la dissolvenza del bosco */}}save();sceneNow();salaMaster();tastiSuono()}
 const pcBtn='<div class="nav2"><button type="button" id="pcarta">'+ico('notel')+' Mostra la carta a un giocatore</button></div>'; // per chi non ha il telefono o non ricorda la carta
 const passFix=()=>{if(!G?.pass){if($('#pass')&&!$('#pass').hidden)drawPass();return}if(G.pass.stage!=='fine'&&G.pass.stage!=='scegli')G.pass.stage='pass';try{history.pushState({nlpass:1},'')}catch(e){}drawPass()}; // dopo una ricarica: mai la carta
 /* scheda Narratore dentro una serata: spiega cosa si fa qui e blocca il numero di giocatori su quelli al tavolo */
@@ -201,7 +201,7 @@ function salaMaster(){let b=$('#msala');if(!b){b=document.createElement('div');b
     if(s.host&&!nn)$('#setup').hidden=true}
   else{$('#setup').hidden=true;b.innerHTML=`<div class="box"><h2>Partita in corso</h2><p class="mut">Il narratore è <b>${esc(nn||'?')}</b>: questa schermata è sua. La tua carta è nella scheda Serata.</p><a class="big1" href="#gioca" style="display:block;text-align:center">Vai alla Serata</a></div>`}}
 // scena dipinta dietro l'interfaccia (css/tema.css): una per fase, caricata solo quando serve
-const SCN={lobby:'notte',carte:'notte',night:'notte',mayor:'giorno',dawn:'alba',day:'giorno',rosicone:'forca',end:'giorno'};
+const SCN={lobby:'notte',carte:'notte',tramonto:'giorno',night:'notte',mayor:'giorno',dawn:'alba',day:'giorno',rosicone:'forca',end:'giorno'};
 function scene(k){const s=document.getElementById('scene');if(!s||s.dataset.k===k)return;s.dataset.k=k;for(const b of s.querySelectorAll('.bg')){if(b.dataset.k===k&&!b.style.backgroundImage)b.style.backgroundImage=`url(img/sfondi/${k}.webp)`;b.classList.toggle('on',b.dataset.k===k)}}
 function sceneNow(){let k='notte';if(location.hash.slice(1)==='master'&&G){k=SCN[G.phase]||'notte';if(G.phase==='day'&&G.vote&&G.vote.stage&&G.vote.stage!=='talk')k='forca'}scene(k)}
 const succBox=()=>''; // se il sindaco muore non c'è successore: da quel momento tutti i voti valgono 1
@@ -220,7 +220,7 @@ function board(sel=[],{showRoles=true,deadOk=false,aliveOk=true,dim=[]}={}){
 function drawLobby(){
   if(G.unTel==null){const nt=G.sala?.noTel?.length||0;G.unTel=G.sala||!nt?0:nt>=G.role.length?1:'sc';G.passSel=(G.sala?.noTel||[]).slice()} // in serata niente giro obbligato: chi è senza telefono guarda la carta dalla schermata “Le carte”, se serve
   const uno=!G.sala&&G.unTel===1;
-  $('#game').innerHTML=(G.sala?tappe(2):'')+(!G.sala?telBox():'')+(G.sala?`<div class="box"><h2>Formazione</h2><p class="mut" style="margin-top:0">Adesso tutti vedono sul telefono le carte in gioco: guardatele insieme. Quando siete pronti premi “Dai le carte”: ognuno riceve la sua.</p>
+  $('#game').innerHTML=(G.sala?tappe(2):'')+(!G.sala?telBox():'')+(G.sala?`<div class="box"><h2>Formazione</h2><p class="mut" style="margin-top:0">Tutti vedono sul telefono le carte in gioco. Guardatele insieme, poi premi “Dai le carte”.</p>
   <p class="mut sm">Al tavolo, in senso orario: ${G.names.map((x,i)=>`${i+1}. ${esc(x)}${(G.sala.noTel||[]).includes(i)?' '+ico('notel','senza telefono'):''}`).join(' · ')}</p>${(()=>{const nt=(G.sala.noTel||[]).filter(i=>i<G.names.length);return nt.length?`<p class="mut sm">${ico('notel')} ${nt.map(i=>esc(G.names[i])).join(', ').replace(/, ([^,]*)$/,' e $1')} ${nt.length>1?'sono':'è'} senza telefono: nella schermata dopo ${nt.length>1?'vedranno la loro carta':'vedrà la sua carta'} sul tuo.</p>`:''})()}</div><div class="box"><h2>Regole di questa partita</h2>`:(uno?'':`<div class="box"><h2>Codice partita</h2><div class="big">${fmt(G.code)}</div>
   <div class="qrb"><div id="qr" aria-label="QR code per entrare"></div><p class="mut sm">Inquadratelo con la fotocamera: si apre il sito con il codice già inserito, basta scrivere il proprio numero.</p></div>
   <div class="row"><button type="button" id="cp">Copia codice</button><button type="button" id="sh">Manda il link</button></div>
@@ -298,7 +298,7 @@ const knowMode=()=>G.knowMode||knowTip().m;
 const know=id=>(G.know||{})[id]||(knowMode()==='tutti'?'both':'visto');
 function drawIntro(list){const s=list[G.step],r=RB[s.id],who=aliveHolders(G,s.id),grp=s.id==='lupo'||s.id==='massoni';
   const title=s.id==='lupo'?'I Lupi':s.id==='massoni'?'I Massoni':r.n;
-  let note=grp?`<div class="say">“${title.replace(/^I /,'')}, guardatevi e riconoscetevi.”</div>`:'';
+  let note=''; // “si riconoscano” è già nella frase sopra: niente doppione
   if(s.id==='lupo'){const both=allies().filter(id=>know(id)==='both'),seen=allies().filter(id=>know(id)==='visto');
     if(both.length)note+=`<div class="say">“Aprono gli occhi insieme ai Lupi anche: ${both.map(il).join(', ')}. Riconoscetevi tutti.”</div>`;
     for(const id of seen)note+=`<div class="say">“${RB[id].n}, alza il pollice senza aprire gli occhi. Lupi, quello è il vostro alleato.”</div>`}
@@ -313,13 +313,22 @@ function drawIntro(list){const s=list[G.step],r=RB[s.id],who=aliveHolders(G,s.id
     <div class="nav2"><button type="button" id="back" ${G.step===0?'disabled':''}>← Indietro</button><button type="button" class="pri" id="next">${G.step===list.length-1?'Fine della presentazione →':'Avanti →'}</button></div>${pcBtn}</div>`+board([],{dim:who})}
 /* serata: le carte sono arrivate sui telefoni, tutti le guardano; quando hanno visto, il narratore fa calare la notte 0 */
 function drawCarte(){$('#game').innerHTML=(G.sala?tappe(3):'')+hud('Le carte','Prima della notte')+`<div class="box step">
-    <div class="say">“Guardate tutti la vostra carta, senza farla vedere a nessuno. Leggete bene cosa fa il vostro ruolo.”</div>
-    <div class="say">“Ditemi quando avete visto tutti.”</div>
+    <div class="say">“Guardate la vostra carta senza farla vedere. Leggete cosa fa il vostro ruolo.”</div>
+    <div class="say">“${accesiOn()?'Poi lasciate il telefono acceso sul tavolo, e ditemi quando siete pronti.':'Ditemi quando avete visto tutti.'}”</div>
     ${(()=>{const nt=(G.sala?.noTel||[]).filter(i=>i<G.role.length);const V=G.cvisti||[];return nt.length?`<p class="mut sm" style="margin-bottom:4px"><b>Senza telefono:</b> tocca il nome e passagli il tuo telefono, così vede la sua carta.</p><div class="chips">${nt.map(j=>`<button type="button" class="chip${V.includes(j)?' fatto':''}" data-ntcarta="${j}"${V.includes(j)?` aria-label="${pName(j)}: carta già vista. Tocca per fargliela rivedere"`:''}>${V.includes(j)?'✓':ico('notel')} ${pName(j)}</button>`).join('')}</div>`:'<p class="mut sm">Chi non vede la carta o l’ha persa può guardarla sul tuo telefono.</p>'})()}
-    <div class="nav2"><button type="button" class="pri" id="carteok">Tutti hanno visto: cala la notte</button></div>${pcBtn}</div>`+board([])}
+    <div id="accesi">${accesiBox()}</div><div class="nav2"><button type="button" class="pri" id="carteok">Tutti hanno visto: cala la notte</button></div>${pcBtn}</div>`+board([])}
+/* prima della notte (serata con i suoni): dopo il giorno la notte non cala da sola. Il narratore chiede i telefoni accesi e vede chi manca */
+const accesiOn=()=>!!G?.sala&&SALA.info()?.suoni!==false;
+function accesiBox(){if(!accesiOn())return '';const a=SALA.accesi?.();if(!a||!a.m)return '';const ok=a.n>=a.m;
+  return `<p class="accesi${ok?' ok':''}" aria-live="polite"><b>${ico('ululato')} Telefoni accesi: ${a.n} di ${a.m}</b>${ok?' · tutti pronti':`<br><span class="sm">Mancano: ${a.spenti.map(esc).join(', ')}</span>`}</p>`}
+function drawTramonto(){$('#game').innerHTML=hud(`Giorno ${G.night}`,'Prima della notte')+`<div class="box step">
+    <div class="say">“Telefono acceso sul tavolo, schermo in su. Quando siete pronti, chiudete gli occhi.”</div>
+    <div id="accesi">${accesiBox()}</div><p class="mut sm">Chi manca tocca la sua carta sul telefono per riaccendere i suoni.</p>
+    <div class="nav2"><button type="button" class="pri" id="tramok">Cala la notte</button></div></div>`+board([])+log()}
+function versoNotte(){clearInterval(clock.t);if(accesiOn()){G.phase='tramonto';return draw()}nextNight()}
 function drawMayor(){const sel=G.mayor!=null?[G.mayor]:[];
   $('#game').innerHTML=hud('Giorno 0','Elezione del sindaco')+`<div class="box step"><div class="stp"><div class="tok" id="tok" style="--tc:#6b5112"><span>${ico('sindaco')}</span></div><div><h3>Chi è il sindaco?</h3><div class="mut">Il villaggio si sveglia e vota il sindaco: il suo voto vale doppio. Trascina la medaglia sull’eletto, oppure toccalo.</div></div></div>
-  <div class="nav2"><button type="button" id="nomayor">Niente sindaco</button><button type="button" class="pri" id="mayorok" ${sel.length?'':'disabled'}>Conferma${sel.length?' '+nm(sel[0]):''} → Notte 1</button></div>${pcBtn}</div>`+board(sel)}
+  <div class="nav2"><button type="button" id="nomayor">Niente sindaco</button><button type="button" class="pri" id="mayorok" ${sel.length?'':'disabled'}>Conferma${sel.length?' '+nm(sel[0]):''}${accesiOn()?'':' → Notte 1'}</button></div>${pcBtn}</div>`+board(sel)}
 function pick(i){
   const s=cur();if(!s||s.fake)return;const az=AZ[s.id];if(!az||!az.n)return;
   if(az.dead?G.alive[i]:!G.alive[i])return toast(az.dead?'Qui si indica un morto':'È morto');
@@ -488,7 +497,7 @@ function fx(list,cause,done){const el=$('#fx');let k=0;fxOn=true;const lynch=cau
     el.hidden=false;for(const s of el.querySelectorAll('.dc,.dc *')){if(s.style){s.style.animation='none';void s.offsetWidth;s.style.animation=''}}
     el.onclick=one};one()}
 function nextNight(){G.night++;G.phase='night';G.step=0;G.act={};G.forced=null;G.lynch=null;G.vote=null;clearInterval(clock.t);clock={left:0,run:false,t:null,end:0,secs:0};draw()}
-async function endDay(lynched){G.winner=winCheck(G,lynched);if(G.winner){G.phase='end';return draw()}nextNight()}
+async function endDay(lynched){G.winner=winCheck(G,lynched);if(G.winner){G.phase='end';return draw()}versoNotte()}
 
 let toastT;function toast(m){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';document.body.append(t)}t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,m.length>60?4000:1500)}
 
@@ -507,8 +516,8 @@ $('#game').addEventListener('click',async ev=>{const b=ev.target.closest('button
     if(passStart(passList(),'night'))return;return cala()}
   if(b.dataset.mv!=null){const ids=callOrder(G),k=+b.dataset.mv,j=k+ +b.dataset.d;[ids[k],ids[j]]=[ids[j],ids[k]];G.order=ids;return draw()}
   if(b.id==='ordreset'){G.order=null;return draw()}
-  if(b.id==='nomayor'){G.mayor=null;G.log.push('Giorno 0: nessun sindaco');G.night=1;G.phase='night';G.step=0;G.act={};return draw()}
-  if(b.id==='mayorok'&&G.mayor!=null){G.log.push(`Giorno 0: eletto sindaco ${nm(G.mayor)}`);G.night=1;G.phase='night';G.step=0;G.act={};return draw()}
+  if(b.id==='nomayor'){G.mayor=null;G.log.push('Giorno 0: nessun sindaco');return versoNotte()}
+  if(b.id==='mayorok'&&G.mayor!=null){G.log.push(`Giorno 0: eletto sindaco ${nm(G.mayor)}`);return versoNotte()}
   if(b.id==='rv'){G.reveal=b.checked;return save()}
   if(b.dataset.tmin){G.tmin=+b.dataset.tmin;return draw()}
   if(b.dataset.kmo){G.knowMode=b.dataset.kmo;G.know={};return draw()}
@@ -528,6 +537,7 @@ $('#game').addEventListener('click',async ev=>{const b=ev.target.closest('button
   if(b.dataset.pd!=null){G.pending[+b.dataset.pd].on=b.checked;return save()}
   if(b.id==='skip'){const s=cur();G.act[s.id]={skip:true};delete G.used[s.id];if(s.id==='ammaestratore')G.forced=null;G.step++;return draw()}
   if(b.id==='back'){G.step=Math.max(0,G.step-1);return draw()}
+  if(b.id==='tramok')return nextNight(); // dal tramonto: comincia la notte (e il buio sui telefoni)
   if(b.id==='carteok'){G.phase='night';G.step=0;return draw()} // tutti hanno visto la carta: comincia la notte 0 (e i suoni)
   if(b.id==='next'){G.step++;return draw()}
   if(b.id==='back2'){G.phase='night';G.step=Math.max(0,S().length-1);return draw()}
@@ -562,7 +572,7 @@ $('#game').addEventListener('click',async ev=>{const b=ev.target.closest('button
   if(b.id==='res'&&G.rosicone!=null){const i=G.rosicone;G.rosUsed=true;G.phase='day';await kill([{i,why:'al posto del Rosicone'}],`Linciato (giorno ${G.night})`);
     if(G.role[i]==='uncino'&&G.link!=null&&G.alive[G.link])G.linkDue=G.night+1;return endDay(i)}
   if(b.id==='ser'){const el=$('#serbox');if(el.innerHTML){el.innerHTML='';return}el.innerHTML=VAL.html();VAL.attach(el);el.scrollIntoView({behavior:'smooth'});return}
-  if(b.id==='cont'){G.winner=null;return nextNight()}
+  if(b.id==='cont'){G.winner=null;return versoNotte()}
 });
 function confirmQuit(b){if(b.dataset.sure)return true;const t0=b.textContent;b.dataset.sure=1;b.textContent=G?.sala?'Chiudo per tutti?':'Sicuro? Tocca ancora';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=t0}},2500);return false}
 $('#game').addEventListener('input',ev=>{const t=ev.target;if(t.dataset.nm!=null&&G){G.names[+t.dataset.nm]=t.value;const N=st.get('serataNomi',[]);N[+t.dataset.nm]=t.value;st.set('serataNomi',N);save()}});
@@ -618,7 +628,7 @@ const mine=st.get('mine',null);if(mine&&dec(mine.code)){$('#code').value=fmt(min
 /* serata condivisa: la carta del giocatore e la partita del narratore arrivano dalla rete */
 /* schermata notte dei giocatori: se una scrittura di p/buio si è persa (rete caduta, ricarica), il narratore la rimette in linea con la sua fase */
 let buioT=0;function buioGiusto(){const i=SALA.info();if(!G?.sala||!i?.narr||i.p?.stato!=='gioco'||i.p.k!==G.sala.k||i.codice!==G.sala.codice)return;const n=G.phase==='night';if((i.p.buio===true)!==n&&Date.now()-buioT>3000){buioT=Date.now();SALA.buio(n)}}
-SALA.init({esc,toast,SER,VAL,loadQR,route,tappe,aggiorna:()=>{if(location.hash==='#master'){salaMaster();drawPresets()}queueMicrotask(tastiSuono);queueMicrotask(buioGiusto)},nomeRuolo:id=>RB[id]?.n||id,
+SALA.init({esc,toast,SER,VAL,loadQR,route,tappe,aggiorna:()=>{if(location.hash==='#master'){salaMaster();drawPresets()}queueMicrotask(tastiSuono);queueMicrotask(buioGiusto);const ac=$('#accesi');if(ac)ac.innerHTML=accesiBox()},nomeRuolo:id=>RB[id]?.n||id,
   setMine(code,seat){if(!code){cartaGrande(false);st.set('mine',null);$('#mine').innerHTML='';return}const m=st.get('mine',null);if(m?.code===clean(code)&&m.seat===seat&&$('#mine').innerHTML)return;st.set('mine',{code:clean(code),seat});$('#code').value=fmt(code);$('#seat').value=seat;mineTab='ruoli';renderMine()},
   setLock(v){if(mineLock===v)return;const era=mineLock;mineLock=v;if(v)cartaGrande(false);if(!v&&st.get('mine',null)){mineTab='mia';if(era)cartaGrande(true)}if(st.get('mine',null))renderMine()}, // la carta arriva: si apre da sola sopra tutto
   avviaNarratore(code,names,sala){if(G?.sala&&G.sala.codice===sala.codice&&G.sala.k===sala.k)return;G=newState(deck(dec(code)).map(r=>r.id),names);G.code=code;G.sala=sala;G.phase='lobby';SER.prepara(G.base);save();draw();location.hash='#master'},
