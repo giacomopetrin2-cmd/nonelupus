@@ -5,8 +5,8 @@
 //   p:{k, stato:'lobby'|'formazione'|'gioco'|'fine', codice, posti:[cid] (senza narratore), esito:{t,s,chi:[nomi]}},
 //   proposte:{cid:{nome,n,l,sp,vill,t}} (combinazioni proposte dai giocatori all'host),
 //   referti:{id:referto}  → ogni telefono li unisce al proprio storico, così la classifica della serata è la stessa per tutti.
-import {apri,leggi,online} from './rete.js?v=118';
-import * as SUONO from './suono.js?v=118';
+import {apri,leggi,online} from './rete.js?v=119';
+import * as SUONO from './suono.js?v=119';
 
 const $=s=>document.querySelector(s);
 // Firebase può restituire un elenco come oggetto {0:…,1:…}: lo rileggo sempre come array

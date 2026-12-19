@@ -18,10 +18,29 @@ const mutoOra = () => !!mutoIn && mutoIn === partita();
 let api = null, el = null, attivo = false, modo = null, provato = false, controllo = null, banner = null, lock = null, locale = null;
 const urlFlusso = () => `${FLUSSO}/s/${api.codice}/${api.cid}.m3u8`;
 
+/* ---------- diario della sincronia (19/12 notte): cosa fa davvero il lettore su un telefono vero ----------
+   Si accende dal database, senza toccare i telefoni: serate/<SERATA>/diag = true. Ogni 4 s il telefono manda in
+   serate/DIAG00/log/<SERATA>/<telefono> lo stato del lettore e gli eventi (salti, ritocchi, riavvii, pause, blocchi). Spento: non scrive niente. */
+const DIARIO = 'https://nonelupus-default-rtdb.europe-west1.firebasedatabase.app/serate/DIAG00/log/';
+let diario = [];
+function nota(c, d) { if (!api?.S?.diag) return; diario.push({ o: Date.now(), c, ...(d || {}) }); if (diario.length > 80) diario.shift() }
+setInterval(() => {
+  if (!api?.S?.diag || !api.codice || (!attivo && !diario.length)) return;
+  let sd = null, sk = null; try { const x = el?.getStartDate?.(); if (x && !isNaN(x.getTime())) sd = x.getTime() } catch (e) {}
+  try { const k = el?.seekable; if (k && k.length) sk = [+k.start(0).toFixed(3), +k.end(k.length - 1).toFixed(3)] } catch (e) {}
+  const r = x => x == null ? null : Math.round(x * 1000);
+  const corpo = { t: { '.sv': 'timestamp' }, o: Date.now(), ua: navigator.userAgent.slice(0, 140), ev: diario,
+    st: { attivo, modo, vis: document.visibilityState, lock: !!lock, paused: el?.paused ?? null, rs: el?.readyState ?? null, vel: el?.playbackRate ?? null, ct: el ? +el.currentTime.toFixed(3) : null, sd, sk,
+      err: r(errore), camp: campioni.map(r), salti: mosse, ritocchi, ritmoKO, soglia: r(soglia), scarto: scarto == null ? null : Math.round(scarto), notte: eNotte(), acceso } };
+  diario = [];
+  fetch(`${DIARIO}${api.codice}/${api.cid}.json`, { method: 'POST', body: JSON.stringify(corpo), keepalive: true }).catch(() => {});
+}, 4000);
+
 function metaSchermataBlocco() {
   try { navigator.mediaSession.metadata = new MediaMetadata({ title: 'Suoni della notte', artist: 'NONè Lupus' }) } catch (e) {}
 }
 function mostraBanner(v) {
+  if (v && (!banner || banner.hidden)) nota('striscia riattiva');
   if (!banner) {
     banner = document.createElement('button'); banner.type = 'button'; banner.id = 'suonoRiattiva';
     banner.textContent = 'I suoni della notte si sono fermati · tocca per riattivarli';
@@ -53,9 +72,11 @@ export function gesto() {
     el.addEventListener('pause', () => { if (attivo && modo === 'hls') setTimeout(() => { if (el.paused && attivo) mostraBanner(true) }, 1500) });
     el.addEventListener('playing', () => { mostraBanner(false); if (modo && document.visibilityState === 'visible') segnala(true) });
     el.addEventListener('pause', () => { if (modo) segnala(false) });
+    for (const e of ['pause', 'playing', 'waiting', 'stalled', 'seeking', 'seeked', 'ended', 'error', 'ratechange', 'emptied', 'loadedmetadata'])
+      el.addEventListener(e, () => nota(e, { ct: +el.currentTime.toFixed(3), ...(e === 'error' ? { cod: el.error?.code } : {}), ...(e === 'ratechange' ? { v: el.playbackRate } : {}) }));
     el.addEventListener('timeupdate', () => { if (modo === 'hls' && el.currentTime !== ultimoT) { ultimoT = el.currentTime; avanzato = Date.now(); suonato = true } });
   }
-  attivo = true; mostraBanner(false);
+  attivo = true; mostraBanner(false); nota('gesto');
   if (!api.S?.flusso?.[api.cid]) api.set('flusso/' + api.cid, { '.sv': 'timestamp' });
   const hls = el.canPlayType('application/vnd.apple.mpegurl') !== '';
   if (!provato) { // la prima volta un ululato breve: conferma che il telefono suona e permette di regolare il volume
@@ -90,6 +111,7 @@ function cerchioDi(S, N) {
   const on = tutti.filter(d => { const x = A[d]; return x && typeof x.a === 'number' && x.a <= C && !(typeof x.via === 'number' && x.via > x.a && x.via <= C) });
   return on.length ? on : tutti;
 }
+document.addEventListener('visibilitychange', () => nota('visibile: ' + document.visibilityState));
 // schermo spento (o app in secondo piano) = telefono zitto. Al ritorno riparte da solo; se il telefono non lo permette, striscia "riattiva"
 document.addEventListener('visibilitychange', () => {
   if (!attivo || !el) return;
@@ -134,7 +156,8 @@ async function misuraOrologio() {
     } catch (e) {}
     await new Promise(r => setTimeout(r, 150));
   }
-  if (meglio) scarto = meglio.scarto;   // tra 8 misure vale quella col giro più corto: è la meno sporcata dalla rete
+  if (meglio) scarto = meglio.scarto;
+  nota('orologio', { scarto: meglio ? Math.round(meglio.scarto) : null, giro: meglio ? Math.round(meglio.giro) : null });   // tra 8 misure vale quella col giro più corto: è la meno sporcata dalla rete
   misurando = false;
 }
 const oraServer = () => Date.now() + (scarto || 0);
@@ -158,7 +181,7 @@ function allinea() {
   if (!attivo || !el || document.visibilityState !== 'visible') return;
   const ora = Date.now();
   // rete di sicurezza: se dopo un ritocco di velocità la diretta si pianta (in Chromium succede), mai più ritocchi e si fa ripartire
-  if (ritoccoT && ora - ritoccoT < 15000 && modo === 'hls' && fermo() > 2500) { ritoccoT = 0; niente(); fermaSpinta(); avviaFlusso(true); return }
+  if (ritoccoT && ora - ritoccoT < 15000 && modo === 'hls' && fermo() > 2500) { nota('piantato dopo ritocco', { fermo: fermo() }); ritoccoT = 0; niente(); fermaSpinta(); avviaFlusso(true); return }
   if (el.paused || scarto == null) return;
   if (spinta) return;                                    // ritocco in corso: si rimisura quando è finito
   if (ora - orologioT > 300000) misuraOrologio();        // l'orologio del telefono scivola: ogni 5 minuti si rimisura
@@ -174,7 +197,7 @@ function allinea() {
     if (a <= p * 0.6) { falliti = 0; piccoli = 0 }
     else if (p > 0.05) { if (++falliti >= 2) niente() }
     // su alcuni lettori ogni cambio di velocità costa qualche millesimo (Chromium: ~20): se i ritocchi piccoli non migliorano, ci si ferma lì
-    else if (++piccoli >= 2) { piccoli = 0; soglia = Math.min(0.035, Math.max(soglia, p * 1.25)) }
+    else if (++piccoli >= 2) { nota('soglia allargata', { p: Math.round(p * 1000) }); piccoli = 0; soglia = Math.min(0.035, Math.max(soglia, p * 1.25)) }
   }
   if (a < Math.max(soglia, notte ? FINE_NOTTE : FINE)) return;
   if (a > SALTO || ritmoKO) {
@@ -183,13 +206,14 @@ function allinea() {
     const dove = el.currentTime + m;
     if (modo === 'hls') { const s = el.seekable; if (!s || !s.length || dove < s.start(0) + 0.3 || dove > s.end(s.length - 1) - 1.2) return }
     else if (dove < 0 || dove > el.duration - 1) return;
+    nota('salto', { err: Math.round(m * 1000), da: +el.currentTime.toFixed(3), a: +dove.toFixed(3) });
     el.currentTime = dove; ultimaMossa = ora; mosse++; campioni = []; return;
   }
   const r = notte ? PASSO_NOTTE : PASSO;
   try { el.playbackRate = 1 + Math.sign(m) * r } catch (e) { niente(); return }
   ritoccoT = ora;
   if (Math.abs(el.playbackRate - 1) < r / 2) { niente(); return }
-  ritocchi++; attesa = m;
+  ritocchi++; attesa = m; nota('ritocco', { err: Math.round(m * 1000), r: Math.sign(m) * r, ms: Math.round(a / r * 1000) });
   spinta = setTimeout(fermaSpinta, a / r * 1000);
 }
 setInterval(allinea, 200);
@@ -199,25 +223,26 @@ addEventListener('pagehide', fermaSpinta);
 
 function avviaFlusso(hls) {
   if (!attivo) return;
+  nota('avvio diretta', { hls, modo });
   misuraOrologio(); svegliaSchermo();
   if (hls || modo === 'hls') {
     modo = 'hls'; avanzato = Date.now(); azzeraAllinea(); el.loop = false; el.src = urlFlusso(); el.play().catch(() => mostraBanner(true));
     // se in 12 secondi la diretta non avanza, il telefono non la sa leggere: ripiego
     const t0 = el.currentTime; clearTimeout(controllo);
-    controllo = setTimeout(() => { if (attivo && modo === 'hls' && el.currentTime - t0 < 1) ripiego() }, 12000);
+    controllo = setTimeout(() => { if (attivo && modo === 'hls' && el.currentTime - t0 < 1) { nota('12 s senza avanzare', { t0, ct: el.currentTime }); ripiego() } }, 12000);
     el.onerror = () => { if (modo !== 'hls') return; if (suonato) mostraBanner(true); else ripiego() }; // errore dopo aver suonato = buco di rete, non telefono incompatibile
   } else ripiego();
 }
 
 /* ---------- ripiego senza diretta: stessi pezzi, decisi qui, con lo schermo acceso ---------- */
 function ripiego() {
-  if (modo === 'locale') return; modo = 'locale'; el.onerror = null; clearTimeout(controllo);
+  if (modo === 'locale') return; nota('ripiego'); modo = 'locale'; el.onerror = null; clearTimeout(controllo);
   api.toast?.('Su questo telefono i suoni della notte vanno con lo schermo acceso: lascialo a faccia in giù.');
   svegliaSchermo(); silenzioLoop(); aggiornaLocale();
 }
 // Schermo acceso per tutta la partita (19/12, deciso da Giacomo): a schermo bloccato il telefono non può correggere il tempo.
 // Vale anche con la diretta. Se il giocatore blocca lo stesso il telefono, i suoni continuano come prima, solo senza correzione.
-async function svegliaSchermo() { try { if (attivo && navigator.wakeLock && !lock && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => lock = null) } } catch (e) {} }
+async function svegliaSchermo() { try { if (attivo && navigator.wakeLock && !lock && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); nota('schermo tenuto acceso'); lock.addEventListener('release', () => { lock = null; nota('schermo rilasciato') }) } } catch (e) { nota('schermo acceso NEGATO', { e: String(e.name || e) }) } }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !attivo) return;
   svegliaSchermo();
