@@ -51,7 +51,7 @@ export function gesto() {
     el = new Audio(); el.preload = 'auto';
     el.crossOrigin = 'anonymous'; // scaletta (Cloudflare) e pezzi (GitHub) stanno su siti diversi: Chrome li vuole in CORS
     el.addEventListener('pause', () => { if (attivo && modo === 'hls') setTimeout(() => { if (el.paused && attivo) mostraBanner(true) }, 1500) });
-    el.addEventListener('playing', () => mostraBanner(false));
+    el.addEventListener('playing', () => { mostraBanner(false); appello() });
     el.addEventListener('timeupdate', () => { if (modo === 'hls' && el.currentTime !== ultimoT) { ultimoT = el.currentTime; avanzato = Date.now(); suonato = true } });
   }
   attivo = true; mostraBanner(false);
@@ -63,6 +63,38 @@ export function gesto() {
   } else avviaFlusso(hls);
   metaSchermataBlocco();
 }
+
+/* ---------- appello dei telefoni accesi (19/12 notte, richiesta di Giacomo) ----------
+   Il bosco si costruisce solo sui telefoni che hanno lo schermo acceso: 10 al tavolo, 6 accesi → bosco da 6, in ordine di posto.
+   Quando cala la notte ogni telefono acceso (e che sta suonando) scrive accesi/<telefono> = {t: inizio di quella notte, a: ora del server}.
+   Il server del flusso conta chi ha risposto entro APPELLO ms e dà i programmi solo a loro (server-flusso/worker.js, cerchio()).
+   Il cerchio resta quello per tutta la notte: chi accende dopo entra dalla notte seguente; chi spegne lo schermo tace subito (qui sotto). */
+const APPELLO = 2000, PARTENZA = 4000;   // ms: come nel worker. Il bosco parte PARTENZA ms dopo il calare della notte, a cerchio deciso
+let appelloT = null, spentoDaSchermo = false;
+function appello() {
+  const N = api?.S?.p?.notte;
+  if (!attivo || !el || el.paused || !N || typeof N.t !== 'number' || document.visibilityState !== 'visible') return;
+  if (appelloT === N.t) return; appelloT = N.t;
+  const scrivi = () => api.set('accesi/' + api.cid, { t: N.t, a: { '.sv': 'timestamp' } });
+  scrivi();
+  // se dopo 0,7 s il server non ha confermato (rete lenta, scrittura persa) si riprova una volta: senza appello il telefono tacerebbe tutta la notte
+  setTimeout(() => { const A = api?.S?.accesi?.[api.cid]; if (attivo && appelloT === N.t && !(A && A.t === N.t && typeof A.a === 'number')) scrivi() }, 700);
+}
+/** chi suona questa notte, in ordine di posto: stessa regola del worker (cerchio()). Serve al ripiego senza diretta */
+function cerchioDi(S, N) {
+  const F = S.flusso || {}, P = S.p?.posti, posti = Array.isArray(P) ? P : Object.values(P || {}), A = S.accesi || {};
+  const fuori = Object.keys(F).filter(d => !posti.includes(d)).sort((a, b) => (F[a] - F[b]) || (a < b ? -1 : 1));
+  const tutti = [...posti, ...fuori];
+  const on = tutti.filter(d => A[d] && A[d].t === N.t && typeof A[d].a === 'number' && A[d].a <= N.t + APPELLO);
+  return on.length ? on : tutti;
+}
+// schermo spento (o app in secondo piano) = telefono zitto. Al ritorno riparte da solo; se il telefono non lo permette, striscia "riattiva"
+document.addEventListener('visibilitychange', () => {
+  if (!attivo || !el) return;
+  if (document.visibilityState !== 'visible') { if (!el.paused) { spentoDaSchermo = true; el.pause() } return }
+  if (!spentoDaSchermo) return; spentoDaSchermo = false;
+  if (modo === 'hls') avviaFlusso(true); else el.play().catch(() => {});
+});
 
 /* ---------- sincronia tra i telefoni (19/12: prova con due telefoni vicini, "sono sconnessi proprio") ----------
    La diretta da sola NON mette i telefoni a tempo: ognuno parte quando ha finito di caricare, con uno scarto suo (da qualche
@@ -199,11 +231,14 @@ async function aggiornaLocale() {
   if (k === locale) return; locale = k;
   if (!k || typeof N.fine === 'number') return silenzioLoop(); // giorno, o alba: silenzio
   // stessa regola del server (server-flusso/worker.js, dove()): il programma del proprio posto, nel bosco della taglia giusta
-  const I = await info(), F = api.S.flusso || {}, P = api.S.p?.posti, posti = Array.isArray(P) ? P : Object.values(P || {});
-  const fuori = Object.keys(F).filter(d => !posti.includes(d)).sort((a, b) => (F[a] - F[b]) || (a < b ? -1 : 1));
-  const cerchio = [...posti, ...fuori], i = Math.max(0, cerchio.indexOf(api.cid));
+  const I = await info();
+  await new Promise(r => setTimeout(r, Math.max(0, N.t + APPELLO + 800 - oraServer())));   // si aspetta la fine dell'appello: il cerchio è deciso
+  if (locale !== k) return;
+  const cerchio = cerchioDi(api.S, N), r = cerchio.indexOf(api.cid);
+  if (r < 0) return silenzioLoop();                    // arrivato dopo l'appello: questa notte tace, entra dalla prossima
   const taglie = I.taglie ? Object.keys(I.taglie).map(Number).sort((a, b) => a - b) : null;
   const taglia = taglie ? (taglie.find(t => t >= cerchio.length) || taglie[taglie.length - 1]) : I.programmi.length;
+  const i = cerchio.length < taglia ? Math.floor(r * taglia / cerchio.length) : r;   // meno telefoni della taglia più piccola: sparsi sul cerchio
   const mcd = (a, b) => b ? mcd(b, a % b) : a; let passo = 3; if (taglie) while (mcd(passo, taglia) !== 1) passo++;
   const prog = (taglie ? `n${taglia}/` : '') + 'p' + (i + passo * (N.n || 0)) % taglia;
   const parti = await Promise.all(Array.from({ length: I.pezzi }, (_, i) => fetch(`${AUDIO}${prog}/${i}.aac`).then(r => r.arrayBuffer())));
@@ -218,7 +253,7 @@ let giroLocale = null;
 function erroreLocale() {
   if (!giroLocale || !locale || el.loop) return null;
   const { I, t } = giroLocale, D = I.pezzo, T = I.pezzi * D, t0 = I.intro * D;
-  let p = (oraServer() / 1000 - BERSAGLIO) - Math.ceil(t / 1000 / D) * D;      // s dall'inizio del bosco, come lo conta il server
+  let p = (oraServer() / 1000 - BERSAGLIO) - Math.ceil((t + PARTENZA) / 1000 / D) * D;      // s dall'inizio del bosco, come lo conta il server
   if (p < 0) return null;
   if (p >= T) p = t0 + (p - t0) % (T - t0);
   return p - el.currentTime;
@@ -229,7 +264,7 @@ setInterval(() => { if (attivo && modo === 'hls' && document.visibilityState ===
 export function spegni(tieni) { // tieni: resta tra chi ascolta (muto del singolo), così gli altri non cambiano programma
   attivo = false; mostraBanner(false); clearTimeout(controllo); fermaSpinta();
   if (el) { el.onended = null; el.onerror = null; el.pause(); el.removeAttribute('src'); el.load() }
-  lock?.release?.(); lock = null; modo = null; locale = null;
+  lock?.release?.(); lock = null; modo = null; locale = null; spentoDaSchermo = false;
   if (api?.codice && !tieni) api.set('flusso/' + api.cid, null);
 }
 
@@ -238,6 +273,7 @@ export function aggiorna(a) {
   api = a;
   if (attivo && !puo()) return spegni(); // uscito dalla serata, diventato narratore, partita finita
   if (attivo && modo === 'locale') aggiornaLocale();
+  appello();
 }
 /* misura del ritardo (si accende aprendo l'app con ?ritardo=1, si spegne con ?ritardo=0): ora del pezzo che suona contro ora attuale.
    La scaletta segna l'ora di ogni pezzo (EXT-X-PROGRAM-DATE-TIME); Safari la espone con getStartDate(). */

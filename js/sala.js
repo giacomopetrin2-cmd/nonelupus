@@ -5,8 +5,8 @@
 //   p:{k, stato:'lobby'|'formazione'|'gioco'|'fine', codice, posti:[cid] (senza narratore), esito:{t,s,chi:[nomi]}},
 //   proposte:{cid:{nome,n,l,sp,vill,t}} (combinazioni proposte dai giocatori all'host),
 //   referti:{id:referto}  → ogni telefono li unisce al proprio storico, così la classifica della serata è la stessa per tutti.
-import {apri,leggi,online} from './rete.js?v=114';
-import * as SUONO from './suono.js?v=114';
+import {apri,leggi,online} from './rete.js?v=115';
+import * as SUONO from './suono.js?v=115';
 
 const $=s=>document.querySelector(s);
 // Firebase può restituire un elenco come oggetto {0:…,1:…}: lo rileggo sempre come array
@@ -133,10 +133,32 @@ export const notte=(n,cosa)=>{if(!net)return;const N=S?.p?.notte,t=typeof N?.t==
   if(cosa==='ultimo')return net.set('p/notte/fine',Math.max(oraServer()+8000,(t??oraServer())+45000)); // sfuma ~8 s dopo l'apertura dell'ultimo ruolo
   if(cosa==='riprendi'){if(typeof N?.fine==='number'&&N.fine>oraServer()+1500)return net.set('p/notte/fine',null);scrittoA=Date.now();return net.set('p/notte',{n,t:{'.sv':'timestamp'}})}
   if(cosa==='alba'&&N&&(typeof N.fine!=='number'||N.fine>oraServer()))return net.set('p/notte/fine',{'.sv':'timestamp'})};
-export const allaLobby=()=>(chiudoIo=Date.now(),net?.patch('p',{stato:'lobby',codice:null,posti:null,esito:null,notte:null})); // tutti tornano al tavolo da soli, restando nella serata
+export const allaLobby=()=>(chiudoIo=Date.now(),net?.patch('p',{stato:'lobby',codice:null,posti:null,esito:null,notte:null,buio:null}));
+export const buio=v=>net?.set('p/buio',v?true:null); // dal narratore: true dal calare della notte al giorno (la schermata notte dei giocatori) // tutti tornano al tavolo da soli, restando nella serata
+
+/* ---------- schermata notte (19/12): di notte il telefono del giocatore resta acceso a faccia in su (suoni e sincronia),
+   quindi chi apre gli occhi vedrebbe lo schermo del vicino. Dal calare della notte all'alba lo copre un nero quasi totale, uguale per tutti:
+   niente carta, ruolo o fazione; i tocchi non passano. Il narratore non lo vede. Restano sopra la striscia "riattiva i suoni" e la misura del ritardo.
+   Uscita d'emergenza (narratore sparito, rete caduta): tenere premuto 3 secondi la luna. Vale solo per quella notte. */
+let nnEl=null,nnSalta=null;
+const nnChiave=()=>`${codice}|${S?.p?.k}|${S?.p?.notte?.n}`;
+function eNotte(){const p=S?.p;return !!p&&p.stato==='gioco'&&p.buio===true&&S.narr!==cid&&lista(p.posti).includes(cid)} // p.buio lo scrive il narratore: p.notte.fine no, perché il bosco sfuma anche a notte in corso
+function schermoNotte(){const on=eNotte()&&nnSalta!==nnChiave();
+  if(!nnEl){if(!on)return;nnEl=document.createElement('div');nnEl.id='notteNera';nnEl.setAttribute('role','dialog');nnEl.setAttribute('aria-modal','true');nnEl.setAttribute('aria-label','Notte');nnEl.hidden=true;
+    nnEl.innerHTML=`<div class="nn-in"><div class="nn-luna" aria-hidden="true"></div><p class="nn-t">Notte</p><p class="nn-s">Occhi chiusi.<br>Lo schermo torna all’alba.</p></div><p class="nn-esci">Per riaccenderlo prima: tieni premuta la luna 3 secondi</p>`;
+    document.body.append(nnEl);
+    const luna=nnEl.querySelector('.nn-luna');let tt=null;const via=()=>{clearTimeout(tt);luna.classList.remove('preme')};
+    luna.addEventListener('pointerdown',e=>{e.preventDefault();luna.classList.add('preme');tt=setTimeout(()=>{via();nnSalta=nnChiave();schermoNotte()},3000)});
+    for(const t of ['pointerup','pointercancel','pointerleave'])luna.addEventListener(t,via);
+    nnEl.addEventListener('contextmenu',e=>e.preventDefault())}
+  if(on===!nnEl.hidden)return;
+  if(on){for(const w of document.querySelectorAll('#mine .cw')){w.querySelector('.tc')?.classList.remove('flip');const cv=w.querySelector('.cover');if(cv)cv.hidden=false} // all'alba la carta si ritrova coperta
+    nnEl.classList.remove('via');nnEl.hidden=false;document.body.classList.add('notte-nera')} // compare con un'animazione CSS: niente requestAnimationFrame, che a schermo in background non parte
+  else{nnEl.classList.add('via');document.body.classList.remove('notte-nera');setTimeout(()=>{if(nnEl.classList.contains('via'))nnEl.hidden=true},700)}}
+export const notteNera=()=>!!nnEl&&!nnEl.hidden;
 
 /* ---------- disegno ---------- */
-function disegna(){if(trascina){daRidisegnare=true;return}daRidisegnare=false;H.aggiorna?.();try{SUONO.aggiorna({codice:S?codice:null,cid,S,set:(p,v)=>net?.set(p,v),toast:H.toast,narr:S?.narr===cid,suoni:S?.suoni!==false,inGioco:['formazione','gioco'].includes(S?.p?.stato)})}catch(e){console.error('suono:',e)}const el=$('#sala');if(!el)return;const man=$('#manuale');
+function disegna(){if(trascina){daRidisegnare=true;return}daRidisegnare=false;H.aggiorna?.();try{SUONO.aggiorna({codice:S?codice:null,cid,S,set:(p,v)=>net?.set(p,v),toast:H.toast,narr:S?.narr===cid,suoni:S?.suoni!==false,inGioco:['formazione','gioco'].includes(S?.p?.stato)})}catch(e){console.error('suono:',e)}try{schermoNotte()}catch(e){console.error('notte:',e)}const el=$('#sala');if(!el)return;const man=$('#manuale');
   if(!codice){H.setLock(false);if(man)man.hidden=false;
     const n=L('mioNome')||'';
     if(daLink&&man)man.hidden=true; // dal link: niente "codice partita" sotto, per non confondere

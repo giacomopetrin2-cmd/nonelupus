@@ -424,3 +424,18 @@ details.ordn[open]>summary::before{content:"▾ "}
 .hud #quit{white-space:nowrap}
 /* "Le carte": chi è senza telefono e ha già visto la carta prende la spunta */
 .chip.fatto:not([aria-pressed=true]):not(.pri){background:transparent;box-shadow:inset 0 0 0 1px #ffffff2e;color:var(--carta)}
+/* Schermata notte del giocatore (sala.js, schermoNotte): nero quasi totale, uguale per tutti. Niente da leggere da lontano:
+   una luna spenta e due righe appena visibili da vicino. I tocchi si fermano qui; sopra restano solo la striscia dei suoni e la misura. */
+#notteNera{position:fixed;inset:0;z-index:90;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;animation:nnin 1.2s ease both;transition:opacity .6s ease}
+#notteNera[hidden]{display:none}
+#notteNera.via{opacity:0;pointer-events:none}
+@keyframes nnin{from{opacity:0}to{opacity:1}}
+#notteNera .nn-in{text-align:center;margin-top:auto}
+#notteNera .nn-luna{width:120px;height:120px;margin:0 auto 22px;border-radius:50%;background:radial-gradient(circle at 38% 36%,#1a1812,#0d0c09 70%);box-shadow:0 0 50px 8px #0b0a07;cursor:pointer;transition:box-shadow 3s linear,background 3s linear}
+#notteNera .nn-luna.preme{background:radial-gradient(circle at 38% 36%,#4a4535,#1d1b14 70%);box-shadow:0 0 60px 14px #1a1812}
+#notteNera .nn-t{margin:0;font:900 30px/1 var(--ui);letter-spacing:-.01em;color:#1f1c16}
+#notteNera .nn-s{margin:10px 0 0;font:600 14px/1.4 var(--ui);color:#1c1a15}
+#notteNera .nn-esci{margin:auto 0 calc(8px + env(safe-area-inset-bottom));font:600 12px/1.3 var(--ui);color:#16140f;text-align:center}
+body.notte-nera{overflow:hidden}
+body.notte-nera #suonoRiattiva{z-index:95}
+body.notte-nera #suonoRitardo{z-index:96}

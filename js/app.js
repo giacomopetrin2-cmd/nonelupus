@@ -1,10 +1,10 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=114';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=114';
-import * as SER from './serata.js?v=114';
-import * as SUONO from './suono.js?v=114';
-import * as VAL from './valutazione.js?v=114';
-import * as SALA from './sala.js?v=114'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=115';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=115';
+import * as SER from './serata.js?v=115';
+import * as SUONO from './suono.js?v=115';
+import * as VAL from './valutazione.js?v=115';
+import * as SALA from './sala.js?v=115'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -185,7 +185,7 @@ function draw(){
   clearTimeout(timer);
   if(!G){$('#setup').hidden=false;$('#game').innerHTML='';drawPass();return}
   $('#setup').hidden=true;
-  ({lobby:drawLobby,carte:drawCarte,night:drawNight,mayor:drawMayor,dawn:drawDawn,day:drawDay,rosicone:drawRosicone,end:drawEnd})[G.phase]();if(G.sala){const st=G.phase==='night'?(G.step>=S().length-1?'u':'n'):null,pr=G.suonoS??null;if(st!==pr){G.suonoS=st;/* suoni della notte: n = notte, u = ultimo ruolo (il bosco comincia a sfumare), null = giorno */if(!pr)SALA.notte(G.night,st==='u'?'iniziaUltimo':'inizia');else if(st==='u')SALA.notte(G.night,'ultimo');if(pr==='u'&&st==='n')SALA.notte(G.night,'riprendi');if(!st)SALA.notte(G.night,'alba')}}save();sceneNow();salaMaster();tastiSuono()}
+  ({lobby:drawLobby,carte:drawCarte,night:drawNight,mayor:drawMayor,dawn:drawDawn,day:drawDay,rosicone:drawRosicone,end:drawEnd})[G.phase]();if(G.sala){const st=G.phase==='night'?(G.step>=S().length-1?'u':'n'):null,pr=G.suonoS??null;if(st!==pr){G.suonoS=st;/* suoni della notte: n = notte, u = ultimo ruolo (il bosco comincia a sfumare), null = giorno */if(!pr)SALA.notte(G.night,st==='u'?'iniziaUltimo':'inizia');else if(st==='u')SALA.notte(G.night,'ultimo');if(pr==='u'&&st==='n')SALA.notte(G.night,'riprendi');if(!st)SALA.notte(G.night,'alba');if(!st!==!pr)SALA.buio(!!st)/* schermata notte dei giocatori: segue la fase del narratore, non la dissolvenza del bosco */}}save();sceneNow();salaMaster();tastiSuono()}
 const pcBtn='<div class="nav2"><button type="button" id="pcarta">'+ico('notel')+' Mostra la carta a un giocatore</button></div>'; // per chi non ha il telefono o non ricorda la carta
 const passFix=()=>{if(!G?.pass){if($('#pass')&&!$('#pass').hidden)drawPass();return}if(G.pass.stage!=='fine'&&G.pass.stage!=='scegli')G.pass.stage='pass';try{history.pushState({nlpass:1},'')}catch(e){}drawPass()}; // dopo una ricarica: mai la carta
 /* scheda Narratore dentro una serata: spiega cosa si fa qui e blocca il numero di giocatori su quelli al tavolo */
@@ -616,7 +616,9 @@ addEventListener('hashchange',route);route();drawM();drawR();
 if(G&&(!G.role||!dec(G.code||'')))G=null;draw();passFix();
 const mine=st.get('mine',null);if(mine&&dec(mine.code)){$('#code').value=fmt(mine.code);$('#seat').value=mine.seat;renderMine()}
 /* serata condivisa: la carta del giocatore e la partita del narratore arrivano dalla rete */
-SALA.init({esc,toast,SER,VAL,loadQR,route,tappe,aggiorna:()=>{if(location.hash==='#master'){salaMaster();drawPresets()}queueMicrotask(tastiSuono)},nomeRuolo:id=>RB[id]?.n||id,
+/* schermata notte dei giocatori: se una scrittura di p/buio si è persa (rete caduta, ricarica), il narratore la rimette in linea con la sua fase */
+let buioT=0;function buioGiusto(){const i=SALA.info();if(!G?.sala||!i?.narr||i.p?.stato!=='gioco'||i.p.k!==G.sala.k||i.codice!==G.sala.codice)return;const n=G.phase==='night';if((i.p.buio===true)!==n&&Date.now()-buioT>3000){buioT=Date.now();SALA.buio(n)}}
+SALA.init({esc,toast,SER,VAL,loadQR,route,tappe,aggiorna:()=>{if(location.hash==='#master'){salaMaster();drawPresets()}queueMicrotask(tastiSuono);queueMicrotask(buioGiusto)},nomeRuolo:id=>RB[id]?.n||id,
   setMine(code,seat){if(!code){cartaGrande(false);st.set('mine',null);$('#mine').innerHTML='';return}const m=st.get('mine',null);if(m?.code===clean(code)&&m.seat===seat&&$('#mine').innerHTML)return;st.set('mine',{code:clean(code),seat});$('#code').value=fmt(code);$('#seat').value=seat;mineTab='ruoli';renderMine()},
   setLock(v){if(mineLock===v)return;const era=mineLock;mineLock=v;if(v)cartaGrande(false);if(!v&&st.get('mine',null)){mineTab='mia';if(era)cartaGrande(true)}if(st.get('mine',null))renderMine()}, // la carta arriva: si apre da sola sopra tutto
   avviaNarratore(code,names,sala){if(G?.sala&&G.sala.codice===sala.codice&&G.sala.k===sala.k)return;G=newState(deck(dec(code)).map(r=>r.id),names);G.code=code;G.sala=sala;G.phase='lobby';SER.prepara(G.base);save();draw();location.hash='#master'},
