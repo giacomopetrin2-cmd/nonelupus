@@ -5,8 +5,8 @@
 //   p:{k, stato:'lobby'|'formazione'|'gioco'|'fine', codice, posti:[cid] (senza narratore), esito:{t,s,chi:[nomi]}},
 //   proposte:{cid:{nome,n,l,sp,vill,t}} (combinazioni proposte dai giocatori all'host),
 //   referti:{id:referto}  → ogni telefono li unisce al proprio storico, così la classifica della serata è la stessa per tutti.
-import {apri,leggi,online} from './rete.js?v=117';
-import * as SUONO from './suono.js?v=117';
+import {apri,leggi,online} from './rete.js?v=118';
+import * as SUONO from './suono.js?v=118';
 
 const $=s=>document.querySelector(s);
 // Firebase può restituire un elenco come oggetto {0:…,1:…}: lo rileggo sempre come array
@@ -218,11 +218,10 @@ function disegna(){if(trascina){daRidisegnare=true;return}daRidisegnare=false;H.
   }else if(p.stato==='fine'){const e=p.esito||{};
     corpo=`<div class="box win" style="margin:0"><h3>${H.esc(e.t||'Fine partita')}</h3>${e.chi?.length?`<p class="mut">Vincono: ${e.chi.map(H.esc).join(', ')}</p>`:''}
       ${e.ruoli?`<details><summary class="mut sm">Chi era chi</summary><ul class="chi">${e.ruoli.map(x=>`<li>${H.esc(x.n)}: <b>${H.esc(H.nomeRuolo(x.r))}</b></li>`).join('')}</ul></details>`:''}</div>
-      ${host?'<button type="button" class="pri" id="slobby" style="width:100%;margin-top:12px">Torna al tavolo per la prossima</button>':'<p class="cap">L’host vi riporta al tavolo per la prossima partita.</p>'}`;
+      ${host?'<button type="button" class="pri" id="srigioca" style="width:100%;margin-top:12px">Rigioca con gli stessi ruoli</button><button type="button" id="slobby" style="width:100%;margin-top:8px">Torna al tavolo</button>':'<p class="cap">L’host vi riporta al tavolo per la prossima partita.</p>'}`;
   }
-  el.innerHTML=`<div class="box">${testa}${corpo}
-    <div class="nav2" style="margin-top:12px"><button type="button" id="sclass">${ico('classifica')} Classifica</button><button type="button" id="sesci">Esci</button></div>
-    <div id="sclbox"></div></div>`;
+  el.innerHTML=`<div class="box">${testa}${classCima()}<div id="sclbox"></div>${corpo}
+    <div class="nav2" style="margin-top:12px"><button type="button" id="sesci">Esci</button></div></div>`;
   const on=(s,f)=>{const b=$(s);if(b)b.onclick=f};
   on('#sinv',()=>{const u=linkSerata(codice);if(navigator.share)navigator.share({title:'NONè Lupus',text:'Entra nella serata '+codice,url:u}).catch(()=>{});else navigator.clipboard?.writeText(u).then(()=>H.toast('Link copiato'))});
   on('#sesci',e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Sicuro? Tocca ancora';return}lascia().finally(()=>esci())});
@@ -237,8 +236,9 @@ function disegna(){if(trascina){daRidisegnare=true;return}daRidisegnare=false;H.
   for(const b of el.querySelectorAll('[data-ritira]'))b.onclick=()=>net.set('proposte/'+b.dataset.ritira,null);
   on('#snarr',()=>{location.hash='#master'});
   on('#slobby',()=>allaLobby());
+  on('#srigioca',()=>H.rigioca?.());
   on('#sannulla',e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent=S.p?.stato==='gioco'?'Finisce per tutti: tocca ancora':'Sicuro? Tocca ancora';return}apertoCh=false;allaLobby()});
-  on('#sclass',()=>{mostraClass=!mostraClass;disegnaClass()});
+  on('#sclass',e=>{mostraClass=!mostraClass;e.currentTarget.textContent=mostraClass?'Chiudi':'Dettagli';disegnaClass()});
   const tav=el.querySelector('.tav.ed');if(tav)trascinabile(tav);
   for(const b of el.querySelectorAll('[data-narr]'))b.onclick=()=>{const id=b.dataset.narr,togli=S.narr===id; // cambiare o togliere il narratore chiede un secondo tocco: un tocco sbagliato non lo sposta
     if(S.narr&&!b.dataset.sure){b.dataset.sure=1;b.classList.add('sure');b.innerHTML=`<span>${togli?'Togli narratore?':'Narra lui?'}</span>`;return}net.set('narr',togli?null:id)};
@@ -246,6 +246,10 @@ function disegna(){if(trascina){daRidisegnare=true;return}daRidisegnare=false;H.
   disegnaClass();
   if(!$('#sqr')&&p.stato!=='gioco')mostraQR(el);
 }
+/* classifica sempre nello stesso posto (20/12): in cima alla Serata, per tutti, i primi quattro e la propria riga; "Dettagli" apre quella completa */
+function classCima(){let C;try{C=H.VAL.stasera().righe}catch(e){return ''}if(!C?.length)return `<div class="ccima"><div class="ccapo"><h3>Classifica</h3><button type="button" class="lnk" id="sclass">${mostraClass?'Chiudi':'Apri'}</button></div><p class="mut sm">Si riempie da sola a fine partita.</p></div>`;const me=(io()?.nome||'').trim().toLowerCase(),k=C.findIndex(t=>(t.nome||'').trim().toLowerCase()===me);
+  const vedi=C.map((t,i)=>[t,i]).filter(([,i])=>i<4||i===k),f=x=>(x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(1).replace('.',',');
+  return `<div class="ccima"><div class="ccapo"><h3>Classifica</h3><button type="button" class="lnk" id="sclass">${mostraClass?'Chiudi':'Dettagli'}</button></div><ol>${vedi.map(([t,i])=>`<li class="${i===k?'tu':''}"><span class="cp">${i+1}</span><b>${H.esc(t.nome)}${i===k?' <small>tu</small>':''}</b><span class="cv">${f(t.punti)}</span></li>`).join('')}</ol>${C.length>vedi.length?`<p class="mut sm">Dopo ${H.VAL.stasera().partite.length} ${H.VAL.stasera().partite.length===1?'partita':'partite'} · altri ${C.length-vedi.length} sotto</p>`:''}</div>`}
 function disegnaClass(){const box=$('#sclbox');if(!box)return;if(!mostraClass){box.innerHTML='';return}box.innerHTML=H.VAL.html();H.VAL.attach(box)}
 async function mostraQR(el){if(!sonoHost()||(S.p?.stato&&S.p.stato!=='lobby'))return;const d=document.createElement('div');d.className='qrb';d.id='sqr';
   d.innerHTML='<div id="sqrc"></div><p class="mut sm">Inquadratelo con la fotocamera per entrare nella serata, oppure detta il codice.</p>';el.querySelector('.box').insertBefore(d,el.querySelector('.box').children[1]);

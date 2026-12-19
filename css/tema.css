@@ -444,3 +444,61 @@ body.notte-nera #suonoRitardo{z-index:96}
 .accesi .ico{width:18px;height:18px;vertical-align:-3px;margin-right:4px}
 .accesi.ok{background:#ffffff1a}
 .accesi .sm{color:var(--mut2)}
+
+/* ---------- giro UX 20/12 (bozza app/confronto/giro-ux-v2.html): niente scatole annidate, righe sottili, osso solo per ciò che conta ---------- */
+/* barra in basso: icona e nome sotto, la scheda attiva in osso senza pillola */
+nav{border-top:1px solid #ffffff17;border-radius:0;box-shadow:none;background:#0b0912f7}
+nav a{font:600 12px var(--ui);letter-spacing:0;text-transform:none;gap:4px;border-radius:14px;color:#aab2c8}
+nav a[aria-current=page]{background:none;color:var(--osso)}
+nav a[aria-current=page] svg{stroke-width:2.4}
+
+/* regole in breve */
+.rb{padding:6px 4px 4px}
+.rb .rb-t{font:900 40px/1 var(--ui);letter-spacing:-.02em;color:var(--carta);margin:0;text-shadow:0 2px 14px #000a}
+.rb-lead{font:500 20px/1.35 var(--ui);color:var(--carta);margin:12px 0 14px;text-wrap:pretty}
+.rb-def{margin:0}
+.rb-def>div{display:grid;grid-template-columns:86px 1fr;gap:12px;padding:14px 0;border-top:1px solid #ffffff17}
+.rb-def dt{font:700 15px/1.45 var(--ui);color:var(--osso)}
+.rb-def dd{margin:0;font:400 16px/1.45 var(--ui);color:var(--carta)}
+#rbruoli:not(:empty){border-top:1px solid #ffffff17;padding-top:16px}
+.rb-h{font:800 19px/1.2 var(--ui);margin:0;color:var(--carta)}
+.rb-h span{font:500 14px var(--ui);color:var(--mut2)}
+.rb-ruoli{display:flex;gap:10px;overflow-x:auto;margin:12px -16px 4px;padding:0 16px 6px;scrollbar-width:none}
+.rb-ruoli::-webkit-scrollbar{display:none}
+button.rb-r{flex:none;width:68px;min-height:0;padding:0;background:none;border-radius:10px;display:block;text-align:left}
+.rb-r img{display:block;width:68px;height:94px;object-fit:cover;object-position:50% 20%;border-radius:10px;box-shadow:0 0 0 1px #ffffff1f}
+.rb-r span{display:block;margin-top:6px;font:500 13px/1.2 var(--ui);color:var(--carta)}
+.rb-r i{font-style:normal;color:var(--mut2)}
+.rb details{border-top:1px solid #ffffff17}
+.rb details>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:15px 0;font:500 16px var(--ui);color:var(--carta);cursor:pointer}
+.rb details>summary::-webkit-details-marker{display:none}
+.rb details>summary::after{content:"";width:9px;height:9px;border-right:2px solid #aab2c8;border-bottom:2px solid #aab2c8;transform:rotate(45deg);margin:-4px 6px 0 0;transition:transform .2s}
+.rb details[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+.rb-app>summary{font-weight:700!important}
+.rb-app[open]>summary{color:var(--osso)!important}
+.rb-voce{margin-left:0}
+.rb-voce>p{margin:0 0 16px;font:400 16px/1.5 var(--ui)}
+.rb-voce .box.rules{background:none;border:0;box-shadow:none;padding:0 0 12px}
+#rbtutti #q{margin-top:4px}
+
+/* fine partita del narratore */
+.win.fin{text-align:left}
+.win.fin .fin-k{margin:0 0 6px;font:500 15px var(--ui);color:var(--mut2)}
+.win.fin h3{margin:0 0 8px;letter-spacing:-.025em}
+.fin-az{display:grid;gap:10px;margin-top:18px}
+.fin-az button{width:100%}
+.fin-cont{margin:10px 0 0;text-align:center;font:500 15px var(--ui);color:var(--mut2)}
+.fin-cont .lnk{font-size:15px;padding:4px 2px}
+
+/* classifica in cima alla Serata */
+.ccima{margin:14px 0 4px}
+.ccapo{display:flex;justify-content:space-between;align-items:baseline}
+.ccapo h3{font:800 19px/1.2 var(--ui);margin:0;color:var(--carta)}
+.ccima ol{list-style:none;margin:10px 0 0;padding:0}
+.ccima li{display:grid;grid-template-columns:26px 1fr auto;align-items:baseline;padding:10px 0;border-top:1px solid #ffffff17;font:500 16px var(--ui)}
+.ccima .cp{font:700 14px var(--ui);color:var(--mut2)}
+.ccima li b{font:800 17px var(--ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ccima li small{font:500 13px var(--ui);color:var(--osso);margin-left:4px}
+.ccima .cv{font:700 16px var(--ui);font-variant-numeric:tabular-nums}
+.ccima li.tu,.ccima li.tu .cp{color:var(--osso)}
+.ccima>p{margin:0;padding-top:10px;border-top:1px solid #ffffff17}

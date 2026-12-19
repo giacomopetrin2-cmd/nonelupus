@@ -1,10 +1,10 @@
 // Interfaccia di NONè Lupus: card del giocatore, preparazione, narratore guidato, regole.
-import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=117';
-import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=117';
-import * as SER from './serata.js?v=117';
-import * as SUONO from './suono.js?v=117';
-import * as VAL from './valutazione.js?v=117';
-import * as SALA from './sala.js?v=117'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
+import {R,RB,SP,FZ,DET,WIN,LUM,ART,TC} from './ruoli.js?v=118';
+import {AZ,newState,steps,answer,dawn,winCheck,suggest,aliveHolders,holders,team,isBlocked,callOrder,TIERS,tierOf,PRESETS,presetFor,presetWolves,balance,balanceLabel,advice,simulate,tweaks,rolesOf} from './motore.js?v=118';
+import * as SER from './serata.js?v=118';
+import * as SUONO from './suono.js?v=118';
+import * as VAL from './valutazione.js?v=118';
+import * as SALA from './sala.js?v=118'; // la serata: lobby condivisa, posti, narratore, avvio (js/rete.js) // schermata Classifica: Stasera e Di sempre (regolamento/STATISTICA.md §5) // referto, storico e classifica della serata (regolamento/STATISTICA.md)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -413,9 +413,11 @@ function drawRosicone(){const sel=G.rosicone!=null?[G.rosicone]:[];
   $('#game').innerHTML=hud(`Giorno ${G.night}`,'Il Rosicone si vendica')+`<div class="box step"><div class="stp"><div class="tok" id="tok" style="--tc:${TC.v}">${art(RB.rosicone)}</div><div><h3>Il Rosicone non ci sta!</h3><div class="mut">${nm(G.rosLinciato)} è il Rosicone: non muore. Chiedigli chi deve morire al posto suo (vale una volta sola). Annuncia solo chi muore.</div></div></div>
   <div class="nav2"><button type="button" id="nores">Non sceglie: muore lui</button><button type="button" class="red" id="res" ${sel.length?'':'disabled'}>Conferma</button></div></div>`+board(sel)+log()}
 function drawEnd(){const w=G.winner;SER.fine(G);if(G.sala&&G.salaFine!==G.night){G.salaFine=G.night;SALA.fine(G,{...SER.referto(G),attese:(()=>{try{const A=SER.attese(G.base),o={};for(const r of new Set(G.base))if(A[r])o[r]=A[r];return o}catch(e){return null}})()})} // le attese del narratore viaggiano con il referto: tutti i telefoni contano gli stessi punti
-  $('#game').innerHTML=`<div class="box win"><h3>${w.t}</h3><p>${w.s}</p>${w.who.length?`<p class="mut">Vincono: ${w.who.map(nm).join(', ')}</p>`:''}
-  <div class="nav2"><button type="button" id="cont">Continua comunque</button>${G.sala?'<button type="button" class="pri" id="tavolo">Torna al tavolo</button>':'<button type="button" class="pri" id="quit">Nuova partita</button>'}</div>
-  <div class="nav2"><button type="button" id="ser">${ico('classifica')} Classifica</button></div></div><div id="serbox"></div>`+board(w.who)+log()}
+  const hostQui=G.sala&&SALA.info()?.host; // fine partita (20/12): rigiocare con gli stessi ruoli è il tasto principale; "Continua" diventa una riga piccola
+  $('#game').innerHTML=`<div class="box win fin"><p class="fin-k">${G.night>0?`${G.night} ${G.night===1?'giorno':'giorni'}`:'Fine partita'}</p><h3>${w.t}</h3><p>${w.s}</p>${w.who.length?`<p class="mut">Vincono: ${w.who.map(nm).join(', ')}</p>`:''}
+  <div class="fin-az">${hostQui?'<button type="button" class="pri" id="rigioca">Rigioca con gli stessi ruoli</button><button type="button" id="tavolo">Torna al tavolo</button>':G.sala?'<button type="button" class="pri" id="tavolo">Torna al tavolo</button>':'<button type="button" class="pri" id="quit">Nuova partita</button>'}
+  <p class="fin-cont">La partita non è finita? <button type="button" class="lnk" id="cont">Continua</button></p>
+  <p class="fin-cont">${G.sala?'Classifica aggiornata: la trovi in cima alla Serata.':''} <button type="button" class="lnk" id="ser">${G.sala?'Apri':'Classifica'}</button></p></div></div><div id="serbox"></div>`+board(w.who)+log()}
 /* ---------- un telefono solo: si passa il telefono del narratore ----------
    G.unTel: 0 = ognuno sul suo telefono · 1 = tutti su questo telefono · 'sc' = solo i giocatori scelti (G.passSel; in serata di default chi è senza telefono).
    G.pass = {list:[i…], k, stage:'scegli'|'pass'|'count'|'card'|'fine', poi:'night'|null}. Si salva con la partita, ma una ricarica,
@@ -466,6 +468,8 @@ addEventListener('popstate',()=>{if(!G?.pass)return;try{history.pushState({nlpas
 document.addEventListener('visibilitychange',()=>{if(document.hidden)passCover()});
 addEventListener('pagehide',passCover);
 /* inizio della notte 0 (anche dopo il giro del telefono) */
+/* rigioca con gli stessi ruoli (20/12): l'host riparte dai ruoli che ha preparato (ms, salvati sul suo telefono) e va dritto a "Siete seduti così?" */
+function rigioca(){const t=SALA.info()?.giocatori?.length;if(t&&t-1!==ms.n)return toast(`Al tavolo ora siete ${t-1} giocatori, i ruoli erano per ${ms.n}: torna al tavolo e cambia i ruoli`);$('#mk').click()}
 function cala(){if(G.sala){SALA.iniziaNotte();mstep=0;st.set('mstep',0)}G.phase=G.sala?'carte':'night';G.night=0;G.step=0;G.act={};drawPass();draw();if(location.hash!=='#master')location.hash='#master'}
 function telBox(){const o=[[0,'Ognuno sul suo telefono'],['sc','Alcuni senza telefono'],[1,'Un telefono solo per tutti']];
   const L=passList(),sel=G.passSel||[];
@@ -571,6 +575,8 @@ $('#game').addEventListener('click',async ev=>{const b=ev.target.closest('button
   if(b.id==='nores'){const r=G.rosLinciato;G.rosUsed=true;G.phase='day';await kill([{i:r,why:'non ha scelto nessuno'}],`Linciato (giorno ${G.night})`);return endDay(r)}
   if(b.id==='res'&&G.rosicone!=null){const i=G.rosicone;G.rosUsed=true;G.phase='day';await kill([{i,why:'al posto del Rosicone'}],`Linciato (giorno ${G.night})`);
     if(G.role[i]==='uncino'&&G.link!=null&&G.alive[G.link])G.linkDue=G.night+1;return endDay(i)}
+  if(b.id==='rigioca'){rigioca();return}
+  if(b.id==='ser'&&G.sala){location.hash='#gioca';scrollTo(0,0);return}
   if(b.id==='ser'){const el=$('#serbox');if(el.innerHTML){el.innerHTML='';return}el.innerHTML=VAL.html();VAL.attach(el);el.scrollIntoView({behavior:'smooth'});return}
   if(b.id==='cont'){G.winner=null;return versoNotte()}
 });
@@ -615,20 +621,43 @@ function drawR(){$('#ff').innerHTML=FF.map(([k,t])=>`<button type="button" class
   $('#rlist').innerHTML=list.map(r=>cw(face(r,''))).join('')||'<p class="mut">Nessun ruolo trovato.</p>'}
 $('#ff').addEventListener('click',ev=>{const b=ev.target.closest('[data-f]');if(b){flt=b.dataset.f;drawR()}});
 $('#q').addEventListener('input',drawR);
+/* regole in breve (20/12, bozza app/confronto/giro-ux-v2.html): tre righe per giocare, i ruoli di questa partita,
+   il resto (regole complete, voto, tutti i ruoli) dentro "Approfondisci". Il testo vecchio e la lista dei ruoli si spostano, non si riscrivono. */
+function regoleBreve(){const sec=$('#regole'),vecchio=sec.querySelector('.box.rules');if(!vecchio||$('#rbreve'))return;
+  const b=document.createElement('div');b.id='rbreve';b.className='rb';
+  b.innerHTML=`<h2 class="rb-t">Regole</h2>
+  <p class="rb-lead">Lupi contro Villaggio. Nessuno sa chi è chi, tranne i Lupi tra loro.</p>
+  <dl class="rb-def"><div><dt>Di notte</dt><dd>Occhi chiusi. I Lupi scelgono chi uccidere; gli altri ruoli agiscono quando il narratore li chiama.</dd></div>
+  <div><dt>Di giorno</dt><dd>Si discute e si vota chi linciare.</dd></div>
+  <div><dt>Si vince</dt><dd>Il Villaggio, se elimina tutti i Lupi e chi gioca da solo. I Lupi, se diventano tanti quanti gli altri vivi.</dd></div></dl>
+  <div id="rbruoli"></div>
+  <details class="rb-app" id="rbapp"><summary>Approfondisci</summary>
+   <details class="rb-voce"><summary>Il voto e il ballottaggio</summary><p>Prima votazione: votano tutti, anche i morti, e si scelgono i due più votati. Poi il ballottaggio tra loro due: votano solo i vivi, il sindaco vale doppio. Tre parità di fila e vincono i Lupi.</p></details>
+   <details class="rb-voce" id="rbcompl"><summary>Le regole complete</summary></details>
+   <details class="rb-voce" id="rbtutti"><summary>Tutti i ${R.length} ruoli</summary></details>
+  </details>`;
+  sec.prepend(b);vecchio.querySelector('h2')?.remove();$('#rbcompl').append(vecchio);$('#rbtutti').append($('#q'),$('#ff'),$('#rlist'));
+  $('#rbruoli').addEventListener('click',ev=>{const f=ev.target.closest('[data-rr]');if(!f)return;$('#q').value=f.dataset.rr;flt='t';drawR();$('#rbapp').open=true;$('#rbtutti').open=true;$('#rbtutti').scrollIntoView({behavior:'smooth'})})}
+/* i ruoli in gioco adesso: dalla serata (codice della partita), dal narratore o dal codice inserito a mano */
+function ruoliOra(){const p=SALA.info()?.p,c=p?.codice||(G&&G.phase!=='end'&&G.code)||st.get('mine',null)?.code,g=c&&dec(c);if(!g)return null;
+  const n={};for(const r of deck(g))n[r.id]=(n[r.id]||0)+1;return Object.entries(n).sort((a,b)=>(RB[a[0]]?.f==='l'?0:1)-(RB[b[0]]?.f==='l'?0:1)||(a[0]==='villico')-(b[0]==='villico'))}
+function drawRuoliOra(){const el=$('#rbruoli');if(!el)return;const L=ruoliOra();
+  el.innerHTML=L?`<h3 class="rb-h">In questa partita <span>· tocca un ruolo</span></h3><div class="rb-ruoli">${L.map(([id,k])=>`<button type="button" class="rb-r" data-rr="${esc(RB[id]?.n||id)}"><img src="img/m/${id}.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span>${esc(RB[id]?.n||id)}${k>1?` <i>×${k}</i>`:''}</span></button>`).join('')}</div>`:''}
+regoleBreve();
 
 /* ---------- navigazione ---------- */
 function route(){let h=location.hash.slice(1);
   if(h.startsWith('entra=')){const c=h.slice(6);if(dec(c)){$('#code').value=fmt(c);$('#seat').value='';$('#mine').innerHTML='';$('#jerr').textContent='';setTimeout(()=>{$('#seat').focus();$('#jhint').hidden=false},150)}history.replaceState(null,'','#gioca');h='gioca'}
   const v=['gioca','master','regole'].includes(h)?h:'gioca';
   for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==v;
-  for(const a of document.querySelectorAll('nav a')){if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')};sceneNow();if(v==='master'&&typeof G!=='undefined')salaMaster()}
+  for(const a of document.querySelectorAll('nav a')){if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')};sceneNow();if(v==='master'&&typeof G!=='undefined')salaMaster();if(v==='regole')drawRuoliOra()}
 addEventListener('hashchange',route);route();drawM();drawR();
 if(G&&(!G.role||!dec(G.code||'')))G=null;draw();passFix();
 const mine=st.get('mine',null);if(mine&&dec(mine.code)){$('#code').value=fmt(mine.code);$('#seat').value=mine.seat;renderMine()}
 /* serata condivisa: la carta del giocatore e la partita del narratore arrivano dalla rete */
 /* schermata notte dei giocatori: se una scrittura di p/buio si è persa (rete caduta, ricarica), il narratore la rimette in linea con la sua fase */
 let buioT=0;function buioGiusto(){const i=SALA.info();if(!G?.sala||!i?.narr||i.p?.stato!=='gioco'||i.p.k!==G.sala.k||i.codice!==G.sala.codice)return;const n=G.phase==='night';if((i.p.buio===true)!==n&&Date.now()-buioT>3000){buioT=Date.now();SALA.buio(n)}}
-SALA.init({esc,toast,SER,VAL,loadQR,route,tappe,aggiorna:()=>{if(location.hash==='#master'){salaMaster();drawPresets()}queueMicrotask(tastiSuono);queueMicrotask(buioGiusto);const ac=$('#accesi');if(ac)ac.innerHTML=accesiBox()},nomeRuolo:id=>RB[id]?.n||id,
+SALA.init({esc,toast,SER,VAL,loadQR,route,tappe,aggiorna:()=>{if(location.hash==='#master'){salaMaster();drawPresets()}if(location.hash==='#regole')drawRuoliOra();queueMicrotask(tastiSuono);queueMicrotask(buioGiusto);const ac=$('#accesi');if(ac)ac.innerHTML=accesiBox()},nomeRuolo:id=>RB[id]?.n||id,
   setMine(code,seat){if(!code){cartaGrande(false);st.set('mine',null);$('#mine').innerHTML='';return}const m=st.get('mine',null);if(m?.code===clean(code)&&m.seat===seat&&$('#mine').innerHTML)return;st.set('mine',{code:clean(code),seat});$('#code').value=fmt(code);$('#seat').value=seat;mineTab='ruoli';renderMine()},
   setLock(v){if(mineLock===v)return;const era=mineLock;mineLock=v;if(v)cartaGrande(false);if(!v&&st.get('mine',null)){mineTab='mia';if(era)cartaGrande(true)}if(st.get('mine',null))renderMine()}, // la carta arriva: si apre da sola sopra tutto
   avviaNarratore(code,names,sala){if(G?.sala&&G.sala.codice===sala.codice&&G.sala.k===sala.k)return;G=newState(deck(dec(code)).map(r=>r.id),names);G.code=code;G.sala=sala;G.phase='lobby';SER.prepara(G.base);save();draw();location.hash='#master'},
@@ -636,7 +665,7 @@ SALA.init({esc,toast,SER,VAL,loadQR,route,tappe,aggiorna:()=>{if(location.hash==
   vaiAlTavolo(){if(G?.sala){G=null;st.set('game',null);draw()}if(location.hash!=='#gioca')location.hash='#gioca'},
   preparaRuoli(n,prova){ms.n=n;if(ms.l<1)ms.l=1; /* si riprende dal passo dov'eri: ruoli e suggerimenti restano finché la partita non comincia */if(!prova||G?.sala){G=null;st.set('game',null)}drawM();draw();location.hash='#master'},
   usaProposta(x){for(const k of Object.keys(ms.sp))delete ms.sp[k];Object.assign(ms.sp,x.sp||{});ms.l=x.l;ms.n=x.n;mstep=3;G=null;st.set('game',null);drawM();draw();location.hash='#master'},
-  titolo:(l,sp)=>formTitle(l,sp||{})});
+  rigioca,titolo:(l,sp)=>formTitle(l,sp||{})});
 window.__nl={get G(){return G},set G(v){G=v;draw()},draw,steps:()=>S()}; // per i test
 
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
